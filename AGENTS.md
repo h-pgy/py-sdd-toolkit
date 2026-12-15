@@ -15,7 +15,6 @@ SDD_CHECK_CMD: "uv run ruff check . && uv run mypy ."
 ## 2. Fluxo SDD e Isolamento de Contexto
 
 - Todo desenvolvimento segue `specs/<epico>/<NN_nome_spec>/` com tasks granulares em `tasks/<NN_nome_task>/` (`task_type: task | bugfix | refactor`), orquestrado pela skill `sdd-workflow`.
-- Durante a **Fase 0 / Fase 1 (Bootstrap sem CLI)**, as 10 skills em `.agents/skills/sdd-*/SKILL.md` operam em modo *stripped* diretamente sobre Markdown/YAML e comandos nativos (`git`, `sha256sum`, `uv`).
 - Execute uma etapa (ou uma task) por sessao e limpe o contexto (`/clear`) entre etapas.
 
 ## 3. Politica Estrita de Git
@@ -37,7 +36,8 @@ Consulte os documentos abaixo sob demanda conforme o gatilho indicado:
 
 | Documento | Quando Consultar Obrigatoriamente |
 |---|---|
-| [docs/references/architecture.md](docs/references/architecture.md) | Em `sdd-planning`, `sdd-breakdown`, `sdd-implementation`, `sdd-review` e `sdd-refactor` ao desenhar, fatiar ou criar/alterar modulos, camadas, DTOs, portas e excecoes. |
+| [docs/references/architecture_standard.md](docs/references/architecture_standard.md) | Padrão arquitetural universal SDD (`app/` desacoplada de interface + orquestrador base, fronteiras por DTOs de entrada e saída, submódulos granulares `__call__`, fachadas e isolamento). |
+| [docs/references/architecture.md](docs/references/architecture.md) | Em `sdd-planning`, `sdd-breakdown`, `sdd-implementation`, `sdd-review` e `sdd-refactor` ao desenhar, fatiar ou criar/alterar modulos, camadas, DTOs, portas e excecoes (especializacao do `architecture_standard.md`). |
 | [docs/references/testing.md](docs/references/testing.md) | Em `sdd-tdd` e `sdd-implementation` ao planejar `TESTS.md`, criar stubs, doubles/fixtures de sandbox e validar integridade de hashes. |
 | [README.md](README.md) | Visao geral do repositorio e comandos basicos de ambiente. |
-| Skill `sdd-notes-reference` | Temporaria (Fase 0/1): consultar sob demanda (1 a 3 notas por vez) para validar contratos especificos de `F01`–`F25`, maquina de estados, contrato JSON ACI e DAG de ondas. |
+| Skill `sdd-notes-reference` | Temporaria: consultar sob demanda (1 a 3 notas por vez) para validar contratos especificos de `F01`–`F25`, maquina de estados, contrato JSON ACI e DAG de ondas. |

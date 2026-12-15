@@ -78,7 +78,7 @@ Skill utilitaria transversal (nao e etapa do fluxo):
 
 - Nenhuma skill altera manualmente flags YAML (`approved`, `implemented`, `test_hash`, `spec_version`, `base_commit`) nem o painel de progresso das tasks na `SPEC.md`.
 - Comandos obrigatorios da CLI `sdd` (suportando `--json` nos comandos de leitura/validacao):
-  - `sdd init [--target agents|claude|all] [--stack python|generic]`: materializa skills declarativas, `AGENTS.md`/`CLAUDE.md`, `docs/references/architecture.md` e `specs/`.
+  - `sdd init [--target agents|claude|all]`: materializa skills declarativas, `AGENTS.md`/`CLAUDE.md`, `docs/references/architecture.md` e `specs/`.
   - `sdd update [--target agents|claude|all] [--dry-run]`: atualiza apenas os arquivos `SKILL.md` das skills SDD.
   - `sdd doctor`: valida saude do ambiente Git, configuracao do `AGENTS.md` e ferramentas instaladas.
   - `sdd new-epic <epico>`: cria a branch Git `<epico>` e o diretorio `specs/<epico>/`.

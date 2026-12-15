@@ -33,7 +33,9 @@ Para evitar dependencia circular durante a criacao do `py-sdd-toolkit` (usar ski
 ### 2. Setup, Inicializacao e Diagnostico (`scaffold` e `doctor`)
 
 #### F03. Inicializacao de Projeto (`sdd init` / `sdd_agent init`)
-- Escopo: Materializacao no repositorio alvo (`--target agents|claude|all`, `--stack python|generic`) de `.agents/skills/` e/ou `.claude/skills/` (com symlinks relativos no modo `all`), `AGENTS.md`/`CLAUDE.md`, `docs/references/architecture.md`, diretorio `specs/` e entrada `.sdd/` no `.gitignore`.
+- Escopo: Materializacao no repositorio alvo Python (`--target agents|claude|all`) de `.agents/skills/` e/ou `.claude/skills/` (com symlinks relativos no modo `all`), `AGENTS.md`/`CLAUDE.md`, `docs/references/architecture_standard.md` (padrao universal com camada `app/` desacoplada de interface, `SharedContext`, `BaseContainer`, `BaseOrchestrator` e `use_cases/`) e `docs/references/architecture.md` (modelo do projeto estendendo o padrao), diretorio `specs/` e entrada `.sdd/` no `.gitignore`.
+- **Geração de pastas da arquitetura Python:** materializar de forma idempotente (sem sobrescrever arquivos existentes em projetos *brownfield*) o esqueleto inicial de pastas/arquivos alinhado ao padrão (`src/<pacote>/app/context.py`, `src/<pacote>/app/base.py`, `src/<pacote>/app/use_cases/`, `src/<pacote>/services/domain/`, `src/<pacote>/services/integrations/`, `src/<pacote>/services/utils/`, `<interface>/` e `tests/` espelhado).
+- **Checagem de consistência obrigatória no `init` (e reutilizável em `doctor`/`check-arch`):** verificar se `docs/references/architecture.md` foi efetivamente implementado pelo projeto, se referencia e estende `docs/references/architecture_standard.md` sem conflitar com suas regras (camada `app/`, `SharedContext`, `BaseContainer`/`BaseOrchestrator`, direção de dependências e isolamento) e se a estrutura real de pastas/arquivos do repositório é consistente com o declarado em `architecture.md`.
 - Caso de uso: Configurar um repositorio novo ou brownfield para operar com SDD v2 em nivel estritamente de projeto, sem alterar configuracoes globais da maquina.
 
 #### F04. Atualizacao de Skills (`sdd update` / `sdd_agent update`)
@@ -143,6 +145,18 @@ Para evitar dependencia circular durante a criacao do `py-sdd-toolkit` (usar ski
 #### F25. Geracao de Changelog de Epico (`sdd changelog` / `sdd_agent changelog`)
 - Escopo: Consolidacao em Markdown limpo de todas as `SPEC.md` concluidas de um epico, suas versoes (`spec_version`) e entregas classificadas por funcionalidades, bugfixes e refatoracoes.
 - Caso de uso: Gerar automaticamente a descricao estruturada de Pull Request ou release notes ao integrar a branch `<epico>` na `main`.
+
+---
+
+### 7. Policiamento Arquitetural Assistido (Skill / Agente)
+
+#### Skill / Agente `sdd-arch-guard` (Empacotada em `resources/skills/`)
+- Escopo: Skill/agente especializado no policiamento contínuo da arquitetura, combinando a validação estática determinística (`sdd check-arch`, F17) com inspeção semântica contra `docs/references/architecture_standard.md` e `docs/references/architecture.md`.
+- Responsabilidades:
+  - Verificar direção de dependências (`<interface>/` -> `app/` -> `services/`), ausência de acoplamento horizontal em `services/domain/` e isolamento por task.
+  - Auditar o padrão da camada `app/` (`SharedContext` injetado no `BaseContainer`, `use_cases/<caso_de_uso>/container.py` atuando como *factory* do `Orchestrator` e `orchestrator.py` executando o fluxo via `BaseOrchestrator`).
+  - Validar contratos de submódulos granulares (`__call__`, DTOs tipados de entrada/saída, fachadas em dois níveis e rastreabilidade `# sdd-task:`) e consistência estrutural das pastas.
+- Caso de uso: Atuar sob demanda ou em pontos de controle do fluxo (`sdd-planning`, `sdd-implementation`, `sdd-review`) para barrar desvios arquiteturais antes que se consolidem no código.
 
 ---
 

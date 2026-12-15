@@ -9,7 +9,9 @@
 
 ## Contexto e Motivacao
 
-Consolidar os padroes universais de arquitetura e codigo limpo em Python que o `py-sdd-toolkit` distribui para os projetos alvo (via `resources/references/architecture.md.template` e fiscalizacao estatica) e aplica em si mesmo por dogfooding, somados aos novos comandos da CLI `sdd` voltados a metricas, foco de contexto, rastreabilidade de codigo e validacao arquitetural deterministica.
+Consolidar os padroes universais de arquitetura e codigo limpo em Python que o `py-sdd-toolkit` distribui para os projetos alvo (via `resources/references/architecture_standard.md` + `architecture.md.template` especifico do projeto e fiscalizacao estatica) e aplica em si mesmo por dogfooding, somados aos novos comandos da CLI `sdd` voltados a metricas, foco de contexto, rastreabilidade de codigo e validacao arquitetural deterministica.
+
+> Nota de evolução: todo projeto alvo deve possuir `docs/references/architecture_standard.md` (padrão universal: camada `app/` obrigatória e desacoplada de framework de interface com classe base de orquestrador, interface de entrada intercambiável, fronteiras por DTOs de entrada e saída, submódulos granulares e isolamento por task) e implementar seu próprio `docs/references/architecture.md` referenciando e estendendo o padrão sem conflitos — verificado na checagem de `sdd init` (F03) e `sdd check-arch` (F17).
 
 ## Conteudo / Decisao / Regras
 

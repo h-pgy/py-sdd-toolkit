@@ -23,7 +23,7 @@ Distribuir o fluxo Spec-Driven Development (SDD v2) como um pacote Python public
 ### 2. Interface de Comandos da CLI (sdd)
 
 Comandos de ergonomia para o desenvolvedor humano:
-- `sdd init [--target agents|claude|all] [--stack python|generic]`:
+- `sdd init [--target agents|claude|all]`:
   - `--target agents` (padrao): materializa `.agents/skills/` (com os 10 `SKILL.md`), `AGENTS.md` na raiz (se ausente), `docs/references/architecture.md` (se ausente), pasta `specs/` e entrada `.sdd/` no `.gitignore`.
   - `--target claude`: materializa `.claude/skills/`, `CLAUDE.md` na raiz e `docs/references/architecture.md`.
   - `--target all`: materializa `.agents/skills/` e `AGENTS.md` como arquivos reais e cria symlinks relativos em `.claude/skills` e `CLAUDE.md` apontando para eles, evitando duplicacao e dessincronizacao de regras.
