@@ -24,7 +24,7 @@ description: >-
 - Nao existe excecao de edicao de testes para tasks `refactor`. Se a refatoracao quebrar qualquer teste existente, o erro esta na refatoracao ou trata-se de mudanca comportamental (que exige uma task `bugfix` ou `task`, nao `refactor`).
 
 ## 3. Execucao Controlada, Arquitetura e Condicao de Parada
-1. Leia `TASK.md`, `AGENTS.md` (ou `CLAUDE.md`) e obrigatoriamente `docs/references/architecture.md` (quando existir; alem de `<spec_dir>/REVIEW.md` e `<spec_dir>/CODIGO_RELACIONADO.md`, quando referenciados) para garantir que qualquer extracao de modulo, DTO ou port respeite as fronteiras arquiteturais do projeto.
+1. Leia `TASK.md`, `AGENTS.md` (ou `CLAUDE.md`) e obrigatoriamente `docs/references/architecture.md`, `docs/references/architecture_standard/README.md` e `docs/references/code_conventions/README.md` (e seus subguias sob demanda, quando existirem; alem de `<spec_dir>/REVIEW.md` e `<spec_dir>/CODIGO_RELACIONADO.md`, quando referenciados) para garantir que qualquer extracao de modulo, DTO ou port respeite as fronteiras arquiteturais e convencoes do projeto.
 2. Aplique estritamente as melhorias estruturais aprovadas na `TASK.md` (ex.: remover duplicacao, simplificar funcoes longas, eliminar codigo morto, melhorar nomes ou coesao), sem alterar comportamento observavel nem contratos publicos.
 3. Apos os ajustes, valide usando:
    - `SDD_TEST_CMD` (suite completa 100% verde).

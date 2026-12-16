@@ -16,7 +16,7 @@ description: >-
    - `git branch --show-current` corresponde ao nome exato do `<epico>` e nao e `main`/`master`.
    - `<spec_dir>/SPEC.md` existe e tem `approved: true` no frontmatter YAML.
    - Se qualquer pre-condicao falhar, PARE imediatamente e informe o bloqueio ao usuario.
-2. Consulte `AGENTS.md` (ou `CLAUDE.md`) e leia `docs/references/architecture.md` (quando existir; durante o bootstrap inicial deste repositorio, consulte tambem `sdd-notes-reference`) para garantir que cada task proposta crie ou altere arquivos exatamente nas camadas, submodulos e fronteiras definidas pela arquitetura do projeto.
+2. Consulte `AGENTS.md` (ou `CLAUDE.md`) e leia `docs/references/architecture.md`, `docs/references/architecture_standard/README.md` e `docs/references/code_conventions/README.md` (quando existirem; durante o bootstrap inicial deste repositorio, consulte tambem `sdd-notes-reference`) para garantir que cada task proposta crie ou altere arquivos exatamente nas camadas, submodulos e fronteiras definidas pela arquitetura e convencoes do projeto.
 
 ## 2. Modo Normal (Decupagem da Spec)
 1. Analise a `SPEC.md` e o arquivo `<spec_dir>/CODIGO_RELACIONADO.md`, e quebre a funcionalidade em tasks pequenas, autocontidas e independentemente testaveis, ordenadas por dependencia logica aciclica (DAG).
@@ -33,7 +33,7 @@ description: >-
    fast_track: false
    ---
    ```
-   (Preencha `depends_on` com os identificadores das tasks previas, ex.: `["01_nome_task"]`, e `allowed_wiring_files` com eventuais arquivos de integracao/fachada que a task precisa editar, ex.: `__init__.py`, `container.py`, `router.py`.)
+   (Preencha `depends_on` com os identificadores das tasks previas, ex.: `["01_nome_task"]`, e `allowed_wiring_files` com eventuais arquivos de integracao/fachada que a task precisa editar, ex.: `__init__.py`, `app/context.py`, `router.py`.)
 4. Preencha cada `TASK.md` de forma enxuta contendo:
    - Objetivo especifico da task (qual fatia da `SPEC.md` ela resolve).
    - Dependencias previas (quais tasks precisam estar prontas antes).
