@@ -1,26 +1,33 @@
 # Arquitetura do Projeto: py-sdd-toolkit
 
-Este documento especializa a arquitetura do repositório `py-sdd-toolkit`, adotando e estendendo integralmente [architecture_standard/README.md](architecture_standard/README.md) e [code_conventions/README.md](code_conventions/README.md) sem conflitar com suas fronteiras de dependência e invariantes.
+Este documento especializa a arquitetura do repositório `py-sdd-toolkit`, adotando e estendendo [architecture_standard/README.md](architecture_standard/README.md) e [code_conventions/README.md](code_conventions/README.md). Abaixo estão registradas apenas as decisões específicas deste projeto.
 
 ---
 
-## 1. Mapeamento Específico (`src/py_sdd_toolkit/`)
+## 1. Visão Geral
 
-- **Interface (`main.py` + `cli/`):** única interface de entrada do projeto. `cli/router.py` roteia os entrypoints `sdd` (humano) e `sdd_agent` / `sdd --json` (agente), instancia o caso de uso via `Container(shared_context).build()` e formata a saída em `cli/formatter.py`.
-- **Aplicação (`app/`):** define `BaseCommandOrchestrator` em `app/base.py` como classe base concreta dos orquestradores de comando.
-- **Domínio (`services/domain/`):** capacidades coesas do ciclo SDD (`state_machine/`, `scaffold/`, `gate/`, `lifecycle/`, `status/`, `quality/`, `doctor/`).
-- **Integrações (`services/integrations/`):** adapters para Git, filesystem, subprocessos, ambiente e carregamento de templates.
-- **Utilitários (`services/utils/`):** parsing YAML/frontmatter, hashing SHA-256 e manipulação AST.
-- **Ativos empacotados (`resources/`):** skills SDD, templates de artefatos (`SPEC.md`, `TASK.md`, `TESTS.md`, `REVIEW.md`) e referências distribuídas pelo `sdd init`.
-- **`allowed_wiring_files`:** `__init__.py` de agrupadores, `app/context.py` e `cli/router.py`.
+O `py-sdd-toolkit` é um motor de governança para o fluxo SDD (*Spec-Driven Development*) composto por **skills e templates** e uma **CLI unificada** (`cli/`). As skills orientam o trabalho dos agentes de IA, enquanto a CLI fornece código determinístico para garantir que as etapas da metodologia sejam seguidas na ordem correta. A CLI opera em **dois modos** sobre os mesmos casos de uso de `app/`, alterando apenas o despacho e a formatação na camada de interface: o modo humano retorna saída formatada no terminal, e o modo agente recebe entrada em JSON e emite apenas JSON no stdout, distinguindo sucesso, bloqueio de fluxo, estado corrompido e erro. A execução é controlada por uma **máquina de estados** integrada ao orquestrador base, que deriva o estado atual a partir da branch Git e dos artefatos do repositório (sem arquivo de estado paralelo) e bloqueia operações fora da etapa esperada ou em estado corrompido.
 
 ---
 
-## 2. Máquina de Estados, `BaseCommandOrchestrator` e Contrato ACI
+## 2. Skills e Ativos (`resources/`)
 
-- **Sem `state.json`:** o estado (`SpecState` + `TaskState`) é derivado em tempo de execução a partir do `BranchContext` ancorado na branch Git ativa.
-- **Pré-condições em `BaseCommandOrchestrator`:** todo orquestrador concreto declara `required_states` com estados derivados de `AbstractState`. Comandos autorizados a rodar mesmo em estados corrompidos devem declarar explicitamente `required_states = (NeutralState(),)`.
-- **Pipeline em duas fases:**
-  1. `validate_invariants`: detecta contradições entre artefatos/YAML ou ciclos em `depends_on` -> `CorruptedWorkflowStateError` (exit code `2`).
-  2. `assert_command_state`: valida `required_states` do comando -> `InvalidWorkflowStateError` (exit code `1`).
-- **Contrato JSON ACI (`sdd_agent` / `sdd --json`):** stdout exclusivamente JSON com envelope fixo de 8 chaves (`schema_version`, `status`, `exit_code`, `command`, `context`, `data`, `error`, `next_action`) e exit codes `0=ok`, `1=blocked`, `2=corrupted`, `3=error`.
+O diretório `resources/` reúne as skills SDD, templates de artefatos e documentos de referência distribuídos aos projetos usuários. As skills conduzem o agente no processo; a CLI executa as validações e transições de governança.
+
+---
+
+## 3. Máquina de Estados e Orquestrador Base
+
+- **Estado derivado sob demanda:** o estado do fluxo é inferido em tempo de execução a partir da branch Git ativa e dos artefatos do repositório, sem arquivo de estado paralelo.
+- **Pré-condições no orquestrador base:** todo comando declara em quais estados do fluxo pode ser executado; comandos autorizados a rodar em estados corrompidos declaram essa exceção.
+- **Validação em duas fases:** antes de executar o comando, o orquestrador base verifica primeiro a integridade dos artefatos (rejeitando estados corrompidos) e depois se o estado atual satisfaz as pré-condições do comando (bloqueando execuções fora de ordem).
+
+---
+
+## 4. Arquivos de Wiring Permitidos (`allowed_wiring_files`)
+
+Pela regra de isolamento por task ([code_conventions/task_isolation.md](code_conventions/task_isolation.md)), tasks de implementação criam apenas arquivos `.py` novos, com exceção dos arquivos de composição e roteamento (*wiring*) necessários para conectar o novo código ao restante da aplicação. Neste repositório, os arquivos autorizados para esse papel são:
+
+- `__init__.py` de pacotes agrupadores (para reexportar novos submódulos na fachada do pacote, ex.: `services/domain/<grupo>/__init__.py`);
+- contexto compartilhado de `app/` (registro de novos recursos ou adapters compartilhados);
+- roteamento/entrypoint de `cli/` (registro de novos comandos).
