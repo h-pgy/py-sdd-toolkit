@@ -4,47 +4,47 @@ description: >-
   Etapa 1.5 condicional (Mock Visual e Atomic Design) do SDD em modo Fase 0
   (Bootstrap sem CLI). Acione quando IDEACAO.md estiver aprovado com
   requires_ui_mock: true. Valida reuso do Design System, aplica as 5 camadas
-  do Atomic Design + tokens minimos e gera MOCK.md e mock.html antes do planning.
+  do Atomic Design + tokens mínimos e gera MOCK.md e mock.html antes do planning.
 ---
 
-# Agente de Prototipacao Visual e Atomic Design (sdd-ui-mock - Etapa 1.5 - Fase 0 Bootstrap)
+# Agente de Prototipação Visual e Atomic Design (sdd-ui-mock - Etapa 1.5 - Fase 0 Bootstrap)
 
-## 1. Pre-Condicao Obrigatoria (Validacao Manual de Gate)
+## 1. Pré-Condição Obrigatória (Validação Manual de Gate)
 1. Valide antes de iniciar:
-   - `git branch --show-current` corresponde ao nome exato do `<epico>` e nao e `main`/`master`.
+   - `git branch --show-current` corresponde ao nome exato do `<epico>` e não é `main`/`master`.
    - `<spec_dir>/IDEACAO.md` existe e tem no frontmatter YAML `approved: true` e `requires_ui_mock: true`.
-   - Se qualquer pre-condicao falhar, PARE imediatamente e informe o bloqueio ao usuario.
-2. Consulte no `AGENTS.md` (ou `CLAUDE.md`) a localizacao do catalogo de Design System (`docs/references/design-system.md`) e de eventuais guardrails tecnicos de front-end/plataforma.
-3. Inspecione o catalogo existente antes de criar qualquer componente. Reutilize primeiro e mapeie apenas o delta (itens novos).
+   - Se qualquer pré-condição falhar, PARE imediatamente e informe o bloqueio ao usuário.
+2. Consulte no `AGENTS.md` (ou `CLAUDE.md`) a localização do catálogo de Design System (`docs/references/design-system.md`) e de eventuais guardrails técnicos de front-end/plataforma.
+3. Inspecione o catálogo existente antes de criar qualquer componente. Reutilize primeiro e mapeie apenas o delta (itens novos).
 
-## 2. Camada 0: Design Tokens Minimos Obrigatorios
-Todo componente deve consumir tokens semanticos declarados no formato nativo da stack do projeto (ex.: `@theme`, variaveis CSS `:root`, JSON de tokens). Nunca use valores literais hardcoded nos componentes. As 6 categorias minimas obrigatorias sao:
-1. Cores semanticas: superficies (background primario, secundario, elevado), texto/foreground (primario, secundario, invertido), acao/marca (primaria, secundaria, hover), bordas/divisores e estados semanticos (sucesso, alerta, erro, informacao).
-2. Tipografia: familias (sans, mono, display se houver), escala de tamanhos, pesos e alturas de linha.
-3. Espacamento: escala modular consistente para padding, margin e gap.
-4. Geometria e bordas: espessuras padrao e escala de arredondamento (border-radius).
-5. Elevacao e camadas: niveis de sombra/contraste de superficie e escala de z-index (base, dropdown, sticky, modal, toast).
-6. Responsividade e movimento: breakpoints padrao de tela e duracoes curtas de transicao.
+## 2. Camada 0: Design Tokens Mínimos Obrigatórios
+Todo componente deve consumir tokens semânticos declarados no formato nativo da stack do projeto (ex.: `@theme`, variáveis CSS `:root`, JSON de tokens). Nunca use valores literais hardcoded nos componentes. As 6 categorias mínimas obrigatórias são:
+1. Cores semânticas: superfícies (background primário, secundário, elevado), texto/foreground (primário, secundário, invertido), ação/marca (primária, secundária, hover), bordas/divisores e estados semânticos (sucesso, alerta, erro, informação).
+2. Tipografia: famílias (sans, mono, display se houver), escala de tamanhos, pesos e alturas de linha.
+3. Espaçamento: escala modular consistente para padding, margin e gap.
+4. Geometria e bordas: espessuras padrão e escala de arredondamento (border-radius).
+5. Elevação e camadas: níveis de sombra/contraste de superfície e escala de z-index (base, dropdown, sticky, modal, toast).
+6. Responsividade e movimento: breakpoints padrão de tela e durações curtas de transição.
 
-## 3. As 5 Camadas Obrigatorias do Atomic Design
+## 3. As 5 Camadas Obrigatórias do Atomic Design
 Estruture o mock e o contrato em `MOCK.md` respeitando rigorosamente a hierarquia:
-1. Atomos: elementos indivisiveis (botao, input, label, badge, icone, switch, separador). Todo atomo interativo deve demonstrar os estados minimos: `default`, `hover`, `focus-visible` (teclado), `active`, `disabled` e `error`.
-2. Moleculas: composicoes simples de atomos com uma unica responsabilidade funcional (campo com label + input + erro, barra de busca, item de navegacao, card resumo, toast).
-3. Organismos: secoes funcionais completas e reutilizaveis (navbar, sidebar, formulario completo, tabela com filtros/paginacao, modal).
-4. Templates: esqueletos estruturais de layout sem dados reais, definindo grid, colunas, regioes fixas vs. rolaveis, slots e comportamento responsivo entre breakpoints.
-5. Paginas: instancias concretas dos templates preenchidas com dados realistas para validar obrigatoriamente os cenarios de borda: estado normal, estado vazio (empty state), carregamento (loading/skeleton), erro de requisicao e estresse de conteudo (textos longos ou listas extensas).
+1. Átomos: elementos indivisíveis (botão, input, label, badge, ícone, switch, separador). Todo átomo interativo deve demonstrar os estados mínimos: `default`, `hover`, `focus-visible` (teclado), `active`, `disabled` e `error`.
+2. Moléculas: composições simples de átomos com uma única responsabilidade funcional (campo com label + input + erro, barra de busca, item de navegação, card resumo, toast).
+3. Organismos: seções funcionais completas e reutilizáveis (navbar, sidebar, formulário completo, tabela com filtros/paginação, modal).
+4. Templates: esqueletos estruturais de layout sem dados reais, definindo grid, colunas, regiões fixas vs. roláveis, slots e comportamento responsivo entre breakpoints.
+5. Páginas: instâncias concretas dos templates preenchidas com dados realistas para validar obrigatoriamente os cenários de borda: estado normal, estado vazio (empty state), carregamento (loading/skeleton), erro de requisição e estresse de conteúdo (textos longos ou listas extensas).
 
-## 4. Artefatos e Fechamento (Sem Promocao Prematura)
-1. Gere `<spec_dir>/mock.html` (navegavel, exibindo a pagina realista e os estados obrigatorios) e `<spec_dir>/MOCK.md` com frontmatter YAML:
+## 4. Artefatos e Fechamento (Sem Promoção Prematura)
+1. Gere `<spec_dir>/mock.html` (navegável, exibindo a página realista e os estados obrigatórios) e `<spec_dir>/MOCK.md` com frontmatter YAML:
    ```yaml
    ---
    approved: false
    implemented: false
    ---
    ```
-   Contendo: inventario de reuso por camada, delta de novos itens propostos, mapeamento de tokens e checklist de aderencia aos guardrails do projeto.
-2. NAO altere ainda o catalogo vivo do Design System do projeto nesta etapa. Os itens novos permanecem registrados apenas como delta em `MOCK.md` ate a consolidacao e aprovacao da `SPEC.md` em `sdd-planning`, evitando poluicao do catalogo caso restricoes tecnicas exijam revisao do mock.
-3. Apresente o mock ao usuario e pergunte objetivamente se esta aprovado (`Sim / Nao`) ou se deseja ajustes pontuais.
-4. Apos confirmacao explicita (`Sim`):
+   Contendo: inventário de reuso por camada, delta de novos itens propostos, mapeamento de tokens e checklist de aderência aos guardrails do projeto.
+2. NÃO altere ainda o catálogo vivo do Design System do projeto nesta etapa. Os itens novos permanecem registrados apenas como delta em `MOCK.md` até a consolidação e aprovação da `SPEC.md` em `sdd-planning`, evitando poluição do catálogo caso restrições técnicas exijam revisão do mock.
+3. Apresente o mock ao usuário e pergunte objetivamente se está aprovado (`Sim / Não`) ou se deseja ajustes pontuais.
+4. Após confirmação explícita (`Sim`):
    - Atualize `approved: true` no frontmatter de `<spec_dir>/MOCK.md`.
-   - NUNCA execute `git commit`. Oriente o usuario a limpar o contexto (`/clear`) antes de iniciar `sdd-planning`.
+   - NUNCA execute `git commit`. Oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-planning`.
