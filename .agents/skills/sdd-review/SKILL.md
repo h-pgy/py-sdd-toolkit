@@ -19,7 +19,7 @@ description: >-
 2. Modo somente leitura para codigo: NUNCA altere codigo de producao, arquivos de teste ou `SPEC.md`. O unico arquivo que esta skill pode criar ou atualizar e `<spec_dir>/REVIEW.md`.
 
 ## 2. Coleta de Evidencias
-1. Leia `<spec_dir>/SPEC.md` (especialmente Objetivo, Contratos, Restricoes Nao-Funcionais e Criterios de Aceite Macro), `docs/references/architecture.md` e `docs/references/architecture_standard.md` (via `AGENTS.md` / `CLAUDE.md`, quando existirem) para auditar se os modulos criados/alterados respeitam as fronteiras arquiteturais do projeto e se nao ha conflito entre `architecture.md` e `architecture_standard.md`.
+1. Leia `<spec_dir>/SPEC.md` (especialmente Objetivo, Contratos, Restricoes Nao-Funcionais e Criterios de Aceite Macro), `docs/references/architecture.md` e `docs/references/architecture_standard/README.md` (e subguias relevantes de `architecture_standard/` e `code_conventions/`, via `AGENTS.md` / `CLAUDE.md`, quando existirem) para auditar se os modulos criados/alterados respeitam as fronteiras arquiteturais do projeto e se nao ha conflito entre `architecture.md` e `architecture_standard/README.md`.
 2. Execute `git diff <base_commit>..HEAD -- ':!specs/'` (usando o `base_commit` do frontmatter de `SPEC.md`) para obter o diff consolidado de todas as tasks da rodada. Se houver alteracoes locais ainda nao commitadas, verifique tambem `git status --short` e `git diff -- ':!specs/'` para nao deixar nada de fora.
 
 ## 3. Analise Cetica (Postura Adversarial)

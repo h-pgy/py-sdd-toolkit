@@ -36,8 +36,9 @@ Consulte os documentos abaixo sob demanda conforme o gatilho indicado:
 
 | Documento | Quando Consultar Obrigatoriamente |
 |---|---|
-| [docs/references/architecture_standard.md](docs/references/architecture_standard.md) | Padrão arquitetural universal SDD (`app/` desacoplada de interface + orquestrador base, fronteiras por DTOs de entrada e saída, submódulos granulares `__call__`, fachadas e isolamento). |
-| [docs/references/architecture.md](docs/references/architecture.md) | Em `sdd-planning`, `sdd-breakdown`, `sdd-implementation`, `sdd-review` e `sdd-refactor` ao desenhar, fatiar ou criar/alterar modulos, camadas, DTOs, portas e excecoes (especializacao do `architecture_standard.md`). |
+| [docs/references/architecture_standard/README.md](docs/references/architecture_standard/README.md) | Padrão arquitetural universal SDD (índice + guias sob demanda: `services_modules.md`, `app_layer.md`). |
+| [docs/references/architecture.md](docs/references/architecture.md) | Em `sdd-planning`, `sdd-breakdown`, `sdd-implementation`, `sdd-review` e `sdd-refactor` ao desenhar, fatiar ou criar/alterar modulos, camadas, DTOs, portas e excecoes (especializacao do `architecture_standard/README.md`). |
+| [docs/references/code_conventions/README.md](docs/references/code_conventions/README.md) | Em `sdd-implementation`, `sdd-review` e `sdd-refactor` (índice por elemento: granularidade, classes, funções/métodos, DTOs, exceções, configuração/globais e isolamento por task). |
 | [docs/references/testing.md](docs/references/testing.md) | Em `sdd-tdd` e `sdd-implementation` ao planejar `TESTS.md`, criar stubs, doubles/fixtures de sandbox e validar integridade de hashes. |
 | [README.md](README.md) | Visao geral do repositorio e comandos basicos de ambiente. |
 | Skill `sdd-notes-reference` | Temporaria: consultar sob demanda (1 a 3 notas por vez) para validar contratos especificos de `F01`–`F25`, maquina de estados, contrato JSON ACI e DAG de ondas. |

@@ -1,8 +1,8 @@
 # Arquitetura do Projeto: py-sdd-toolkit
 
-Este documento define a arquitetura específica do repositório `py-sdd-toolkit`, **adotando e estendendo integralmente** o padrão base definido em [architecture_standard.md](architecture_standard.md) (camada `app/` desacoplada de interface com orquestrador base, fronteiras por DTOs de entrada e saída, submódulos granulares `__call__`, fachadas em dois níveis, isolamento físico por task e `# sdd-task:`).
+Este documento define a arquitetura específica do repositório `py-sdd-toolkit`, **adotando e estendendo integralmente** o padrão base definido em [architecture_standard/README.md](architecture_standard/README.md) (camada `app/` desacoplada de interface com orquestrador base, fronteiras por DTOs de entrada e saída, submódulos granulares `__call__`, fachadas em dois níveis e convenções em [code_conventions/README.md](code_conventions/README.md)).
 
-Qualquer decisão aqui não pode conflitar com as fronteiras de dependência e invariantes de [architecture_standard.md](architecture_standard.md).
+Qualquer decisão aqui não pode conflitar com as fronteiras de dependência e invariantes de [architecture_standard/README.md](architecture_standard/README.md).
 
 ---
 
