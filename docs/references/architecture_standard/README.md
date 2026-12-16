@@ -84,5 +84,6 @@ Consulte apenas o guia correspondente ao que você está desenhando ou implement
 |---|---|
 | Criando ou revisando submódulos em `services/` (`domain/`, `integrations/`, `utils/`), fachadas, DTOs ou portas | [services_modules.md](services_modules.md) |
 | Criando ou revisando `SharedContext`, `BaseContainer`, `BaseOrchestrator` ou casos de uso em `app/use_cases/` | [app_layer.md](app_layer.md) |
+| Auditando conformidade arquitetural de um diff ou módulo (usado por `sdd-architecture-check` / `sdd-review`) | [checklist.md](checklist.md) |
 | Escrevendo classes, métodos, DTOs, exceções, configurações ou validando isolamento físico por task (`# sdd-task:`) | [../code_conventions/README.md](../code_conventions/README.md) |
 | Planejando ou escrevendo testes unitários, stubs e fixtures | [../testing.md](../testing.md) |
