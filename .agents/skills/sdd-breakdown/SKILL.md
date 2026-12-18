@@ -15,6 +15,7 @@ description: >-
 1. Valide antes de iniciar (gate manual):
    - `git branch --show-current` corresponde ao nome exato do `<epico>` e não é `main`/`master`.
    - `<spec_dir>/SPEC.md` existe e tem `approved: true` no frontmatter YAML.
+   - `<spec_dir>/SPEC.md` não possui `needs_review: true` no frontmatter YAML (se possuir, PARE imediatamente e oriente o usuário a executar `sdd-planning` para revisar e conciliar a `SPEC.md` antes da decupagem).
    - Se qualquer pré-condição falhar, PARE imediatamente e informe o bloqueio ao usuário.
 2. Consulte `AGENTS.md` (ou `CLAUDE.md`) e leia `docs/references/architecture.md`, `docs/references/architecture_standard/README.md` e `docs/references/code_conventions/README.md` (quando existirem; durante o bootstrap inicial deste repositório, consulte também `sdd-notes-reference`) para garantir que cada task proposta crie ou altere arquivos exatamente nas camadas, submódulos e fronteiras definidas pela arquitetura e convenções do projeto.
 

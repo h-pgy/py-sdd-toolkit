@@ -1,6 +1,6 @@
 ---
 approved: true
-implemented: false
+implemented: true
 requires_ui_mock: false
 ---
 

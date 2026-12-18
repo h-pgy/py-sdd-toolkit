@@ -35,8 +35,8 @@ specs/<epico>/<NN_nome_spec>/
 Antes de decidir a etapa, execute `git branch --show-current` para identificar o `<epico>` ativo e inspecione os arquivos e frontmatters YAML em `specs/<epico>/<spec>/`:
 1. Sem pasta da spec ou `IDEACAO.md` ausente / com `approved: false` -> despachar para `sdd-ideation`.
 2. `IDEACAO.md` com `approved: true`, `requires_ui_mock: true` e `MOCK.md` ausente ou `approved: false` -> despachar para `sdd-ui-mock`.
-3. Pré-requisitos aprovados e `SPEC.md` ausente ou `approved: false` -> despachar para `sdd-planning`.
-4. `SPEC.md` com `approved: true` sem tasks criadas em `tasks/` (ou pedido explícito de novas tasks / bugfix / refactor / fast-track / conversão de itens `[x]` no `REVIEW.md`) -> despachar para `sdd-breakdown`.
+3. Pré-requisitos aprovados e `SPEC.md` ausente, com `approved: false` ou com `needs_review: true` -> despachar para `sdd-planning` (criação ou revisão obrigatória de spec impactada antes do breakdown).
+4. `SPEC.md` com `approved: true` e `needs_review` ausente ou `false`, sem tasks criadas em `tasks/` (ou pedido explícito de novas tasks / bugfix / refactor / fast-track / conversão de itens `[x]` no `REVIEW.md`) -> despachar para `sdd-breakdown`.
 5. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) com `task_type: task | bugfix` e `TESTS.md` ausente, `approved: false` ou `implemented: false` -> despachar para `sdd-tdd` na task selecionada.
 6. Task pendente (`implemented: false`) com `task_type: task | bugfix` e `TESTS.md` com `approved: true` e `implemented: true` -> despachar para `sdd-implementation` na task selecionada.
 7. Task pendente (`implemented: false`) com `task_type: refactor` e `TASK.md` com `approved: true` -> despachar diretamente para `sdd-refactor` (pula `sdd-tdd`; testes travados por hash).

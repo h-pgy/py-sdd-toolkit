@@ -25,10 +25,12 @@ Crie `<spec_dir>/SPEC.md` com o frontmatter YAML canônico:
 ---
 approved: false
 implemented: false
+needs_review: false
 spec_version: 1
 base_commit: ""
 ---
 ```
+*(Modo Revisão — `needs_review: true`: quando acionada sobre uma `SPEC.md` existente marcada com `needs_review: true`, atualize `<spec_dir>/CODIGO_RELACIONADO.md` via `sdd-code-discovery`, revise e concilie os contratos da `SPEC.md` com o que mudou no repositório e submeta novamente à aprovação humana antes de liberar o breakdown.)*
 Escreva `SPEC.md` de forma direta, técnica e sem texto prolixo (sempre que incluir qualquer snippet ou bloco cercado em Markdown, declare explicitamente a linguagem na abertura do bloco, ex.: ```` ```python ````, ```` ```json ````, ```` ```yaml ````, ```` ```bash ````, ```` ```text ```` — nunca use blocos ```` ``` ```` sem identificador de linguagem), cobrindo:
 1. Objetivo e Escopo: síntese clara do problema, o que entra e o que fica explicitamente fora.
 2. Código Existente Relacionado: referencie `<spec_dir>/CODIGO_RELACIONADO.md` e indique os principais ponteiros `arquivo:linha` já existentes que a funcionalidade deve considerar/reutilizar (sem copiar código).
@@ -53,6 +55,7 @@ Escreva `SPEC.md` de forma direta, técnica e sem texto prolixo (sempre que incl
 2. Após confirmação explícita (`Sim`):
    - Se `requires_ui_mock: true` e houver delta visual aprovado em `MOCK.md`, promova agora os novos tokens, átomos, moléculas, organismos e templates ao catálogo vivo do Design System do projeto.
    - Execute `git rev-parse HEAD` (somente leitura) para obter o hash do commit atual.
-   - Atualize no frontmatter de `<spec_dir>/SPEC.md`: `approved: true` e `base_commit: "<hash>"`.
+   - Atualize no frontmatter de `<spec_dir>/SPEC.md`: `approved: true`, `needs_review: false` e `base_commit: "<hash>"`.
+   - Verifique se existem outras `SPEC.md` não implementadas (`implemented: false`) em `specs/` cujos contratos ou premissas arquiteturais foram impactados por esta spec; em caso positivo, marque `needs_review: true` no frontmatter dessas specs (para que sejam obrigatoriamente revisadas por `sdd-planning` antes de entrar em `sdd-breakdown`) e liste-as ao usuário.
    - Feche os insumos consumidos atualizando `implemented: true` no frontmatter de `<spec_dir>/IDEACAO.md` (e de `<spec_dir>/MOCK.md`, se existir).
    - NUNCA execute `git commit`. Sugira ao usuário revisar o diff / realizar checkpoint humano de commit (se desejar) e oriente a limpar o contexto (`/clear`) antes de iniciar `sdd-breakdown`.
