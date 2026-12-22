@@ -6,6 +6,11 @@ from py_sdd_toolkit.app.registry.skills import (
     SkillNotFoundError,
     SkillRegistry,
 )
+from py_sdd_toolkit.app.results import (
+    ActionActor,
+    NextAction,
+    WarningItem,
+)
 from py_sdd_toolkit.app.state import (
     AbstractSpecState,
     AbstractState,
@@ -20,12 +25,15 @@ __all__ = [
     "AbstractSpecState",
     "AbstractState",
     "AbstractTaskState",
+    "ActionActor",
     "DuplicateSkillError",
     "NeutralState",
+    "NextAction",
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",
     "StateSnapshot",
     "StateValidatorPort",
+    "WarningItem",
     "WorkflowContext",
 ]

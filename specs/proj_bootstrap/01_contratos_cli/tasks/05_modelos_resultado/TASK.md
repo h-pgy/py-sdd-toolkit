@@ -1,6 +1,6 @@
 ---
-approved: false
-implemented: false
+approved: true
+implemented: true
 task_type: task
 spec_version: 1
 depends_on:

@@ -298,7 +298,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [02_skill_registry](tasks/02_skill_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `implemented` |
 | [03_modelos_e_contexto_estado](tasks/03_modelos_e_contexto_estado/TASK.md) | `task` | `2` | `01_gestao_de_erros` | `implemented` |
 | [04_estados_abstratos_e_validador](tasks/04_estados_abstratos_e_validador/TASK.md) | `task` | `2` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado` | `implemented` |
-| [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `pending` |
+| [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `implemented` |
 | [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `pending` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
 | [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |

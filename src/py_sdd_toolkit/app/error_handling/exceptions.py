@@ -7,9 +7,7 @@ from py_sdd_toolkit.app.error_handling.models import ErrorViolation
 from py_sdd_toolkit.app.results.status import ResultStatus
 
 if TYPE_CHECKING:
-    from py_sdd_toolkit.app.results.models.next_action import (  # type: ignore[import-untyped]
-        NextAction,
-    )
+    from py_sdd_toolkit.app.results.models.next_action import NextAction
 
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/01_gestao_de_erros/TASK.md
