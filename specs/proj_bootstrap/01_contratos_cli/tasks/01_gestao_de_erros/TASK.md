@@ -1,5 +1,5 @@
 ---
-approved: false
+approved: true
 implemented: false
 task_type: task
 spec_version: 1
@@ -9,10 +9,10 @@ allowed_wiring_files:
 fast_track: false
 ---
 
-# Task 01: Gestão Central de Erros (`app/errors/`) e `ResultStatus`
+# Task 01: Gestão Central de Erros (`app/error_handling/`) e `ResultStatus`
 
 ## 1. Objetivo
-Adicionar `pydantic>=2.0` às dependências de runtime e estabelecer o gestor central de erros da camada `app/` (`app/errors/` com catálogo de códigos `ErrorCode`, DTOs imutáveis `ErrorViolation` e `ExecutionError`, e hierarquia base `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), além do enum semântico `ResultStatus` em `app/results/status.py`. Exceções específicas de domínio ficam fora desta task e serão definidas em seus respectivos submódulos herdando destas bases.
+Adicionar `pydantic>=2.0` às dependências de runtime e estabelecer o gestor central de erros da camada `app/` (`app/error_handling/` com catálogo de códigos `ErrorCode`, DTOs imutáveis `ErrorViolation` e `ExecutionError`, e hierarquia base `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), além do enum semântico `ResultStatus` em `app/results/status.py`. Exceções específicas de domínio ficam fora desta task e serão definidas em seus respectivos submódulos herdando destas bases.
 
 ## 2. Dependências Prévias
 Nenhuma (`depends_on: []`).
@@ -33,10 +33,10 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `src/py_sdd_toolkit/app/__init__.py` — fachada inicial do pacote `app`.
   - `src/py_sdd_toolkit/app/results/__init__.py` — fachada inicial de `app.results` (`__all__`).
   - `src/py_sdd_toolkit/app/results/status.py` — `ResultStatus(StrEnum)` (`OK`, `BLOCKED`, `CORRUPTED`, `ERROR`).
-  - `src/py_sdd_toolkit/app/errors/__init__.py` — fachada pública do subpacote `app.errors` (`__all__`).
-  - `src/py_sdd_toolkit/app/errors/codes.py` — `ErrorCode(StrEnum)` (catálogo canônico de 16 códigos).
-  - `src/py_sdd_toolkit/app/errors/models.py` — `ErrorViolation` e `ExecutionError` (`BaseModel`, `ConfigDict(frozen=True)`).
-  - `src/py_sdd_toolkit/app/errors/exceptions.py` — `ApplicationError`, `BlockedActionError`, `CorruptedStateError` e `InternalApplicationError` (usando `TYPE_CHECKING` para referência opcional a `NextAction`, evitando ciclo em runtime).
+  - `src/py_sdd_toolkit/app/error_handling/__init__.py` — fachada pública do subpacote `app.error_handling` (`__all__`).
+  - `src/py_sdd_toolkit/app/error_handling/codes.py` — `ErrorCode(StrEnum)` (catálogo canônico de 16 códigos).
+  - `src/py_sdd_toolkit/app/error_handling/models.py` — `ErrorViolation` e `ExecutionError` (`BaseModel`, `ConfigDict(frozen=True)`).
+  - `src/py_sdd_toolkit/app/error_handling/exceptions.py` — `ApplicationError`, `BlockedActionError`, `CorruptedStateError` e `InternalApplicationError` (usando `TYPE_CHECKING` para referência opcional a `NextAction`, evitando ciclo em runtime).
 
 ## 5. Contratos e Snippets de Referência
 
@@ -52,7 +52,7 @@ class ResultStatus(StrEnum):
     ERROR = "error"
 ```
 
-### `app/errors/codes.py`
+### `app/error_handling/codes.py`
 ```python
 from enum import StrEnum
 
@@ -76,11 +76,11 @@ class ErrorCode(StrEnum):
     INTERNAL_ERROR = "INTERNAL_ERROR"
 ```
 
-### `app/errors/models.py`
+### `app/error_handling/models.py`
 ```python
 from pydantic import BaseModel, ConfigDict
 
-from py_sdd_toolkit.app.errors.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
 
 
 class ErrorViolation(BaseModel):
@@ -100,14 +100,14 @@ class ExecutionError(BaseModel):
     log_path: str | None = None
 ```
 
-### `app/errors/exceptions.py`
+### `app/error_handling/exceptions.py`
 ```python
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.models import ErrorViolation
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.models import ErrorViolation
 from py_sdd_toolkit.app.results.status import ResultStatus
 
 if TYPE_CHECKING:
@@ -187,5 +187,5 @@ class InternalApplicationError(ApplicationError):
 2. `ResultStatus` expõe exatamente `ok`, `blocked`, `corrupted`, `error`, e `ErrorCode` expõe exatamente os 16 códigos canônicos da `SPEC.md`.
 3. `ErrorViolation` e `ExecutionError` são modelos Pydantic imutáveis (`frozen=True`) com `violations` como `tuple`.
 4. `BlockedActionError`, `CorruptedStateError` e `InternalApplicationError` fixam deterministicamente `status` (`BLOCKED`, `CORRUPTED`, `ERROR`) e códigos padrão (`INVARIANT_VIOLATION`, `INTERNAL_ERROR`).
-5. `app/errors/` não contém nenhuma exceção específica de domínio (skills, ações ou comandos) e não possui imports circulares em runtime.
-6. Cobertura de 5 a 8 testes unitários em `tests/app/errors/`.
+5. `app/error_handling/` não contém nenhuma exceção específica de domínio (skills, ações ou comandos) e não possui imports circulares em runtime.
+6. Cobertura de 5 a 8 testes unitários em `tests/app/error_handling/`.

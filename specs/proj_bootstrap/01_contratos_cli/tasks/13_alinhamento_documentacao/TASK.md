@@ -16,7 +16,7 @@ fast_track: false
 # Task 13: Alinhamento Documental Normativo (`docs/references/`)
 
 ## 1. Objetivo
-Atualizar a documentação normativa de arquitetura em `docs/references/` para refletir formalmente os contratos implementados nas Tasks 01–12 (`app/errors/`, `app/registry/skills/`, `app/registry/actions/`, `app/state/`, `app/results/`, `app/commands/`, `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol` e separação de exceções `services/` vs. `app/`), mantendo a auditoria `sdd-architecture-check` 100% consistente com o código.
+Atualizar a documentação normativa de arquitetura em `docs/references/` para refletir formalmente os contratos implementados nas Tasks 01–12 (`app/error_handling/`, `app/registry/skills/`, `app/registry/actions/`, `app/state/`, `app/results/`, `app/commands/`, `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol` e separação de exceções `services/` vs. `app/`), mantendo a auditoria `sdd-architecture-check` 100% consistente com o código.
 
 ## 2. Dependências Prévias
 - `12_cli_router_e_main` (garante que todos os módulos e contratos de `app/`, `cli/` e `main.py` já estão implementados e validados).
@@ -30,7 +30,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 
 ## 4. Escopo de Criação/Alteração da Task
 - **Arquivos atualizados (`allowed_wiring_files`):**
-  - `docs/references/architecture_standard/app_layer.md` — documentar `app/errors/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`), `BaseUseCase` (`run`, pilha LIFO, `rollback`), `BaseCommand`/`ReversibleCommand`/`IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `SkillRegistry` e separação de exceções `services/` vs. `app/` (gestor central em `app/errors/` e exceções de domínio em seus respectivos submódulos).
+  - `docs/references/architecture_standard/app_layer.md` — documentar `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`), `BaseUseCase` (`run`, pilha LIFO, `rollback`), `BaseCommand`/`ReversibleCommand`/`IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `SkillRegistry` e separação de exceções `services/` vs. `app/` (gestor central em `app/error_handling/` e exceções de domínio em seus respectivos submódulos).
   - `docs/references/architecture.md` — atualizar visão geral, gancho abstrato de máquina de estados (`AbstractState`/`StateSnapshot`/`StateValidatorPort`), fluxo `CliRouter -> ActionRegistry -> BaseContainer -> BaseOrchestrator -> BaseUseCase` e `allowed_wiring_files`.
   - `docs/references/architecture_standard/README.md` — sincronizar a organização lógica e a tabela da camada `app/` com `app_layer.md`.
   - `docs/references/architecture_standard/checklist.md` — sincronizar os critérios de auditoria da camada `app/`, exceções e fronteiras com o novo padrão.
@@ -53,12 +53,12 @@ main.py (Composition Root)
 ### Política de Exceções a Documentar em `docs/references/architecture_standard/checklist.md`
 ```markdown
 - [ ] `services/` define exceções locais herdando da stdlib Python e nunca importa `app/` ou `cli/`.
-- [ ] `app/errors/` centraliza o gestor de erros (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), enquanto exceções específicas de domínio moram em seus respectivos submódulos herdando destas bases; `app/` nunca usa `exit_code` ou `schema_version`.
+- [ ] `app/error_handling/` centraliza o gestor de erros (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), enquanto exceções específicas de domínio moram em seus respectivos submódulos herdando destas bases; `app/` nunca usa `exit_code` ou `schema_version`.
 - [ ] `BaseOrchestrator` atua como fábrica de `BaseUseCase` (sem estado residual entre execuções) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()`.
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `app/errors/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry` e `SkillRegistry`.
+1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry` e `SkillRegistry`.
 2. `docs/references/architecture.md` reflete a arquitetura efetiva de `app/`, `cli/` e `main.py` sem contradições com `app_layer.md`.
-3. `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` não contêm referências obsoletas contraditórias ao modelo `BaseOrchestrator -> BaseUseCase` e ao gestor central `app/errors/`.
+3. `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` não contêm referências obsoletas contraditórias ao modelo `BaseOrchestrator -> BaseUseCase` e ao gestor central `app/error_handling/`.
 4. Testes de consistência documental (5 testes em `tests/test_architecture_docs.py`) validam a presença dos contratos normativos e a ausência de contradições, com suíte completa, `ruff` e `mypy --strict` 100% limpos.

@@ -28,7 +28,7 @@ Completar o pacote `app/results/` implementando o protocolo agnóstico de leitur
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `src/py_sdd_toolkit/app/results/status.py` — `ResultStatus` (Task 01).
-- `src/py_sdd_toolkit/app/errors/` — `ErrorCode`, `ExecutionError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/` — `ErrorCode`, `ExecutionError` (Task 01).
 - `src/py_sdd_toolkit/app/state/` — `WorkflowContext`, `StateSnapshot`, `NeutralState` (Tasks 03–04).
 - `src/py_sdd_toolkit/app/results/models/` — `WarningItem`, `NextAction` (Task 05).
 
@@ -46,7 +46,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 ```python
 from typing import Protocol, TypeVar
 
-from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.results.models.next_action import NextAction
 from py_sdd_toolkit.app.results.models.warning import WarningItem
 from py_sdd_toolkit.app.results.status import ResultStatus
@@ -89,8 +89,8 @@ from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.results.models.next_action import NextAction
 from py_sdd_toolkit.app.results.models.warning import WarningItem
 from py_sdd_toolkit.app.results.status import ResultStatus

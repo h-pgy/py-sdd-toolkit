@@ -16,11 +16,11 @@ fast_track: false
 Implementar o subpacote `app/commands/` definindo a hierarquia abstrata de comandos atômicos reutilizáveis (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand` e `IrreversibleCommand`) e a exceção de domínio `IrreversibleCommandError` herdando de `InternalApplicationError`.
 
 ## 2. Dependências Prévias
-- `01_gestao_de_erros` (fornece `InternalApplicationError` em `app/errors/`).
+- `01_gestao_de_erros` (fornece `InternalApplicationError` em `app/error_handling/`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `src/py_sdd_toolkit/app/errors/exceptions.py` — `InternalApplicationError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/exceptions.py` — `InternalApplicationError` (Task 01).
 - `docs/references/code_conventions/classes.md` — convenções de classes de comportamento e contratos explícitos.
 
 ## 4. Escopo de Criação/Alteração da Task
@@ -35,7 +35,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 
 ### `app/commands/exceptions.py`
 ```python
-from py_sdd_toolkit.app.errors.exceptions import InternalApplicationError
+from py_sdd_toolkit.app.error_handling.exceptions import InternalApplicationError
 
 
 class IrreversibleCommandError(InternalApplicationError):

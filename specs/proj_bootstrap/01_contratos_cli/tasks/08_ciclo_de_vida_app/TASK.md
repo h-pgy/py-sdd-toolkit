@@ -26,7 +26,7 @@ Implementar o motor de execução da camada `app/base/`: `BaseUseCase` (instânc
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `src/py_sdd_toolkit/app/errors/` — `ApplicationError`, `InternalApplicationError`, `ExecutionError`, `ErrorCode` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/` — `ApplicationError`, `InternalApplicationError`, `ExecutionError`, `ErrorCode` (Task 01).
 - `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (Task 02).
 - `src/py_sdd_toolkit/app/state/` — `WorkflowContext`, `StateSnapshot`, `AbstractState`, `NeutralState`, `StateValidatorPort` (Tasks 03–04).
 - `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `WarningItem`, `NextAction` (Tasks 05–06).
@@ -51,9 +51,9 @@ import logging
 from typing import Any, ClassVar, Generic, Protocol, TypeVar
 
 from py_sdd_toolkit.app.commands.base import BaseCommand, ReversibleCommand
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.exceptions import ApplicationError, InternalApplicationError
-from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError, InternalApplicationError
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
 from py_sdd_toolkit.app.results.models.next_action import NextAction

@@ -25,7 +25,7 @@ Implementar `CliRouter` (`cli/router.py`) para o despacho dual `sdd` (humano + f
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `pyproject.toml:19-21` — `[project.scripts]` já declara `sdd = "py_sdd_toolkit.main:main"` e `sdd_agent = "py_sdd_toolkit.main:main_agent"`.
-- `src/py_sdd_toolkit/app/errors/` — `ApplicationError`, `BlockedActionError`, `ErrorCode`, `ExecutionError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/` — `ApplicationError`, `BlockedActionError`, `ErrorCode`, `ExecutionError` (Task 01).
 - `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (Task 02).
 - `src/py_sdd_toolkit/app/registry/actions/registry.py` — `ActionRegistry` (`get`, `input_schema`, `validate_input`) (Task 09).
 - `src/py_sdd_toolkit/app/context.py` — `AppConfig`, `SharedContext` (Task 10).
@@ -49,9 +49,9 @@ import sys
 from typing import Any, TextIO
 
 from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.exceptions import ApplicationError, BlockedActionError
-from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError, BlockedActionError
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
 from py_sdd_toolkit.cli.formatter import format_human, format_json, resolve_exit_code
@@ -148,8 +148,8 @@ import traceback
 from typing import Any, TextIO
 
 from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult

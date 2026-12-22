@@ -13,15 +13,15 @@ fast_track: false
 # Task 02: Submódulo de Registro de Skills (`app/registry/skills/`)
 
 ## 1. Objetivo
-Implementar o submódulo isolado `app/registry/skills/` contendo o descritor imutável `SkillDescriptor`, as exceções de domínio de skills (`SkillNotFoundError`, `DuplicateSkillError`) herdando das bases de `app/errors/` e o registro `SkillRegistry` sem estado global mutável.
+Implementar o submódulo isolado `app/registry/skills/` contendo o descritor imutável `SkillDescriptor`, as exceções de domínio de skills (`SkillNotFoundError`, `DuplicateSkillError`) herdando das bases de `app/error_handling/` e o registro `SkillRegistry` sem estado global mutável.
 
 ## 2. Dependências Prévias
-- `01_gestao_de_erros` (fornece `BlockedActionError`, `InternalApplicationError` e `ErrorCode` em `app/errors/`).
+- `01_gestao_de_erros` (fornece `BlockedActionError`, `InternalApplicationError` e `ErrorCode` em `app/error_handling/`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `src/py_sdd_toolkit/app/errors/exceptions.py` — `BlockedActionError`, `InternalApplicationError` (Task 01).
-- `src/py_sdd_toolkit/app/errors/codes.py` — `ErrorCode.INVALID_ARGUMENT` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/exceptions.py` — `BlockedActionError`, `InternalApplicationError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/codes.py` — `ErrorCode.INVALID_ARGUMENT` (Task 01).
 - `docs/references/code_conventions/dtos_and_models.md:1-8` — `pydantic.BaseModel` com `ConfigDict(frozen=True)`.
 - `docs/references/code_conventions/config_and_globals.md:1-8` — proibição de estado global mutável em nível de módulo.
 
@@ -51,8 +51,8 @@ class SkillDescriptor(BaseModel):
 
 ### `app/registry/skills/exceptions.py`
 ```python
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.exceptions import BlockedActionError, InternalApplicationError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError, InternalApplicationError
 
 
 class SkillNotFoundError(BlockedActionError):

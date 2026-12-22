@@ -21,7 +21,7 @@ Implementar os contratos da camada de borda `cli/` responsáveis por desacoplar 
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `src/py_sdd_toolkit/app/results/` — `ResultProtocol`, `ResultStatus`, `NextAction`, `WarningItem` (Tasks 01, 05–06).
 - `src/py_sdd_toolkit/app/state/models/` — `WorkflowContext`, `StateSnapshot` (Task 03).
-- `src/py_sdd_toolkit/app/errors/models.py` — `ExecutionError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/models.py` — `ExecutionError` (Task 01).
 - `docs/references/architecture_standard/README.md:69-75` — `cli/` importa apenas `app/` (nunca `services/`).
 - `docs/references/testing.md:51-53` — testes de contrato de `cli/` validando mapeamento de exit codes e envelope JSON.
 

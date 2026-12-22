@@ -25,7 +25,7 @@ Implementar a abstração comportamental de estado (`AbstractState` responsável
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `src/py_sdd_toolkit/app/state/models/context.py` — `WorkflowContext` (Task 03).
 - `src/py_sdd_toolkit/app/state/models/snapshot.py` — `StateSnapshot` (Task 03).
-- `src/py_sdd_toolkit/app/errors/exceptions.py` — `CorruptedStateError`, `BlockedActionError` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/exceptions.py` — `CorruptedStateError`, `BlockedActionError` (Task 01).
 - `docs/references/architecture.md:19-24` — validação em duas fases (Fase 1 integridade -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
 
 ## 4. Escopo de Criação/Alteração da Task

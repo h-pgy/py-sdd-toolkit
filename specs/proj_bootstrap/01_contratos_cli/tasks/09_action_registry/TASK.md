@@ -17,7 +17,7 @@ fast_track: false
 # Task 09: Submódulo de Registro de Ações (`app/registry/actions/`)
 
 ## 1. Objetivo
-Implementar o submódulo isolado `app/registry/actions/` contendo `ActionDescriptor`, as exceções de domínio de ações (`ActionNotFoundError`, `DuplicateActionError`) herdando das bases de `app/errors/` e `ActionRegistry` (cadastro/consulta de ações, geração determinística de JSON Schema de `InputDTO`, validação fail-fast de payloads JSON/`Mapping` com `ErrorViolation` por campo e validação de `NextAction`).
+Implementar o submódulo isolado `app/registry/actions/` contendo `ActionDescriptor`, as exceções de domínio de ações (`ActionNotFoundError`, `DuplicateActionError`) herdando das bases de `app/error_handling/` e `ActionRegistry` (cadastro/consulta de ações, geração determinística de JSON Schema de `InputDTO`, validação fail-fast de payloads JSON/`Mapping` com `ErrorViolation` por campo e validação de `NextAction`).
 
 ## 2. Dependências Prévias
 - `01_gestao_de_erros` (fornece `BlockedActionError`, `InternalApplicationError`, `ErrorCode`, `ErrorViolation`).
@@ -27,7 +27,7 @@ Implementar o submódulo isolado `app/registry/actions/` contendo `ActionDescrip
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `src/py_sdd_toolkit/app/errors/` — `BlockedActionError`, `InternalApplicationError`, `ErrorCode`, `ErrorViolation` (Task 01).
+- `src/py_sdd_toolkit/app/error_handling/` — `BlockedActionError`, `InternalApplicationError`, `ErrorCode`, `ErrorViolation` (Task 01).
 - `src/py_sdd_toolkit/app/registry/__init__.py` — fachada existente de `app.registry` (Task 02).
 - `src/py_sdd_toolkit/app/state/base.py` — `AbstractState`, `NeutralState` (Task 04).
 - `src/py_sdd_toolkit/app/results/models/next_action.py` — `ActionActor`, `NextAction` (Task 05).
@@ -47,8 +47,8 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 
 ### `app/registry/actions/exceptions.py`
 ```python
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.exceptions import BlockedActionError, InternalApplicationError
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError, InternalApplicationError
 
 
 class ActionNotFoundError(BlockedActionError):
@@ -98,9 +98,9 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from py_sdd_toolkit.app.errors.codes import ErrorCode
-from py_sdd_toolkit.app.errors.exceptions import BlockedActionError
-from py_sdd_toolkit.app.errors.models import ErrorViolation
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError
+from py_sdd_toolkit.app.error_handling.models import ErrorViolation
 from py_sdd_toolkit.app.registry.actions.exceptions import (
     ActionNotFoundError,
     DuplicateActionError,
