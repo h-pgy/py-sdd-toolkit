@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 3
+spec_version: 4
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -108,7 +108,15 @@ src/py_sdd_toolkit/
     └── base/                     # Ciclo de vida de casos de uso e DI
         ├── __init__.py
         ├── container.py          # BaseContainer[TOrchestrator]
-        ├── use_case.py           # BaseUseCase[TInput, TOutput] (run / pilha LIFO / rollback / validação 2 fases)
+        ├── use_case/             # Subpacote do motor BaseUseCase (composição de colaboradores)
+        │   ├── __init__.py
+        │   ├── logger.py         # LoggerType (StrEnum) e UseCaseLoggerFactory (fábrica de logging.Logger)
+        │   ├── ports.py          # LoggerPort, NextActionValidatorPort e SkillValidatorPort
+        │   ├── state_validator.py # StatePreconditionValidator (callable de validação em 2 fases)
+        │   ├── next_action.py    # NextActionValidator (callable de validação de NextAction)
+        │   ├── command_executor.py # CommandExecutor (execução callable + pilha LIFO + rollback)
+        │   ├── error_handler.py  # UseCaseErrorHandler (callable de tradução de erros para ExecutionResult)
+        │   └── base.py           # BaseUseCase[TInput, TOutput] (dispatch enxuto em run() + composição)
         └── orchestrator.py       # BaseOrchestrator[TInput, TOutput] (fábrica de UseCase)
 ```
 
@@ -195,17 +203,23 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
   - `IrreversibleCommand(BaseCommand[TInput, TOutput], ABC)`: herda explicitamente de `BaseCommand[TInput, TOutput]` e implementa `undo(self) -> None` lançando `IrreversibleCommandError` (tornando explícito e seguro que o comando não suporta rollback).
 - **`BaseContainer` (`app/base/container.py`):**
   - `BaseContainer(ABC, Generic[TOrchestrator])`: recebe `context: SharedContext` no `__init__` e define `build(self) -> TOrchestrator`.
-- **`BaseUseCase` (`app/base/use_case.py`):**
-  - `BaseUseCase(ABC, Generic[TInput, TOutput])`: instância nova por execução (sem estado residual entre chamadas), **sempre** equipada com uma pilha LIFO interna fixa (`_executed_commands`) para rastrear comandos executados durante o ciclo.
-  - Atributos de classe: `action: ClassVar[str]`, `required_states: ClassVar[tuple[type[AbstractState], ...]] = (NeutralState,)`.
-  - Recebe opcionalmente `state_validator: StateValidatorPort | None = None`, `action_registry: ActionRegistry | None = None` e `skill_registry: SkillRegistry | None = None` no `__init__`.
-  - Ciclo determinístico de `run(self, input_dto: TInput) -> ExecutionResult[TOutput]`:
-    1. Resolve `WorkflowContext` via gancho `_resolve_context(input_dto)` (padrão: `WorkflowContext()`).
-    2. Se `required_states` exigir estado não neutro: exige `state_validator` (se ausente, falha com `InternalApplicationError`) e executa Fase 1 (`validate_invariants` -> `CORRUPTED`) seguida de Fase 2 (`assert_preconditions` -> `BLOCKED`), obtendo `state_snapshot = evaluated_state.to_snapshot()`. Caso contrário, usa `NeutralState().to_snapshot()`.
-    3. Executa `_execute(input_dto) -> TOutput` (método abstrato do caso de uso concreto). O caso de uso executa passos atômicos via `self._run_command(command, cmd_input)`, que empilha na pilha LIFO interna do `BaseUseCase` cada `ReversibleCommand` executado com sucesso.
-    4. Se ocorrer qualquer exceção em `_execute()`: executa `self.rollback()` (desempilhando a pilha LIFO interna e chamando `undo()` em ordem inversa sobre os `ReversibleCommand` concluídos; falhas no `undo()` são registradas como `WarningItem` + log em `stderr` sem sobrescrever o erro original) e converte `ApplicationError` (ou `Exception` inesperada) em `ExecutionResult`.
-    5. Valida `next_action` (quando presente no resultado) contra `action_registry` (se configurado) e `skill_registry` (se `next_action.skill` estiver presente e `skill_registry` estiver configurado).
-  - `rollback(self) -> None`: método público idempotente que desempilha a pilha LIFO fixa da instância e executa `undo()` em ordem LIFO.
+- **`BaseUseCase` e subpacote `app/base/use_case/`:**
+  - `logger.py` (`LoggerType` e `UseCaseLoggerFactory`): enum `LoggerType(StrEnum)` (`STDERR`, `NULL`, `PROPAGATE`) e fábrica dedicada que cria/configura `logging.Logger` por nome e tipo (padrão `STDERR`), evitando logger global mutável em nível de módulo.
+  - `ports.py` (`LoggerPort`, `NextActionValidatorPort`, `SkillValidatorPort`): protocolos estruturais para logging (`warning` e `exception`), validação de `NextAction` (`validate_next_action`) e validação de `SkillDescriptor` (`validate_skill`), desacoplando `BaseUseCase` e colaboradores de implementações concretas (`logging.Logger`, `ActionRegistry` e `SkillRegistry`).
+  - `state_validator.py` (`StatePreconditionValidator`): colaborador *callable* (`__call__(context, *, action) -> StateSnapshot`) responsável pela validação de estado em duas fases (atalho neutro, guarda de `state_validator` ausente, Fase 1 `validate_invariants` -> `CORRUPTED`, Fase 2 `assert_preconditions` -> `BLOCKED` e extração via `evaluated.to_snapshot()`).
+  - `next_action.py` (`NextActionValidator`): colaborador *callable* (`__call__(next_action) -> NextAction | None`) que valida `NextAction` contra `action_registry` (`NextActionValidatorPort`) e `skill_registry` (`SkillValidatorPort`) e retorna o `NextAction` validado.
+  - `command_executor.py` (`CommandExecutor`): colaborador *callable* (`__call__(command, cmd_input) -> TCmdOut`) que mantém a pilha LIFO interna fixa de todos os `BaseCommand` concluídos e expõe `rollback() -> tuple[WarningItem, ...]` idempotente — desempilha em ordem LIFO invocando `command.undo()` polimorficamente, captura explicitamente `IrreversibleCommandError` (registrando aviso via `LoggerPort.warning` e `WarningItem(code="ROLLBACK_IRREVERSIBLE")`) e exceções inesperadas no `undo()` (registrando via `LoggerPort.exception` e `WarningItem(code="ROLLBACK_FAILED")`), sem interromper o rollback dos comandos restantes nem sobrescrever o erro original.
+  - `error_handler.py` (`UseCaseErrorHandler`): colaborador *callable* (`__call__(action, exc, context, state, warnings) -> ExecutionResult[Never]`) que centraliza a tradução de `ApplicationError` (validando `exc.next_action` via `NextActionValidator` e preservando `status`, `error`, `warnings`, `context` e `state`) e de `Exception` inesperada (registrando via `LoggerPort.exception` no `stderr` e retornando `ExecutionResultFactory.failed` com `ErrorCode.INTERNAL_ERROR`).
+  - `base.py` (`BaseUseCase(ABC, Generic[TInput, TOutput])`): instância nova por execução (sem estado residual entre chamadas) que compõe os colaboradores acima via métodos `_build_*`.
+  - Contrato abstrato e pré-condições: propriedade abstrata `@property @abstractmethod def action(self) -> str` e método abstrato `@abstractmethod def _execute(self, input_dto: TInput) -> TOutput` obrigatórios nas subclasses (enforcement estático no `mypy --strict` e em runtime pelo `ABC`), ganchos opcionais (`required_states: ClassVar[tuple[type[AbstractState], ...]] = (NeutralState,)`, `_resolve_context`, `_build_next_action`) e pontos de entrada `@final` (`run(input_dto)` e `__call__(input_dto)` delegando para `run`, impedindo subclasses de burlar o ciclo de vida).
+  - Recebe opcionalmente `state_validator: StateValidatorPort | None = None`, `action_registry: NextActionValidatorPort | None = None`, `skill_registry: SkillValidatorPort | None = None`, `logger: LoggerPort | None = None`, `logger_type: LoggerType = LoggerType.STDERR` e `initial_state: AbstractState | None = None` no `__init__`.
+  - Ciclo determinístico de `run(self, input_dto: TInput) -> ExecutionResult[TOutput]` estruturado como *dispatch* enxuto (`try: _execute_action` / `except Exception: _handle_error`):
+    1. Resolve `WorkflowContext` via `_resolve_context(input_dto)` e inicializa `state_snapshot` a partir de `initial_state.to_snapshot()`.
+    2. Valida o estado via `StatePreconditionValidator` (`initial_state.to_snapshot()` quando neutro, ou Fase 1 + Fase 2 quando exigir pré-condições).
+    3. Executa `_execute(input_dto) -> TOutput` (método abstrato do caso de uso concreto). Passos atômicos passam por `self._run_command(command, cmd_input)`, delegando ao `CommandExecutor`.
+    4. Constrói e valida `next_action` de forma combinada (`_build_and_validate_next_action(output)` -> `NextActionValidator`) e retorna `ExecutionResultFactory.ok(...)`.
+    5. Em falha (`_handle_error`): executa `self.rollback()` e delega ao `UseCaseErrorHandler` a tradução de `ApplicationError` ou `Exception` inesperada em `ExecutionResult`.
+  - `rollback(self) -> None`: método público idempotente que delega ao `CommandExecutor.rollback()` e acumula os avisos retornados em `self._warnings`.
 - **`BaseOrchestrator` (`app/base/orchestrator.py`):**
   - `BaseOrchestrator(ABC, Generic[TInput, TOutput])`: atua como **fábrica de `UseCase`**.
   - Define `create_use_case(self) -> BaseUseCase[TInput, TOutput]` (abstrato) e `execute(self, input_dto: TInput) -> ExecutionResult[TOutput]`, garantindo que cada execução receba uma instância limpa de `BaseUseCase` com sua própria pilha LIFO vazia.
@@ -304,7 +318,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `implemented` |
 | [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `3` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `implemented` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `implemented` |
-| [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `3` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
+| [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `4` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
 | [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `pending` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
