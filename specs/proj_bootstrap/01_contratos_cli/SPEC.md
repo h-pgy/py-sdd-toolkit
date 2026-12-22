@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 1
+spec_version: 2
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -23,7 +23,7 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 - Adição de `pydantic>=2.0` às dependências de runtime em `pyproject.toml` para validação fail-fast de DTOs e geração determinística de JSON Schema.
 - Hierarquia base do gestor central de erros de aplicação (`app/error_handling/`: `ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), exceções específicas em cada submódulo de domínio (`app/registry/skills/exceptions.py`, `app/registry/actions/exceptions.py`, `app/commands/exceptions.py`) e convenção de exceções especializadas herdadas da stdlib em `services/`.
 - Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput]` e `ExecutionResult[TOutput]` (com helpers de inspeção de erros).
-- Pacote `app/state/` com subpacote `models/` (`WorkflowContext`, `StateSnapshot`), `AbstractState` (responsável por gerar seu próprio `StateSnapshot`), `NeutralState` e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
+- Pacote `app/state/` com hierarquia abstrata de estados (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`), subpacote `models/` (`WorkflowContext`, `StateSnapshot` compondo os estados tipados com serialização determinística para `str`) e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
 - Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, exceções de ação).
 - Borda `cli/` (`cli/models.py`, `cli/formatter.py`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
 - Atualização da documentação normativa de `docs/references/` para refletir os novos contratos da camada `app/`.
@@ -89,11 +89,11 @@ src/py_sdd_toolkit/
     │       └── registry.py       # ActionRegistry
     ├── state/                    # Gancho abstrato da máquina de estados (sem acoplar a D01)
     │   ├── __init__.py
+    │   ├── base.py               # AbstractState, AbstractSpecState, AbstractTaskState e NeutralState
     │   ├── models/               # Modelos imutáveis de estado e contexto
     │   │   ├── __init__.py
     │   │   ├── context.py        # WorkflowContext
-    │   │   └── snapshot.py       # StateSnapshot
-    │   ├── base.py               # AbstractState e NeutralState
+    │   │   └── snapshot.py       # StateSnapshot (compõe estados tipados + serializador para str)
     │   └── ports.py              # StateValidatorPort
     ├── results/                  # Protocolo de resultado tipado agnóstico de interface
     │   ├── __init__.py
@@ -163,14 +163,21 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
   - Métodos utilitários/fábricas: `ExecutionResult.ok(...)`, `ExecutionResult.blocked(...)`, `ExecutionResult.corrupted(...)`, `ExecutionResult.failed(...)`, `has_error_code(code: ErrorCode) -> bool`, `violation_rules() -> tuple[str, ...]`.
 
 ### 4.3 Gancho Abstrato de Estado (`app/state/`)
+- **Hierarquia Abstrata de Estados (`base.py`):**
+  - `AbstractState(ABC)`:
+    - `name: ClassVar[str]`
+    - `is_neutral: ClassVar[bool] = False`
+    - **`to_snapshot(self) -> StateSnapshot` (método do próprio estado):** todo estado concreto é responsável por gerar e retornar seu próprio `StateSnapshot` (evitando montagem manual de snapshots fora do estado).
+  - `AbstractSpecState(AbstractState, ABC)`: base abstrata tipada para estados de nível de Spec (futuras implementações concretas em `services/domain/state_machine/`).
+  - `AbstractTaskState(AbstractState, ABC)`: base abstrata tipada para estados de nível de Task (futuras implementações concretas em `services/domain/state_machine/`).
+  - `NeutralState(AbstractState)`: `name = "NEUTRAL"`, `is_neutral = True`. Estado utilitário padrão que aprova execução incondicionalmente e retorna seu `StateSnapshot` via `to_snapshot()`.
 - **Modelos (`models/`):**
   - `context.py` — `WorkflowContext(BaseModel)`: `branch: str | None = None`, `epic: str | None = None`, `spec_dir: str | None = None`, `task_dir: str | None = None`.
-  - `snapshot.py` — `StateSnapshot(BaseModel)`: `name: str`, `is_neutral: bool = False`, `spec_state: str | None = None`, `task_state: str | None = None`.
-- `AbstractState(ABC)`:
-  - `name: ClassVar[str]`
-  - `is_neutral: ClassVar[bool] = False`
-  - **`to_snapshot(self) -> StateSnapshot` (método do próprio estado):** todo estado concreto é responsável por gerar e retornar seu próprio `StateSnapshot` (evitando montagem manual de snapshots fora do estado).
-- `NeutralState(AbstractState)`: `name = "NEUTRAL"`, `is_neutral = True`. Estado utilitário padrão que aprova execução incondicionalmente e retorna seu `StateSnapshot` via `to_snapshot()`.
+  - `snapshot.py` — `StateSnapshot(BaseModel)` (`frozen=True`, `arbitrary_types_allowed=True`):
+    - Compõe diretamente os estados tipados: `state: AbstractState`, `spec_state: AbstractSpecState | None = None`, `task_state: AbstractTaskState | None = None` (rejeitando `str` soltas na construção).
+    - Propriedades derivadas: `name -> str` (`self.state.name`) e `is_neutral -> bool` (`self.state.is_neutral`).
+    - Invariante via `@model_validator(mode="after")`: quando `self.state.is_neutral` é `True`, `spec_state` e `task_state` devem ser `None`.
+    - Serialização determinística via `@model_serializer(mode="plain")` para o formato JSON canônico `{"name": str, "is_neutral": bool, "spec_state": str | None, "task_state": str | None}` (convertendo cada estado composto para seu `.name`).
 - `StateValidatorPort(Protocol)`:
   - `validate_invariants(self, context: WorkflowContext) -> AbstractState` *(Fase 1: lança `CorruptedStateError` em contradição estrutural; retorna a instância do estado avaliado)*.
   - `assert_preconditions(self, context: WorkflowContext, required_states: tuple[type[AbstractState], ...]) -> AbstractState` *(Fase 2: lança `BlockedActionError` se o estado atual não satisfizer `required_states`; retorna a instância do estado avaliado para que o `BaseUseCase` extraia `state.to_snapshot()`)*.
@@ -273,7 +280,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - [ ] `pyproject.toml` declara `pydantic>=2.0` e o ambiente executa `SDD_TEST_CMD` e `SDD_CHECK_CMD` com sucesso.
 - [ ] Gestor central de erros em `app/error_handling/` (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`) e exceções de domínio em seus respectivos submódulos (`ActionNotFoundError`, `DuplicateActionError`, `SkillNotFoundError`, `DuplicateSkillError`, `IrreversibleCommandError`) mapeiam deterministicamente para `BLOCKED`, `CORRUPTED` e `ERROR`, e exceções não tratadas são capturadas em `BaseUseCase.run()` como `ERROR` (`INTERNAL_ERROR`).
 - [ ] `ResultProtocol[TOutput]`, `ExecutionResult[TOutput]` e `ExecutionError` operam de forma tipada e imutável sem `schema_version` nem `exit_code`, com validação de invariante `status`/`error` e helpers de inspeção.
-- [ ] `AbstractState` gera seu próprio `StateSnapshot` via `to_snapshot()`; `NeutralState` e `StateValidatorPort` permitem validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
+- [ ] `AbstractState`, `AbstractSpecState`, `AbstractTaskState` e `NeutralState` geram seus próprios `StateSnapshot` tipados via `to_snapshot()` (serializáveis para `str` no JSON canônico sem aceitar strings soltas); `StateValidatorPort` permite validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
 - [ ] `BaseCommand` define `execute()` e `undo()`, `ReversibleCommand` implementa reversão, `IrreversibleCommand.undo()` lança `IrreversibleCommandError`, `BaseContainer` monta o `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()` LIFO sem estado residual entre chamadas.
 - [ ] `ActionRegistry` e `SkillRegistry` registram ações e skills com exceções semânticas de duplicidade/ausência, validam `InputDTO` (fail-fast com `ErrorViolation` por campo), geram JSON Schema determinístico por ação e validam `NextAction` (`action` registrada, `skill` tipada registrada em `SkillRegistry`, e `is_external=True` apenas para `human`).
 - [ ] `CliRouter`, `CliFormatter` e `main.py` expõem `sdd` (com `--json`) e `sdd_agent` (com JSON em `--input`/`stdin` e consulta de JSON Schema), emitindo apenas JSON válido em `stdout` e `exit_code` correto (`0`, `1`, `2`, `3`).
@@ -289,10 +296,10 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 |---|---|---|---|---|
 | [01_gestao_de_erros](tasks/01_gestao_de_erros/TASK.md) | `task` | `1` | `-` | `implemented` |
 | [02_skill_registry](tasks/02_skill_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `implemented` |
-| [03_modelos_e_contexto_estado](tasks/03_modelos_e_contexto_estado/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
-| [04_estados_abstratos_e_validador](tasks/04_estados_abstratos_e_validador/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado` | `pending` |
+| [03_modelos_e_contexto_estado](tasks/03_modelos_e_contexto_estado/TASK.md) | `task` | `2` | `01_gestao_de_erros` | `pending` |
+| [04_estados_abstratos_e_validador](tasks/04_estados_abstratos_e_validador/TASK.md) | `task` | `2` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado` | `pending` |
 | [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `pending` |
-| [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `04_estados_abstratos_e_validador`, `05_modelos_resultado` | `pending` |
+| [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `pending` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
 | [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
 | [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |

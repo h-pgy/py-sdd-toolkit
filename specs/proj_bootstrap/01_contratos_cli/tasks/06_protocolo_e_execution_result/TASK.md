@@ -6,7 +6,6 @@ spec_version: 1
 depends_on:
   - 01_gestao_de_erros
   - 03_modelos_e_contexto_estado
-  - 04_estados_abstratos_e_validador
   - 05_modelos_resultado
 allowed_wiring_files:
   - src/py_sdd_toolkit/app/results/__init__.py
@@ -21,15 +20,14 @@ Completar o pacote `app/results/` implementando o protocolo agnóstico de leitur
 
 ## 2. Dependências Prévias
 - `01_gestao_de_erros` (fornece `ResultStatus`, `ErrorCode` e `ExecutionError`).
-- `03_modelos_e_contexto_estado` (fornece `WorkflowContext` e `StateSnapshot`).
-- `04_estados_abstratos_e_validador` (fornece `NeutralState` para o default de `state`).
+- `03_modelos_e_contexto_estado` (fornece `WorkflowContext`, `StateSnapshot` e `NeutralState` para o default de `state`).
 - `05_modelos_resultado` (fornece `WarningItem` e `NextAction`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `src/py_sdd_toolkit/app/results/status.py` — `ResultStatus` (Task 01).
 - `src/py_sdd_toolkit/app/error_handling/` — `ErrorCode`, `ExecutionError` (Task 01).
-- `src/py_sdd_toolkit/app/state/` — `WorkflowContext`, `StateSnapshot`, `NeutralState` (Tasks 03–04).
+- `src/py_sdd_toolkit/app/state/` — `WorkflowContext`, `StateSnapshot`, `NeutralState` (Task 03).
 - `src/py_sdd_toolkit/app/results/models/` — `WarningItem`, `NextAction` (Task 05).
 
 ## 4. Escopo de Criação/Alteração da Task
@@ -85,7 +83,7 @@ class ResultProtocol(Protocol[TOutput_co]):
 ```python
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -97,6 +95,9 @@ from py_sdd_toolkit.app.results.status import ResultStatus
 from py_sdd_toolkit.app.state.base import NeutralState
 from py_sdd_toolkit.app.state.models.context import WorkflowContext
 from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
+
+if TYPE_CHECKING:
+    from py_sdd_toolkit.app.results.protocol import ResultProtocol
 
 TOutput = TypeVar("TOutput")
 
@@ -149,10 +150,17 @@ class ExecutionResult(BaseModel, Generic[TOutput]):
     def corrupted(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
     @classmethod
     def failed(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
+
+
+if TYPE_CHECKING:
+    def _assert_result_protocol_conformance(
+        result: ExecutionResult[TOutput],
+    ) -> ResultProtocol[TOutput]:
+        return result
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `ExecutionResult[TOutput]` satisfaz `ResultProtocol[TOutput]` sob `mypy --strict` e não contém `schema_version` nem `exit_code`.
+1. `ExecutionResult[TOutput]` satisfaz `ResultProtocol[TOutput]` sob `mypy --strict` (com checagem estática explícita em bloco `if TYPE_CHECKING:` dentro de `execution.py`) e não contém `schema_version` nem `exit_code`.
 2. O `@model_validator` rejeita `status == ResultStatus.OK` com `error is not None` e rejeita `status != ResultStatus.OK` com `error is None`.
 3. As fábricas `ok`, `blocked`, `corrupted` e `failed` constroem instâncias imutáveis com `status` correto e `state` padrão `NeutralState().to_snapshot()`.
 4. Os helpers `is_ok`, `has_errors`, `has_warnings`, `has_error_code` e `violation_rules` retornam valores exatos para casos com e sem erro/violações/warnings.
