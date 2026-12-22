@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 2
+spec_version: 3
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -22,7 +22,7 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 ### 1.2 Dentro do Escopo
 - Adição de `pydantic>=2.0` às dependências de runtime em `pyproject.toml` para validação fail-fast de DTOs e geração determinística de JSON Schema.
 - Hierarquia base do gestor central de erros de aplicação (`app/error_handling/`: `ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), exceções específicas em cada submódulo de domínio (`app/registry/skills/exceptions.py`, `app/registry/actions/exceptions.py`, `app/commands/exceptions.py`) e convenção de exceções especializadas herdadas da stdlib em `services/`.
-- Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput]` e `ExecutionResult[TOutput]` (com helpers de inspeção de erros).
+- Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]` (modelo imutável com helpers de inspeção de erros) e `ExecutionResultFactory` (`factory.py`, fábrica dedicada separada do modelo).
 - Pacote `app/state/` com hierarquia abstrata de estados (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`), subpacote `models/` (`WorkflowContext`, `StateSnapshot` compondo os estados tipados com serialização determinística para `str`) e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
 - Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, exceções de ação).
 - Borda `cli/` (`cli/models.py`, `cli/formatter.py`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
@@ -103,7 +103,8 @@ src/py_sdd_toolkit/
     │   │   ├── warning.py        # WarningItem
     │   │   └── next_action.py    # ActionActor e NextAction
     │   ├── protocol.py           # ResultProtocol[TOutput_co]
-    │   └── execution.py          # ExecutionResult[TOutput] + helpers de inspeção
+    │   ├── execution.py          # ExecutionResult[TOutput_co] + helpers de inspeção
+    │   └── factory.py            # ExecutionResultFactory (ok, blocked, corrupted, failed)
     └── base/                     # Ciclo de vida de casos de uso e DI
         ├── __init__.py
         ├── container.py          # BaseContainer[TOrchestrator]
@@ -158,9 +159,11 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - **Protocolo (`protocol.py`):**
   - `ResultProtocol(Protocol[TOutput_co])`: define a interface somente leitura exigida por consumidores e pela camada `cli/` (`status`, `action`, `data`, `error: ExecutionError | None`, `warnings`, `next_action`, `context`, `state`, `is_ok`, `has_errors`, `has_warnings`). Não contém `schema_version` nem `exit_code`.
 - **Implementação Base (`execution.py`):**
-  - `ExecutionResult(BaseModel, Generic[TOutput])`: implementa `ResultProtocol[TOutput]` com `ConfigDict(frozen=True)`.
+  - `ExecutionResult(BaseModel, Generic[TOutput_co])`: implementa `ResultProtocol[TOutput_co]` com `ConfigDict(frozen=True)`, contendo apenas o modelo de dados, invariantes e inspeção (sem métodos fábrica misturados no modelo).
   - Invariante via `@model_validator`: `status == ResultStatus.OK` exige `error is None`; `status != ResultStatus.OK` exige `error is not None`.
-  - Métodos utilitários/fábricas: `ExecutionResult.ok(...)`, `ExecutionResult.blocked(...)`, `ExecutionResult.corrupted(...)`, `ExecutionResult.failed(...)`, `has_error_code(code: ErrorCode) -> bool`, `violation_rules() -> tuple[str, ...]`.
+  - Helpers de inspeção: `is_ok`, `has_errors`, `has_warnings`, `has_error_code(code: ErrorCode) -> bool`, `violation_rules() -> tuple[str, ...]`.
+- **Fábrica Dedicada (`factory.py`):**
+  - `ExecutionResultFactory`: classe fábrica separada responsável por construir instâncias de `ExecutionResult` via `ok(...)`, `blocked(...)`, `corrupted(...)` e `failed(...)`.
 
 ### 4.3 Gancho Abstrato de Estado (`app/state/`)
 - **Hierarquia Abstrata de Estados (`base.py`):**
@@ -279,7 +282,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 
 - [ ] `pyproject.toml` declara `pydantic>=2.0` e o ambiente executa `SDD_TEST_CMD` e `SDD_CHECK_CMD` com sucesso.
 - [ ] Gestor central de erros em `app/error_handling/` (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`) e exceções de domínio em seus respectivos submódulos (`ActionNotFoundError`, `DuplicateActionError`, `SkillNotFoundError`, `DuplicateSkillError`, `IrreversibleCommandError`) mapeiam deterministicamente para `BLOCKED`, `CORRUPTED` e `ERROR`, e exceções não tratadas são capturadas em `BaseUseCase.run()` como `ERROR` (`INTERNAL_ERROR`).
-- [ ] `ResultProtocol[TOutput]`, `ExecutionResult[TOutput]` e `ExecutionError` operam de forma tipada e imutável sem `schema_version` nem `exit_code`, com validação de invariante `status`/`error` e helpers de inspeção.
+- [ ] `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]`, `ExecutionResultFactory` e `ExecutionError` operam de forma tipada e imutável sem `schema_version` nem `exit_code`, separando modelo e fábrica, com validação de invariante `status`/`error` e helpers de inspeção.
 - [ ] `AbstractState`, `AbstractSpecState`, `AbstractTaskState` e `NeutralState` geram seus próprios `StateSnapshot` tipados via `to_snapshot()` (serializáveis para `str` no JSON canônico sem aceitar strings soltas); `StateValidatorPort` permite validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
 - [ ] `BaseCommand` define `execute()` e `undo()`, `ReversibleCommand` implementa reversão, `IrreversibleCommand.undo()` lança `IrreversibleCommandError`, `BaseContainer` monta o `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()` LIFO sem estado residual entre chamadas.
 - [ ] `ActionRegistry` e `SkillRegistry` registram ações e skills com exceções semânticas de duplicidade/ausência, validam `InputDTO` (fail-fast com `ErrorViolation` por campo), geram JSON Schema determinístico por ação e validam `NextAction` (`action` registrada, `skill` tipada registrada em `SkillRegistry`, e `is_external=True` apenas para `human`).
@@ -299,12 +302,12 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [03_modelos_e_contexto_estado](tasks/03_modelos_e_contexto_estado/TASK.md) | `task` | `2` | `01_gestao_de_erros` | `implemented` |
 | [04_estados_abstratos_e_validador](tasks/04_estados_abstratos_e_validador/TASK.md) | `task` | `2` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado` | `implemented` |
 | [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `implemented` |
-| [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `pending` |
+| [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `3` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `implemented` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
-| [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
+| [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `3` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
 | [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `pending` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
-| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `1` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
+| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `3` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
 | [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `1` | `12_cli_router_e_main` | `pending` |
 <!-- SDD-TASKS-END -->

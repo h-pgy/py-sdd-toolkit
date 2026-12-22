@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 1
+spec_version: 3
 depends_on:
   - 09_action_registry
   - 10_contexto_e_container
@@ -54,6 +54,7 @@ from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError, Block
 from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
+from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.cli.formatter import format_human, format_json, resolve_exit_code
 from py_sdd_toolkit.cli.models import CliCommandBinding, CliMode
 
@@ -84,7 +85,7 @@ class CliRouter:
             if len(argv) == 2 and (argv[0] == "schema" or argv[1] == "--schema"):
                 target_action = argv[1] if argv[0] == "schema" else argv[0]
                 schema = self._action_registry.input_schema(target_action)
-                result: ExecutionResult[Any] = ExecutionResult.ok(
+                result: ExecutionResult[Any] = ExecutionResultFactory.ok(
                     action=f"schema:{target_action}",
                     data={"action": target_action, "json_schema": schema},
                 )
@@ -153,6 +154,7 @@ from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
+from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.cli.formatter import format_json, resolve_exit_code
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.router import CliRouter
@@ -178,7 +180,7 @@ def _handle_bootstrap_error(
     stderr: TextIO,
 ) -> int:
     traceback.print_exc(file=stderr)
-    result: ExecutionResult[Any] = ExecutionResult.failed(
+    result: ExecutionResult[Any] = ExecutionResultFactory.failed(
         action="bootstrap",
         error=ExecutionError(code=ErrorCode.INTERNAL_ERROR, message=str(exc)),
     )

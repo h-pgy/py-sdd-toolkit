@@ -21,6 +21,22 @@ class AbstractState(ABC):
     def to_snapshot(self) -> StateSnapshot:
         """Gera o StateSnapshot imutavel correspondente a este estado."""
 
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/06_protocolo_e_execution_result/TASK.md
+    def __eq__(self, other: object) -> bool:
+        """Compara estados por valor (tipo concreto, nome e flag neutra)."""
+        if not isinstance(other, AbstractState):
+            return NotImplemented
+        return (
+            type(self) is type(other)
+            and self.name == other.name
+            and self.is_neutral == other.is_neutral
+        )
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/06_protocolo_e_execution_result/TASK.md
+    def __hash__(self) -> int:
+        """Retorna hash consistente com a igualdade por valor do estado."""
+        return hash((type(self), self.name, self.is_neutral))
+
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
 class AbstractSpecState(AbstractState, ABC):

@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 1
+spec_version: 3
 depends_on:
   - 02_skill_registry
   - 04_estados_abstratos_e_validador
@@ -21,7 +21,7 @@ Implementar o motor de execução da camada `app/base/`: `BaseUseCase` (instânc
 ## 2. Dependências Prévias
 - `02_skill_registry` (fornece `SkillRegistry`).
 - `04_estados_abstratos_e_validador` (fornece `AbstractState`, `NeutralState`, `StateSnapshot`, `WorkflowContext`, `StateValidatorPort`).
-- `06_protocolo_e_execution_result` (fornece `ExecutionResult`, `WarningItem`, `NextAction`).
+- `06_protocolo_e_execution_result` (fornece `ExecutionResult`, `ExecutionResultFactory`, `WarningItem`, `NextAction`).
 - `07_comandos_atomicos` (fornece `BaseCommand`, `ReversibleCommand`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
@@ -29,7 +29,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 - `src/py_sdd_toolkit/app/error_handling/` — `ApplicationError`, `InternalApplicationError`, `ExecutionError`, `ErrorCode` (Task 01).
 - `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (Task 02).
 - `src/py_sdd_toolkit/app/state/` — `WorkflowContext`, `StateSnapshot`, `AbstractState`, `NeutralState`, `StateValidatorPort` (Tasks 03–04).
-- `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `WarningItem`, `NextAction` (Tasks 05–06).
+- `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `ExecutionResultFactory`, `WarningItem`, `NextAction` (Tasks 05–06).
 - `src/py_sdd_toolkit/app/commands/base.py` — `BaseCommand`, `ReversibleCommand` (Task 07).
 
 ## 4. Escopo de Criação/Alteração da Task
@@ -56,6 +56,7 @@ from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError, Inter
 from py_sdd_toolkit.app.error_handling.models import ExecutionError
 from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
+from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.app.results.models.next_action import NextAction
 from py_sdd_toolkit.app.results.models.warning import WarningItem
 from py_sdd_toolkit.app.state.base import AbstractState, NeutralState
@@ -133,7 +134,7 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             output = self._execute(input_dto)
             next_action = self._build_next_action(output)
             self._validate_next_action(next_action)
-            return ExecutionResult.ok(
+            return ExecutionResultFactory.ok(
                 action=self.action,
                 data=output,
                 warnings=tuple(self._warnings),
@@ -161,7 +162,7 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         except Exception as exc:
             self.rollback()
             logger.exception("Erro interno inesperado em '%s'", self.action)
-            return ExecutionResult.failed(
+            return ExecutionResultFactory.failed(
                 action=self.action,
                 error=ExecutionError(code=ErrorCode.INTERNAL_ERROR, message=str(exc)),
                 warnings=tuple(self._warnings),
@@ -196,6 +197,7 @@ from typing import Generic, TypeVar
 
 from py_sdd_toolkit.app.base.use_case import BaseUseCase
 from py_sdd_toolkit.app.results.execution import ExecutionResult
+from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
 
 TInput = TypeVar("TInput")
 TOutput = TypeVar("TOutput")

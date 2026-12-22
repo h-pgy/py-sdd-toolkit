@@ -1,8 +1,8 @@
 ---
-approved: false
-implemented: false
+approved: true
+implemented: true
 task_type: task
-spec_version: 1
+spec_version: 3
 depends_on:
   - 01_gestao_de_erros
   - 03_modelos_e_contexto_estado
@@ -13,10 +13,13 @@ allowed_wiring_files:
 fast_track: false
 ---
 
-# Task 06: Protocolo de Resultado e `ExecutionResult` (`app/results/`)
+# Task 06: Protocolo de Resultado, `ExecutionResult` e `ExecutionResultFactory` (`app/results/`)
 
 ## 1. Objetivo
-Completar o pacote `app/results/` implementando o protocolo agnóstico de leitura `ResultProtocol[TOutput_co]` (sem `schema_version` nem `exit_code`) e a implementação tipada e imutável `ExecutionResult[TOutput]`, com validador de invariante `status`/`error`, fábricas (`ok`, `blocked`, `corrupted`, `failed`) e helpers de inspeção.
+Completar o pacote `app/results/` separando explicitamente modelo e criação:
+- o protocolo agnóstico de leitura `ResultProtocol[TOutput_co]` (sem `schema_version` nem `exit_code`);
+- o modelo tipado e imutável `ExecutionResult[TOutput_co]` com validador de invariante `status`/`error` e helpers de inspeção;
+- a classe fábrica dedicada `ExecutionResultFactory` (`ok`, `blocked`, `corrupted`, `failed`), respeitando SRP (1 classe de comportamento por arquivo, sem misturar métodos fábrica no modelo de dados).
 
 ## 2. Dependências Prévias
 - `01_gestao_de_erros` (fornece `ResultStatus`, `ErrorCode` e `ExecutionError`).
@@ -33,10 +36,11 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 ## 4. Escopo de Criação/Alteração da Task
 - **Novos arquivos:**
   - `src/py_sdd_toolkit/app/results/protocol.py` — `ResultProtocol(Protocol[TOutput_co])` somente leitura, sem `schema_version` nem `exit_code`.
-  - `src/py_sdd_toolkit/app/results/execution.py` — `ExecutionResult(BaseModel, Generic[TOutput])` imutável implementando `ResultProtocol[TOutput]`, com `@model_validator` de invariante `status`/`error`, fábricas (`ok`, `blocked`, `corrupted`, `failed`) e helpers (`is_ok`, `has_errors`, `has_warnings`, `has_error_code`, `violation_rules`).
+  - `src/py_sdd_toolkit/app/results/execution.py` — `ExecutionResult(BaseModel, Generic[TOutput_co])` imutável implementando `ResultProtocol[TOutput_co]`, contendo exclusivamente o modelo de dados, o `@model_validator` de invariante `status`/`error` e os helpers de inspeção (`is_ok`, `has_errors`, `has_warnings`, `has_error_code`, `violation_rules`).
+  - `src/py_sdd_toolkit/app/results/factory.py` — `ExecutionResultFactory` (classe fábrica dedicada expondo `ok`, `blocked`, `corrupted` e `failed` para construção tipada de `ExecutionResult`).
 - **Wiring (`allowed_wiring_files`):**
-  - `src/py_sdd_toolkit/app/results/__init__.py` — reexportar `ResultProtocol` e `ExecutionResult`.
-  - `src/py_sdd_toolkit/app/__init__.py` — reexportar `ResultProtocol` e `ExecutionResult`.
+  - `src/py_sdd_toolkit/app/results/__init__.py` — reexportar `ResultProtocol`, `ExecutionResult` e `ExecutionResultFactory`.
+  - `src/py_sdd_toolkit/app/__init__.py` — reexportar `ResultProtocol`, `ExecutionResult` e `ExecutionResultFactory`.
 
 ## 5. Contratos e Snippets de Referência
 
@@ -99,15 +103,15 @@ from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
 if TYPE_CHECKING:
     from py_sdd_toolkit.app.results.protocol import ResultProtocol
 
-TOutput = TypeVar("TOutput")
+TOutput_co = TypeVar("TOutput_co", covariant=True)
 
 
-class ExecutionResult(BaseModel, Generic[TOutput]):
+class ExecutionResult(BaseModel, Generic[TOutput_co]):
     model_config = ConfigDict(frozen=True)
 
     status: ResultStatus
     action: str
-    data: TOutput | None = None
+    data: TOutput_co | None = None
     error: ExecutionError | None = None
     warnings: tuple[WarningItem, ...] = ()
     next_action: NextAction | None = None
@@ -115,7 +119,7 @@ class ExecutionResult(BaseModel, Generic[TOutput]):
     state: StateSnapshot = Field(default_factory=lambda: NeutralState().to_snapshot())
 
     @model_validator(mode="after")
-    def _validate_status_error_invariant(self) -> ExecutionResult[TOutput]:
+    def _validate_status_error_invariant(self) -> ExecutionResult[TOutput_co]:
         if self.status == ResultStatus.OK and self.error is not None:
             raise ValueError("ExecutionResult com status=OK não pode conter error.")
         if self.status != ResultStatus.OK and self.error is None:
@@ -142,26 +146,105 @@ class ExecutionResult(BaseModel, Generic[TOutput]):
             return ()
         return tuple(v.rule for v in self.error.violations)
 
-    @classmethod
-    def ok(cls, *, action: str, data: TOutput | None = None, ...) -> ExecutionResult[TOutput]: ...
-    @classmethod
-    def blocked(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
-    @classmethod
-    def corrupted(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
-    @classmethod
-    def failed(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
-
 
 if TYPE_CHECKING:
     def _assert_result_protocol_conformance(
-        result: ExecutionResult[TOutput],
-    ) -> ResultProtocol[TOutput]:
+        result: ExecutionResult[TOutput_co],
+    ) -> ResultProtocol[TOutput_co]:
         return result
 ```
 
+### `app/results/factory.py`
+```python
+from __future__ import annotations
+
+from typing import Never, TypeVar, overload
+
+from py_sdd_toolkit.app.error_handling.models import ExecutionError
+from py_sdd_toolkit.app.results.execution import ExecutionResult
+from py_sdd_toolkit.app.results.models.next_action import NextAction
+from py_sdd_toolkit.app.results.models.warning import WarningItem
+from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.app.state.base import NeutralState
+from py_sdd_toolkit.app.state.models.context import WorkflowContext
+from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
+
+TOutput = TypeVar("TOutput")
+
+
+class ExecutionResultFactory:
+    @overload
+    @staticmethod
+    def ok(
+        *,
+        action: str,
+        data: None = None,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[None]: ...
+
+    @overload
+    @staticmethod
+    def ok(
+        *,
+        action: str,
+        data: TOutput,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[TOutput]: ...
+
+    @staticmethod
+    def ok(
+        *,
+        action: str,
+        data: TOutput | None = None,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[TOutput] | ExecutionResult[None]: ...
+
+    @staticmethod
+    def blocked(
+        *,
+        action: str,
+        error: ExecutionError,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[Never]: ...
+
+    @staticmethod
+    def corrupted(
+        *,
+        action: str,
+        error: ExecutionError,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[Never]: ...
+
+    @staticmethod
+    def failed(
+        *,
+        action: str,
+        error: ExecutionError,
+        warnings: tuple[WarningItem, ...] = (),
+        next_action: NextAction | None = None,
+        context: WorkflowContext | None = None,
+        state: StateSnapshot | None = None,
+    ) -> ExecutionResult[Never]: ...
+```
+
 ## 6. Critérios Objetivos de Conclusão
-1. `ExecutionResult[TOutput]` satisfaz `ResultProtocol[TOutput]` sob `mypy --strict` (com checagem estática explícita em bloco `if TYPE_CHECKING:` dentro de `execution.py`) e não contém `schema_version` nem `exit_code`.
-2. O `@model_validator` rejeita `status == ResultStatus.OK` com `error is not None` e rejeita `status != ResultStatus.OK` com `error is None`.
-3. As fábricas `ok`, `blocked`, `corrupted` e `failed` constroem instâncias imutáveis com `status` correto e `state` padrão `NeutralState().to_snapshot()`.
+1. `ExecutionResult[TOutput_co]` satisfaz `ResultProtocol[TOutput_co]` sob `mypy --strict` (com checagem estática explícita em bloco `if TYPE_CHECKING:` dentro de `execution.py`), não contém `schema_version` nem `exit_code` e não expõe métodos fábrica (`ok`, `blocked`, `corrupted`, `failed`) no próprio modelo.
+2. O `@model_validator` de `ExecutionResult` rejeita `status == ResultStatus.OK` com `error is not None` e rejeita `status != ResultStatus.OK` com `error is None`.
+3. `ExecutionResultFactory` (`app/results/factory.py`) constrói instâncias imutáveis de `ExecutionResult` via `ok`, `blocked`, `corrupted` e `failed` com `status` correto, `context` padrão `WorkflowContext()` e `state` padrão `NeutralState().to_snapshot()`.
 4. Os helpers `is_ok`, `has_errors`, `has_warnings`, `has_error_code` e `violation_rules` retornam valores exatos para casos com e sem erro/violações/warnings.
 5. Cobertura de 5 a 8 testes unitários em `tests/app/results/` com `ruff` e `mypy --strict` limpos.

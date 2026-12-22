@@ -8,7 +8,10 @@ from py_sdd_toolkit.app.registry.skills import (
 )
 from py_sdd_toolkit.app.results import (
     ActionActor,
+    ExecutionResult,
+    ExecutionResultFactory,
     NextAction,
+    ResultProtocol,
     WarningItem,
 )
 from py_sdd_toolkit.app.state import (
@@ -27,8 +30,11 @@ __all__ = [
     "AbstractTaskState",
     "ActionActor",
     "DuplicateSkillError",
+    "ExecutionResult",
+    "ExecutionResultFactory",
     "NeutralState",
     "NextAction",
+    "ResultProtocol",
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",
