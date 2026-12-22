@@ -38,7 +38,149 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `src/py_sdd_toolkit/app/results/__init__.py` — reexportar `ResultProtocol` e `ExecutionResult`.
   - `src/py_sdd_toolkit/app/__init__.py` — reexportar símbolos públicos de `app.state` e `app.results`.
 
-## 5. Critérios Objetivos de Conclusão
+## 5. Contratos e Snippets de Referência
+
+### `app/state/models.py`, `app/state/base.py` e `app/state/ports.py`
+```python
+from abc import ABC, abstractmethod
+from typing import ClassVar, Protocol
+
+from pydantic import BaseModel, ConfigDict
+
+from py_sdd_toolkit.app.results.models import WorkflowContext
+
+
+class StateSnapshot(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    is_neutral: bool = False
+    spec_state: str | None = None
+    task_state: str | None = None
+
+
+class AbstractState(ABC):
+    name: ClassVar[str]
+    is_neutral: ClassVar[bool] = False
+
+    @abstractmethod
+    def to_snapshot(self) -> StateSnapshot: ...
+
+
+class NeutralState(AbstractState):
+    name: ClassVar[str] = "NEUTRAL"
+    is_neutral: ClassVar[bool] = True
+
+    def to_snapshot(self) -> StateSnapshot:
+        return StateSnapshot(name=self.name, is_neutral=True)
+
+
+class StateValidatorPort(Protocol):
+    def validate_invariants(self, context: WorkflowContext) -> AbstractState: ...
+
+    def assert_preconditions(
+        self,
+        context: WorkflowContext,
+        required_states: tuple[type[AbstractState], ...],
+    ) -> AbstractState: ...
+```
+
+### `app/results/protocol.py` e `app/results/execution.py`
+```python
+from typing import Generic, Protocol, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from py_sdd_toolkit.app.results.enums import ErrorCode, ResultStatus
+from py_sdd_toolkit.app.results.models import (
+    ExecutionError,
+    NextAction,
+    WarningItem,
+    WorkflowContext,
+)
+from py_sdd_toolkit.app.state.base import NeutralState
+from py_sdd_toolkit.app.state.models import StateSnapshot
+
+TOutput_co = TypeVar("TOutput_co", covariant=True)
+TOutput = TypeVar("TOutput")
+
+
+class ResultProtocol(Protocol[TOutput_co]):
+    @property
+    def status(self) -> ResultStatus: ...
+    @property
+    def action(self) -> str: ...
+    @property
+    def data(self) -> TOutput_co | None: ...
+    @property
+    def error(self) -> ExecutionError | None: ...
+    @property
+    def warnings(self) -> tuple[WarningItem, ...]: ...
+    @property
+    def next_action(self) -> NextAction | None: ...
+    @property
+    def context(self) -> WorkflowContext: ...
+    @property
+    def state(self) -> StateSnapshot: ...
+    @property
+    def is_ok(self) -> bool: ...
+    @property
+    def has_errors(self) -> bool: ...
+    @property
+    def has_warnings(self) -> bool: ...
+
+
+class ExecutionResult(BaseModel, Generic[TOutput]):
+    model_config = ConfigDict(frozen=True)
+
+    status: ResultStatus
+    action: str
+    data: TOutput | None = None
+    error: ExecutionError | None = None
+    warnings: tuple[WarningItem, ...] = ()
+    next_action: NextAction | None = None
+    context: WorkflowContext = Field(default_factory=WorkflowContext)
+    state: StateSnapshot = Field(default_factory=lambda: NeutralState().to_snapshot())
+
+    @model_validator(mode="after")
+    def _validate_status_error_invariant(self) -> ExecutionResult[TOutput]:
+        if self.status == ResultStatus.OK and self.error is not None:
+            raise ValueError("ExecutionResult com status=OK não pode conter error.")
+        if self.status != ResultStatus.OK and self.error is None:
+            raise ValueError("ExecutionResult com status!=OK exige error preenchido.")
+        return self
+
+    @property
+    def is_ok(self) -> bool:
+        return self.status == ResultStatus.OK
+
+    @property
+    def has_errors(self) -> bool:
+        return self.error is not None
+
+    @property
+    def has_warnings(self) -> bool:
+        return bool(self.warnings)
+
+    def has_error_code(self, code: ErrorCode) -> bool:
+        return self.error is not None and self.error.code == code
+
+    def violation_rules(self) -> tuple[str, ...]:
+        if self.error is None:
+            return ()
+        return tuple(v.rule for v in self.error.violations)
+
+    @classmethod
+    def ok(cls, *, action: str, data: TOutput | None = None, ...) -> ExecutionResult[TOutput]: ...
+    @classmethod
+    def blocked(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
+    @classmethod
+    def corrupted(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
+    @classmethod
+    def failed(cls, *, action: str, error: ExecutionError, ...) -> ExecutionResult[TOutput]: ...
+```
+
+## 6. Critérios Objetivos de Conclusão
 1. `NeutralState().to_snapshot()` retorna `StateSnapshot(name="NEUTRAL", is_neutral=True, spec_state=None, task_state=None)`, e subclasses concretas de `AbstractState` geram seu próprio `StateSnapshot`.
 2. `StateValidatorPort` define o contrato tipado de validação em duas fases sem acoplar nenhum estado concreto de `services/domain/state_machine/`.
 3. `ExecutionResult[TOutput]` satisfaz `ResultProtocol[TOutput]` sob `mypy --strict` e não contém `schema_version` nem `exit_code`.

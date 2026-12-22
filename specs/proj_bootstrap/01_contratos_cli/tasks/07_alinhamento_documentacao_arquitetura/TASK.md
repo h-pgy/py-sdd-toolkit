@@ -35,7 +35,29 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `docs/references/architecture_standard/README.md` — sincronizar a organização lógica e a tabela da camada `app/` com `app_layer.md`.
   - `docs/references/architecture_standard/checklist.md` — sincronizar os critérios de auditoria da camada `app/`, exceções e fronteiras com o novo padrão.
 
-## 5. Critérios Objetivos de Conclusão
+## 5. Contratos e Snippets de Referência
+
+### Fluxo Normativo a Documentar em `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md`
+```text
+main.py (Composition Root)
+  -> CliRouter (sdd / sdd_agent) -> ActionRegistry (resolve + valida InputDTO)
+  -> BaseContainer(SharedContext).build() -> BaseOrchestrator.execute(input_dto)
+  -> BaseUseCase.run(input_dto)  [instância limpa por execução + pilha LIFO fixa]
+       -> StateValidatorPort (Fase 1: invariantes -> CORRUPTED; Fase 2: pré-condições -> BLOCKED)
+       -> BaseCommand / ReversibleCommand / IrreversibleCommand (rollback LIFO em falha)
+       -> validação de NextAction (ActionRegistry + SkillRegistry)
+       -> ExecutionResult[TOutput] (implementa ResultProtocol[TOutput], sem exit_code/schema_version)
+  -> CliFormatter (JSON ACI 10 chaves ou saída humana + exit_code)
+```
+
+### Política de Exceções a Documentar em `docs/references/architecture_standard/checklist.md`
+```markdown
+- [ ] `services/` define exceções locais herdando da stdlib Python e nunca importa `app/` ou `cli/`.
+- [ ] `app/` traduz exceções de `services/` em subclasses de `ApplicationError` (`BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`) e nunca usa `exit_code` ou `schema_version`.
+- [ ] `BaseOrchestrator` atua como fábrica de `BaseUseCase` (sem estado residual entre execuções) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()`.
+```
+
+## 6. Critérios Objetivos de Conclusão
 1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry` e `SkillRegistry`.
 2. `docs/references/architecture.md` reflete a arquitetura efetiva de `app/`, `cli/` e `main.py` sem contradições com `app_layer.md`.
 3. `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` não contêm referências obsoletas contraditórias ao modelo `BaseOrchestrator -> BaseUseCase`.

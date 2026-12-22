@@ -40,6 +40,7 @@ description: >-
    - Dependências prévias (quais tasks precisam estar prontas antes).
    - Código Existente Relacionado (Reuso Obrigatório): referência a `<spec_dir>/CODIGO_RELACIONADO.md` listando os ponteiros `arquivo:linha` específicos que esta task deve abrir e reutilizar/estender sem recriar.
    - Escopo de Criação/Alteração da Task: arquivos, submódulos, DTOs, ports ou símbolos a criar ou modificar nesta task, em estrita conformidade com `docs/references/architecture.md`.
+   - Contratos e Snippets de Referência: blocos de código curtos e tipados exibindo **os contratos públicos** (assinaturas de classes, métodos, protocolos, enums, exceções e campos/tipos de DTOs) e **os métodos/funções que implementam a lógica central** da task (ex.: validadores de invariantes, algoritmos-chave, fluxo principal de execução/rollback ou despacho), omitindo boilerplate repetitivo para facilitar a revisão humana antes do TDD.
    - Critérios objetivos de conclusão da task (testáveis em 5 a 10 testes).
 
 ## 3. Modo Pós-Review (Conversão de `<spec_dir>/REVIEW.md` Aprovado)
