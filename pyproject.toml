@@ -13,6 +13,7 @@ authors = [
     { name = "Henrique Pougy" },
 ]
 dependencies = [
+    "pydantic>=2.0",
     "pyyaml>=6.0",
 ]
 
