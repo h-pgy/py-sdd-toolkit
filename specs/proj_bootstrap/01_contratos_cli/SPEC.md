@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 5
+spec_version: 6
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -25,7 +25,7 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 - Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]` (modelo imutável com helpers de inspeção de erros) e `ExecutionResultFactory` (`factory.py`, fábrica dedicada separada do modelo).
 - Pacote `app/state/` com hierarquia abstrata de estados (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`), subpacote `models/` (`WorkflowContext`, `StateSnapshot` compondo os estados tipados com serialização determinística para `str`) e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
 - Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, `ActionInputValidator`, exceções de ação).
-- Borda `cli/` (`cli/models.py`, `cli/formatter.py`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
+- Borda `cli/` (`cli/models.py`, `cli/utils/`, `cli/formatters/`, `cli/parser/`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
 - Atualização da documentação normativa de `docs/references/` para refletir os novos contratos da camada `app/`.
 
 ### 1.3 Fora do Escopo
@@ -60,8 +60,23 @@ src/py_sdd_toolkit/
 ├── main.py                       # Composition root: instancia SharedContext, registros e CliRouter; expõe main() e main_agent()
 ├── cli/                          # Borda fina (importa apenas app/ e stdlib)
 │   ├── __init__.py
-│   ├── models.py                 # CliMode, CliCommandBinding (contrato plugável humano)
-│   ├── formatter.py              # SCHEMA_VERSION, ResultStatus->exit_code, JSON ACI, formatação humana e next_action
+│   ├── models.py                 # CliMode e STATUS_TO_EXIT_CODE
+│   ├── utils/                    # Submódulo de utilitários puros da camada CLI
+│   │   ├── __init__.py           # Reexporta resolve_exit_code, params_to_cli_flags e serialize_json (__all__)
+│   │   ├── exit_code.py          # resolve_exit_code
+│   │   ├── flags.py              # params_to_cli_flags (Mapping -> flags CLI com shlex.quote)
+│   │   └── json.py               # serialize_json (normalização de BaseModel + json.dumps UTF-8)
+│   ├── formatters/               # Submódulo de formatação de saída (SRP + composição)
+│   │   ├── __init__.py           # Reexporta protocolo, modelos e formatters (__all__)
+│   │   ├── models.py             # SCHEMA_VERSION, ResultFormatterProtocol, FormattedNextAction e JsonEnvelope
+│   │   ├── next_action.py        # NextActionFormatter (callable)
+│   │   ├── json.py               # JsonResultFormatter (callable: envelope JSON ACI de 10 chaves)
+│   │   └── human.py              # HumanResultFormatter (callable: renderização textual legível)
+│   ├── parser/                   # Submódulo de bindings de parse/render por modo
+│   │   ├── __init__.py           # Reexporta CliCommandBindingProtocol, CliHumanCommandBinding e CliAgentCommandBinding (__all__)
+│   │   ├── models.py             # CliCommandBindingProtocol
+│   │   ├── human.py              # CliHumanCommandBinding e defaults do modo humano
+│   │   └── agent.py              # CliAgentCommandBinding e defaults do modo agente
 │   └── router.py                 # CliRouter: despacho dual sdd / sdd_agent, consulta de schema e validação fail-fast
 └── app/                          # Camada de aplicação (NUNCA importa cli/)
     ├── __init__.py
@@ -133,7 +148,7 @@ src/py_sdd_toolkit/
               -> sequência de BaseCommand (pilha LIFO interna do BaseUseCase -> rollback LIFO em falha)
               -> validação de next_action (ActionRegistry + SkillRegistry)
               -> ExecutionResult[TOutput]
-           -> CliFormatter (JSON ACI ou saída humana + exit_code)
+           -> JsonResultFormatter / HumanResultFormatter (JSON ACI ou saída humana + exit_code via resolve_exit_code)
    ```
 
 ---
@@ -246,10 +261,14 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 ### 4.5 Borda CLI Dual (`cli/` e `main.py`)
 - **`cli/models.py`:**
   - `CliMode(StrEnum)`: `HUMAN = "human"`, `AGENT = "agent"`.
-  - `CliCommandBinding`: dataclass imutável vinculando `action: str` a `parse_human_args: Callable[[Sequence[str]], Mapping[str, Any]] | None` e `render_human: Callable[[ResultProtocol[Any]], str] | None`.
-- **`cli/formatter.py`:**
-  - Constantes exclusivas da camada CLI: `SCHEMA_VERSION = "1.0"` e `STATUS_TO_EXIT_CODE = {OK: 0, BLOCKED: 1, CORRUPTED: 2, ERROR: 3}`.
-  - Envelope JSON canônico (10 chaves fixas de primeiro nível em `schema_version: "1.0"`, consolidando o contrato ACI da `NOTA_20261214` com `state` e `warnings` da ideação):
+  - `STATUS_TO_EXIT_CODE`: mapeamento imutável exclusivo da camada CLI `{OK: 0, BLOCKED: 1, CORRUPTED: 2, ERROR: 3}`.
+- **`cli/utils/`:**
+  - `exit_code.py` — `resolve_exit_code(status: ResultStatus) -> int`: resolve o `exit_code` da CLI a partir de `STATUS_TO_EXIT_CODE`.
+  - `flags.py` — `params_to_cli_flags(params: Mapping[str, Any]) -> str`: converte parâmetros chave-valor em flags CLI determinísticas (chaves ordenadas, `snake_case` -> `--kebab-case`, omissão de `None`/`False`, flag booleana para `True`, repetição de sequências e escape seguro com `shlex.quote`).
+  - `json.py` — `serialize_json(value: Any, *, sort_keys: bool = False) -> str`: normaliza `BaseModel` via `model_dump(mode="json")` e serializa em JSON UTF-8 (`ensure_ascii=False`), centralizando a serialização JSON dos formatadores da CLI.
+  - `__init__.py` — fachada do submódulo exportando `resolve_exit_code`, `params_to_cli_flags` e `serialize_json` via `__all__`.
+- **`cli/formatters/`:**
+  - `models.py` — constante exclusiva da camada CLI `SCHEMA_VERSION = "1.0"`, protocolo `ResultFormatterProtocol(Protocol)` (`__call__(result: ResultProtocol[Any]) -> str`), DTO `FormattedNextAction` (`actor`, `command`, `skill`) e DTO `JsonEnvelope` (modelo Pydantic imutável garantindo exatamente as 10 chaves fixas de primeiro nível do contrato ACI da `NOTA_20261214` com `state` e `warnings` da ideação):
     ```json
     {
       "schema_version": "1.0",
@@ -264,15 +283,22 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
       "next_action": null
     }
     ```
-  - Formatação de `next_action` no JSON: inclui `actor`, `command` (formatado conforme o modo: `sdd <action> ...` em modo humano, `sdd_agent <action> --input '...'` em modo agente, ou literal quando `is_external=True`) e `skill` (`next_action.skill.name` quando presente, ou `null`).
-  - `format_human(result, binding)`: usa `binding.render_human` quando presente ou renderização padrão legível (status, dados, warnings, erros/violações e próximo passo sugerido).
+  - `next_action.py` — `NextActionFormatter` (*callable*): adapta `NextAction` conforme `CliMode` (`sdd <action> ...` em modo humano via `params_to_cli_flags`, `sdd_agent <action> --input '...'` em modo agente, ou literal quando `is_external=True`, com `skill = next_action.skill.name` ou `None`), retornando `FormattedNextAction`. Reutilizado por composição em `JsonResultFormatter` e `HumanResultFormatter`.
+  - `json.py` — `JsonResultFormatter` (*callable* implementando `ResultFormatterProtocol`): recebe `mode: CliMode` e `next_action_formatter: NextActionFormatter | None = None`, monta `JsonEnvelope` (usando `resolve_exit_code` de `cli/utils/`) via `build_envelope(result)` e serializa para JSON UTF-8 via `__call__(result)`.
+  - `human.py` — `HumanResultFormatter` (*callable* implementando `ResultFormatterProtocol`): recebe `next_action_formatter: NextActionFormatter | None = None` e renderiza texto legível de terminal estruturado em seções (cabeçalho com status/ação, dados, warnings, erro/violações e próximo passo sugerido via `NextActionFormatter(..., CliMode.HUMAN)`).
+  - `__init__.py` — fachada do submódulo exportando `SCHEMA_VERSION`, `ResultFormatterProtocol`, `FormattedNextAction`, `JsonEnvelope`, `NextActionFormatter`, `JsonResultFormatter` e `HumanResultFormatter` via `__all__`.
+- **`cli/parser/`:**
+  - `models.py` — `CliCommandBindingProtocol(Protocol[TInput_contra])`: contrato estrutural de binding de comando com `action: str`, `parse_args: Callable[[TInput_contra], str | Mapping[str, Any]]` e `render: ResultFormatterProtocol`.
+  - `human.py` — `CliHumanCommandBinding`: dataclass imutável implementando `CliCommandBindingProtocol[Sequence[str]]` para o modo humano, com seus defaults locais (`parse_args` retornando `{}` e `render` via `default_factory=HumanResultFormatter`).
+  - `agent.py` — `CliAgentCommandBinding`: dataclass imutável implementando `CliCommandBindingProtocol[str]` para o modo agente, com seus defaults locais (`parse_args` *pass-through*/identidade retornando o payload bruto inalterado e `render` via `default_factory` retornando `JsonResultFormatter(mode=CliMode.AGENT)`).
+  - `__init__.py` — fachada do submódulo exportando `CliCommandBindingProtocol`, `CliHumanCommandBinding` e `CliAgentCommandBinding` via `__all__`.
 - **`cli/router.py` (`CliRouter`):**
   - **Modo `sdd_agent` (`dispatch_agent(argv)`):**
     - `sdd_agent schema <action>` ou `sdd_agent <action> --schema`: retorna o JSON Schema do `InputDTO` da ação dentro do envelope JSON padrão (`status: "ok"`, `data: {"action": ..., "json_schema": ...}`).
-    - `sdd_agent <action> [--input <json>]`: lê JSON de `--input`, ou de `stdin` (quando não-TTY e não vazio), ou `{}` se omitido; resolve o `ActionDescriptor` no `ActionRegistry`, valida imediatamente via `ActionInputValidator(descriptor, raw_payload)`; executa o orquestrador; emite exclusivamente JSON válido no `stdout`; nunca bloqueia em prompts interativos.
+    - `sdd_agent <action> [--input <json>]`: lê JSON de `--input`, ou de `stdin` (quando não-TTY e não vazio), ou `{}` se omitido; resolve o `ActionDescriptor` no `ActionRegistry`, obtém o `CliAgentCommandBinding` (registrado ou padrão), aplica `binding.parse_args(raw_payload)`, valida imediatamente via `ActionInputValidator(descriptor, parsed_payload)`; executa o orquestrador; emite `binding.render(result)` (exclusivamente JSON válido no `stdout`); nunca bloqueia em prompts interativos.
   - **Modo `sdd` (`dispatch_human(argv)`):**
     - Suporta flag global `--json` (antes ou depois do subcomando), produzindo exatamente o mesmo envelope JSON do `sdd_agent`.
-    - Resolve o `ActionDescriptor` no `ActionRegistry`, delega o parse de flags ao `CliCommandBinding` da ação (ou fallback sem argumentos) e valida o payload resultante contra o mesmo `InputDTO` via `ActionInputValidator`, evitando divergência de contrato entre modos.
+    - Resolve o `ActionDescriptor` no `ActionRegistry`, obtém o `CliHumanCommandBinding` da ação (registrado ou padrão), aplica `binding.parse_args(clean_argv[1:])`, valida o payload resultante contra o mesmo `InputDTO` via `ActionInputValidator` e renderiza via `JsonResultFormatter(mode=CliMode.HUMAN)(result)` (com `--json`) ou `binding.render(result)` (modo humano), evitando divergência de contrato entre modos.
 - **`main.py`:**
   - Expõe `main(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd`) e `main_agent(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd_agent`).
   - Instancia `SharedContext`, `ActionRegistry`, `SkillRegistry` e `CliRouter` por invocação (sem estado global mutável). Qualquer erro inesperado não capturado no bootstrap retorna `exit_code = 3` com envelope JSON válido em modo JSON/agente e rastreamento apenas em `stderr`.
@@ -302,7 +328,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - [ ] `AbstractState`, `AbstractSpecState`, `AbstractTaskState` e `NeutralState` geram seus próprios `StateSnapshot` tipados via `to_snapshot()` (serializáveis para `str` no JSON canônico sem aceitar strings soltas); `StateValidatorPort` permite validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
 - [ ] `BaseCommand` define `execute()` e `undo()`, `ReversibleCommand` implementa reversão, `IrreversibleCommand.undo()` lança `IrreversibleCommandError`, `BaseContainer` monta o `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()` LIFO sem estado residual entre chamadas.
 - [ ] `ActionRegistry`, `ActionInputValidator` e `SkillRegistry` registram ações e skills com exceções semânticas de duplicidade/ausência, validam `InputDTO` (fail-fast com `ErrorViolation` por campo), geram JSON Schema determinístico por ação e validam `NextAction` (`action` registrada, `skill` tipada registrada em `SkillRegistry`, e `is_external=True` apenas para `human`).
-- [ ] `CliRouter`, `CliFormatter` e `main.py` expõem `sdd` (com `--json`) e `sdd_agent` (com JSON em `--input`/`stdin` e consulta de JSON Schema), emitindo apenas JSON válido em `stdout` e `exit_code` correto (`0`, `1`, `2`, `3`).
+- [ ] `CliRouter`, `cli/formatters/`, `cli/parser/` e `main.py` expõem `sdd` (com `--json`) e `sdd_agent` (com JSON em `--input`/`stdin` e consulta de JSON Schema), emitindo apenas JSON válido em `stdout` e `exit_code` correto (`0`, `1`, `2`, `3`).
 - [ ] `docs/references/architecture_standard/app_layer.md`, `docs/references/architecture.md` (e menções em `README.md` / `checklist.md`) estão atualizados e consistentes entre si.
 - [ ] Suíte completa de testes unitários espelhando `src/py_sdd_toolkit/` 100% verde e `ruff` + `mypy --strict` limpos.
 
@@ -323,9 +349,9 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `4` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `implemented` |
 | [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `5` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `implemented` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `implemented` |
-| [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
-| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `5` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
-| [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `5` | `12_cli_router_e_main` | `pending` |
+| [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `6` | `06_protocolo_e_execution_result` | `pending` |
+| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `6` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
+| [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `6` | `12_cli_router_e_main` | `pending` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -340,4 +366,5 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | `3` | `2026-12-21` | Tornada covariante a tipagem de `ExecutionResult[TOutput_co]` e extraídos os métodos fábrica (`ok`, `blocked`, `corrupted`, `failed`) para `ExecutionResultFactory` em `app/results/factory.py`. |
 | `4` | `2026-12-22` | Decomposto `BaseUseCase` no subpacote `app/base/use_case/` com colaboradores dedicados (`LoggerType`/`UseCaseLoggerFactory`, `ports.py`, `StatePreconditionValidator`, `NextActionValidator`, `CommandExecutor` com pilha LIFO polimórfica e `UseCaseErrorHandler`), além de `@property @abstractmethod action` e `@final` em `run`/`__call__`. |
 | `5` | `2026-12-22` | Extraída a validação/parse de `InputDTO` do `ActionRegistry` para `ActionInputValidator` em `app/registry/actions/input_validator.py`, ajustando o fluxo de `CliRouter` (`sdd` e `sdd_agent`) e o alinhamento documental. |
+| `6` | `2026-12-22` | Reestruturada a borda `cli/`: movido `STATUS_TO_EXIT_CODE` para `cli/models.py`; criado o subpacote `cli/utils/` (`exit_code.py` com `resolve_exit_code`, `flags.py` com `params_to_cli_flags` e `json.py` com `serialize_json`); promovido `cli/formatter.py` para o subpacote `cli/formatters/` (`models.py`, `next_action.py`, `json.py`, `human.py`) com `ResultFormatterProtocol`, `FormattedNextAction`, `JsonEnvelope`, `NextActionFormatter`, `JsonResultFormatter` e `HumanResultFormatter`; substituído `CliCommandBinding` pelo subpacote `cli/parser/` (`CliCommandBindingProtocol`, `CliHumanCommandBinding` e `CliAgentCommandBinding`) unificando o pipeline de `parse_args`/`render` no `CliRouter`. |
 <!-- SDD-VERSIONS-END -->

@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 5
+spec_version: 6
 depends_on:
   - 12_cli_router_e_main
 allowed_wiring_files:
@@ -29,11 +29,21 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 - `docs/references/architecture_standard/checklist.md:14-45` — critérios objetivos de auditoria (`sdd-architecture-check`) a sincronizar.
 
 ## 4. Escopo de Criação/Alteração da Task
-- **Arquivos atualizados (`allowed_wiring_files`):**
-  - `docs/references/architecture_standard/app_layer.md` — documentar `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`), `BaseUseCase` (`run`, pilha LIFO, `rollback`), `BaseCommand`/`ReversibleCommand`/`IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e separação de exceções `services/` vs. `app/` (gestor central em `app/error_handling/` e exceções de domínio em seus respectivos submódulos).
-  - `docs/references/architecture.md` — atualizar visão geral, gancho abstrato de máquina de estados (`AbstractState`/`StateSnapshot`/`StateValidatorPort`), fluxo `CliRouter -> ActionRegistry -> ActionInputValidator -> BaseContainer -> BaseOrchestrator -> BaseUseCase` e `allowed_wiring_files`.
-  - `docs/references/architecture_standard/README.md` — sincronizar a organização lógica e a tabela da camada `app/` com `app_layer.md`.
-  - `docs/references/architecture_standard/checklist.md` — sincronizar os critérios de auditoria da camada `app/`, exceções e fronteiras com o novo padrão.
+
+```text
+docs/references/
+├── architecture.md   # [A] Especialização arquitetural do py-sdd-toolkit
+│                     #     (visão geral, estados, fluxo CLI/app e wiring)
+└── architecture_standard/
+    ├── README.md     # [A] Organização lógica e tabela da camada app/
+    │                 #     sincronizadas com app_layer.md
+    ├── app_layer.md  # [A] Contratos normativos da camada app/ e política
+    │                 #     de exceções services/ vs. app/
+    └── checklist.md  # [A] Critérios objetivos de auditoria
+                      #     (sdd-architecture-check) atualizados
+```
+
+Todos os arquivos acima constam em `allowed_wiring_files` e serão sincronizados para refletir integralmente os contratos implementados nas Tasks 01–12 (`app/error_handling/`, `SharedContext -> BaseContainer -> BaseOrchestrator -> BaseUseCase -> BaseCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e borda `cli/`).
 
 ## 5. Contratos e Snippets de Referência
 
@@ -47,7 +57,7 @@ main.py (Composition Root)
        -> BaseCommand / ReversibleCommand / IrreversibleCommand (rollback LIFO em falha)
        -> validação de NextAction (ActionRegistry + SkillRegistry)
        -> ExecutionResult[TOutput] (implementa ResultProtocol[TOutput], sem exit_code/schema_version)
-  -> CliFormatter (JSON ACI 10 chaves ou saída humana + exit_code)
+  -> JsonResultFormatter / HumanResultFormatter (JSON ACI 10 chaves ou saída humana + exit_code)
 ```
 
 ### Política de Exceções a Documentar em `docs/references/architecture_standard/checklist.md`
