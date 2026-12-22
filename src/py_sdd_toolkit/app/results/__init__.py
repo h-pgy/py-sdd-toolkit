@@ -1,3 +1,7 @@
 """Contratos de resultado da camada de aplicacao."""
 
-__all__: list[str] = []
+from py_sdd_toolkit.app.results.status import ResultStatus
+
+__all__ = [
+    "ResultStatus",
+]

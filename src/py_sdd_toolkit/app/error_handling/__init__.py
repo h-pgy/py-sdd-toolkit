@@ -1,3 +1,20 @@
 """Gestor central de erros da camada de aplicacao."""
 
-__all__: list[str] = []
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import (
+    ApplicationError,
+    BlockedActionError,
+    CorruptedStateError,
+    InternalApplicationError,
+)
+from py_sdd_toolkit.app.error_handling.models import ErrorViolation, ExecutionError
+
+__all__ = [
+    "ApplicationError",
+    "BlockedActionError",
+    "CorruptedStateError",
+    "ErrorCode",
+    "ErrorViolation",
+    "ExecutionError",
+    "InternalApplicationError",
+]

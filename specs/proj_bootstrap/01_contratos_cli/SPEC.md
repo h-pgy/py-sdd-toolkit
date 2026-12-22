@@ -284,4 +284,19 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 ## 7. Painel de Tasks
 
 <!-- SDD-TASKS-START -->
+| Task | Tipo | Spec Version | Depende de | Status |
+|---|---|---|---|---|
+| [01_gestao_de_erros](tasks/01_gestao_de_erros/TASK.md) | `task` | `1` | `-` | `implemented` |
+| [02_skill_registry](tasks/02_skill_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
+| [03_modelos_e_contexto_estado](tasks/03_modelos_e_contexto_estado/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
+| [04_estados_abstratos_e_validador](tasks/04_estados_abstratos_e_validador/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado` | `pending` |
+| [05_modelos_resultado](tasks/05_modelos_resultado/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `02_skill_registry` | `pending` |
+| [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `04_estados_abstratos_e_validador`, `05_modelos_resultado` | `pending` |
+| [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `pending` |
+| [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `pending` |
+| [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
+| [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `pending` |
+| [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
+| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `1` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
+| [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `1` | `12_cli_router_e_main` | `pending` |
 <!-- SDD-TASKS-END -->
