@@ -321,7 +321,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `3` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `implemented` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `implemented` |
 | [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `4` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `implemented` |
-| [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `5` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
+| [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `5` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `implemented` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `pending` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
 | [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `5` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |

@@ -22,7 +22,3 @@ class ActionDescriptor:
     input_model: type[BaseModel]
     orchestrator_factory: Callable[[Any], BaseOrchestrator[Any, Any]]
     required_states: tuple[type[AbstractState], ...] = (NeutralState,)
-
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/09_action_registry/TASK.md
-    def __post_init__(self) -> None:
-        raise NotImplementedError
