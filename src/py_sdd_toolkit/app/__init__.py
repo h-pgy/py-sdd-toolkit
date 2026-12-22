@@ -40,15 +40,27 @@ from py_sdd_toolkit.app.commands import (
     IrreversibleCommandError,
     ReversibleCommand,
 )
+from py_sdd_toolkit.app.registry.actions import (
+    ActionDescriptor,
+    ActionInputValidator,
+    ActionNotFoundError,
+    ActionRegistry,
+    DuplicateActionError,
+)
 
 __all__ = [
     "AbstractSpecState",
     "AbstractState",
     "AbstractTaskState",
     "ActionActor",
+    "ActionDescriptor",
+    "ActionInputValidator",
+    "ActionNotFoundError",
+    "ActionRegistry",
     "BaseCommand",
     "BaseOrchestrator",
     "BaseUseCase",
+    "DuplicateActionError",
     "DuplicateSkillError",
     "ExecutionResult",
     "ExecutionResultFactory",
