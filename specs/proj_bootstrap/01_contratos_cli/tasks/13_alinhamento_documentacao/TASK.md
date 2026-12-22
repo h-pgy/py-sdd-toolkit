@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 1
+spec_version: 5
 depends_on:
   - 12_cli_router_e_main
 allowed_wiring_files:
@@ -30,8 +30,8 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 
 ## 4. Escopo de Criação/Alteração da Task
 - **Arquivos atualizados (`allowed_wiring_files`):**
-  - `docs/references/architecture_standard/app_layer.md` — documentar `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`), `BaseUseCase` (`run`, pilha LIFO, `rollback`), `BaseCommand`/`ReversibleCommand`/`IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `SkillRegistry` e separação de exceções `services/` vs. `app/` (gestor central em `app/error_handling/` e exceções de domínio em seus respectivos submódulos).
-  - `docs/references/architecture.md` — atualizar visão geral, gancho abstrato de máquina de estados (`AbstractState`/`StateSnapshot`/`StateValidatorPort`), fluxo `CliRouter -> ActionRegistry -> BaseContainer -> BaseOrchestrator -> BaseUseCase` e `allowed_wiring_files`.
+  - `docs/references/architecture_standard/app_layer.md` — documentar `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`), `BaseUseCase` (`run`, pilha LIFO, `rollback`), `BaseCommand`/`ReversibleCommand`/`IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e separação de exceções `services/` vs. `app/` (gestor central em `app/error_handling/` e exceções de domínio em seus respectivos submódulos).
+  - `docs/references/architecture.md` — atualizar visão geral, gancho abstrato de máquina de estados (`AbstractState`/`StateSnapshot`/`StateValidatorPort`), fluxo `CliRouter -> ActionRegistry -> ActionInputValidator -> BaseContainer -> BaseOrchestrator -> BaseUseCase` e `allowed_wiring_files`.
   - `docs/references/architecture_standard/README.md` — sincronizar a organização lógica e a tabela da camada `app/` com `app_layer.md`.
   - `docs/references/architecture_standard/checklist.md` — sincronizar os critérios de auditoria da camada `app/`, exceções e fronteiras com o novo padrão.
 
@@ -40,7 +40,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 ### Fluxo Normativo a Documentar em `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md`
 ```text
 main.py (Composition Root)
-  -> CliRouter (sdd / sdd_agent) -> ActionRegistry (resolve + valida InputDTO)
+  -> CliRouter (sdd / sdd_agent) -> ActionRegistry (resolve ActionDescriptor) -> ActionInputValidator (valida InputDTO)
   -> BaseContainer(SharedContext).build() -> BaseOrchestrator.execute(input_dto)
   -> BaseUseCase.run(input_dto)  [instância limpa por execução + pilha LIFO fixa]
        -> StateValidatorPort (Fase 1: invariantes -> CORRUPTED; Fase 2: pré-condições -> BLOCKED)
@@ -58,7 +58,7 @@ main.py (Composition Root)
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry` e `SkillRegistry`.
+1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator` e `SkillRegistry`.
 2. `docs/references/architecture.md` reflete a arquitetura efetiva de `app/`, `cli/` e `main.py` sem contradições com `app_layer.md`.
 3. `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` não contêm referências obsoletas contraditórias ao modelo `BaseOrchestrator -> BaseUseCase` e ao gestor central `app/error_handling/`.
 4. Testes de consistência documental (5 testes em `tests/test_architecture_docs.py`) validam a presença dos contratos normativos e a ausência de contradições, com suíte completa, `ruff` e `mypy --strict` 100% limpos.

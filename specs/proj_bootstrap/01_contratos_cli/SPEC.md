@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 4
+spec_version: 5
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -24,7 +24,7 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 - Hierarquia base do gestor central de erros de aplicação (`app/error_handling/`: `ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), exceções específicas em cada submódulo de domínio (`app/registry/skills/exceptions.py`, `app/registry/actions/exceptions.py`, `app/commands/exceptions.py`) e convenção de exceções especializadas herdadas da stdlib em `services/`.
 - Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]` (modelo imutável com helpers de inspeção de erros) e `ExecutionResultFactory` (`factory.py`, fábrica dedicada separada do modelo).
 - Pacote `app/state/` com hierarquia abstrata de estados (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`), subpacote `models/` (`WorkflowContext`, `StateSnapshot` compondo os estados tipados com serialização determinística para `str`) e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
-- Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, exceções de ação).
+- Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, `ActionInputValidator`, exceções de ação).
 - Borda `cli/` (`cli/models.py`, `cli/formatter.py`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
 - Atualização da documentação normativa de `docs/references/` para refletir os novos contratos da camada `app/`.
 
@@ -86,6 +86,7 @@ src/py_sdd_toolkit/
     │       ├── __init__.py
     │       ├── models.py         # ActionDescriptor
     │       ├── exceptions.py     # ActionNotFoundError e DuplicateActionError
+    │       ├── input_validator.py # ActionInputValidator (parse + validação fail-fast de InputDTO)
     │       └── registry.py       # ActionRegistry
     ├── state/                    # Gancho abstrato da máquina de estados (sem acoplar a D01)
     │   ├── __init__.py
@@ -125,7 +126,7 @@ src/py_sdd_toolkit/
 2. **`app/`**: nunca importa `cli/`. Desconhece `schema_version`, `exit_code`, flags de terminal ou `stdout`/`stderr` da CLI.
 3. **`cli/` e `main.py`**: importam apenas `app/` (nunca `services/domain/` ou `services/integrations/`). Todo comando atravessa o mesmo fluxo:
    ```text
-   main.py -> CliRouter -> ActionRegistry (resolve + valida InputDTO)
+   main.py -> CliRouter -> ActionRegistry (resolve ActionDescriptor) -> ActionInputValidator (valida InputDTO)
            -> BaseContainer(SharedContext).build() -> BaseOrchestrator.execute(input_dto)
            -> nova instância BaseUseCase.run(input_dto)
               -> [StateValidatorPort Fase 1 -> Fase 2 -> state.to_snapshot()]
@@ -223,15 +224,16 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - **`BaseOrchestrator` (`app/base/orchestrator.py`):**
   - `BaseOrchestrator(ABC, Generic[TInput, TOutput])`: atua como **fábrica de `UseCase`**.
   - Define `create_use_case(self) -> BaseUseCase[TInput, TOutput]` (abstrato) e `execute(self, input_dto: TInput) -> ExecutionResult[TOutput]`, garantindo que cada execução receba uma instância limpa de `BaseUseCase` com sua própria pilha LIFO vazia.
-- **`ActionRegistry` (`app/registry/actions/`):**
+- **`ActionRegistry` e `ActionInputValidator` (`app/registry/actions/`):**
   - `ActionDescriptor` (`@dataclass(frozen=True)`): `action: str`, `description: str`, `input_model: type[BaseModel]`, `orchestrator_factory: Callable[[SharedContext], BaseOrchestrator[Any, Any]]`, `required_states: tuple[type[AbstractState], ...] = (NeutralState,)`.
-  - `ActionRegistry`:
+  - `ActionRegistry` *(catálogo de ações e validador de `NextAction`)*:
     - `register(descriptor: ActionDescriptor) -> None` (lança `DuplicateActionError` em ação duplicada);
-    - `get(action: str) -> ActionDescriptor` (lança `ActionNotFoundError` se não encontrada);
+    - `get(action: str) -> ActionDescriptor` (verifica com `has(action)` e lança `ActionNotFoundError` se não encontrada);
     - `has(action: str) -> bool` e `list_actions() -> tuple[ActionDescriptor, ...]`;
     - `input_schema(action: str) -> dict[str, Any]` (retorna `descriptor.input_model.model_json_schema()`);
-    - `validate_input(action: str, raw_payload: str | Mapping[str, Any]) -> BaseModel` (parseia JSON quando `str` e valida contra `input_model`; erros de JSON ou `ValidationError` viram `BlockedActionError(INVALID_ARGUMENT)` com `ErrorViolation` por campo);
     - `validate_next_action(next_action: NextAction) -> None` (se `next_action.is_external` for `False`, exige que `next_action.action` exista no registro lançando `ActionNotFoundError`; se `is_external` for `True`, exige `actor == ActionActor.HUMAN`).
+  - `ActionInputValidator` (`input_validator.py`, colaborador *callable* dedicado):
+    - `__call__(descriptor: ActionDescriptor, raw_payload: str | Mapping[str, Any]) -> BaseModel` (parseia JSON quando `str` via `_parse_payload` e valida contra `descriptor.input_model`; erros de JSON ou `ValidationError` viram `BlockedActionError(INVALID_ARGUMENT)` com `ErrorViolation` por campo).
 - **`SkillRegistry` (`app/registry/skills/`):**
   - `SkillDescriptor(BaseModel)` (`frozen=True`): `name: str`, `description: str`.
   - `SkillRegistry`:
@@ -267,16 +269,16 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - **`cli/router.py` (`CliRouter`):**
   - **Modo `sdd_agent` (`dispatch_agent(argv)`):**
     - `sdd_agent schema <action>` ou `sdd_agent <action> --schema`: retorna o JSON Schema do `InputDTO` da ação dentro do envelope JSON padrão (`status: "ok"`, `data: {"action": ..., "json_schema": ...}`).
-    - `sdd_agent <action> [--input <json>]`: lê JSON de `--input`, ou de `stdin` (quando não-TTY e não vazio), ou `{}` se omitido; valida imediatamente via `ActionRegistry.validate_input(...)`; executa o orquestrador; emite exclusivamente JSON válido no `stdout`; nunca bloqueia em prompts interativos.
+    - `sdd_agent <action> [--input <json>]`: lê JSON de `--input`, ou de `stdin` (quando não-TTY e não vazio), ou `{}` se omitido; resolve o `ActionDescriptor` no `ActionRegistry`, valida imediatamente via `ActionInputValidator(descriptor, raw_payload)`; executa o orquestrador; emite exclusivamente JSON válido no `stdout`; nunca bloqueia em prompts interativos.
   - **Modo `sdd` (`dispatch_human(argv)`):**
     - Suporta flag global `--json` (antes ou depois do subcomando), produzindo exatamente o mesmo envelope JSON do `sdd_agent`.
-    - Delega o parse de flags ao `CliCommandBinding` da ação (ou fallback sem argumentos) e valida o payload resultante contra o mesmo `InputDTO` no `ActionRegistry`, evitando divergência de contrato entre modos.
+    - Resolve o `ActionDescriptor` no `ActionRegistry`, delega o parse de flags ao `CliCommandBinding` da ação (ou fallback sem argumentos) e valida o payload resultante contra o mesmo `InputDTO` via `ActionInputValidator`, evitando divergência de contrato entre modos.
 - **`main.py`:**
   - Expõe `main(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd`) e `main_agent(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd_agent`).
   - Instancia `SharedContext`, `ActionRegistry`, `SkillRegistry` e `CliRouter` por invocação (sem estado global mutável). Qualquer erro inesperado não capturado no bootstrap retorna `exit_code = 3` com envelope JSON válido em modo JSON/agente e rastreamento apenas em `stderr`.
 
 ### 4.6 Alinhamento Documental (`docs/references/`)
-- Atualizar `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md` para documentar formalmente `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol`, `ActionRegistry` e `SkillRegistry`.
+- Atualizar `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md` para documentar formalmente `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator` e `SkillRegistry`.
 - Sincronizar as menções correspondentes em `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` para manter a auditoria `sdd-architecture-check` 100% consistente com o padrão atualizado.
 
 ---
@@ -299,7 +301,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - [ ] `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]`, `ExecutionResultFactory` e `ExecutionError` operam de forma tipada e imutável sem `schema_version` nem `exit_code`, separando modelo e fábrica, com validação de invariante `status`/`error` e helpers de inspeção.
 - [ ] `AbstractState`, `AbstractSpecState`, `AbstractTaskState` e `NeutralState` geram seus próprios `StateSnapshot` tipados via `to_snapshot()` (serializáveis para `str` no JSON canônico sem aceitar strings soltas); `StateValidatorPort` permite validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
 - [ ] `BaseCommand` define `execute()` e `undo()`, `ReversibleCommand` implementa reversão, `IrreversibleCommand.undo()` lança `IrreversibleCommandError`, `BaseContainer` monta o `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()` LIFO sem estado residual entre chamadas.
-- [ ] `ActionRegistry` e `SkillRegistry` registram ações e skills com exceções semânticas de duplicidade/ausência, validam `InputDTO` (fail-fast com `ErrorViolation` por campo), geram JSON Schema determinístico por ação e validam `NextAction` (`action` registrada, `skill` tipada registrada em `SkillRegistry`, e `is_external=True` apenas para `human`).
+- [ ] `ActionRegistry`, `ActionInputValidator` e `SkillRegistry` registram ações e skills com exceções semânticas de duplicidade/ausência, validam `InputDTO` (fail-fast com `ErrorViolation` por campo), geram JSON Schema determinístico por ação e validam `NextAction` (`action` registrada, `skill` tipada registrada em `SkillRegistry`, e `is_external=True` apenas para `human`).
 - [ ] `CliRouter`, `CliFormatter` e `main.py` expõem `sdd` (com `--json`) e `sdd_agent` (com JSON em `--input`/`stdin` e consulta de JSON Schema), emitindo apenas JSON válido em `stdout` e `exit_code` correto (`0`, `1`, `2`, `3`).
 - [ ] `docs/references/architecture_standard/app_layer.md`, `docs/references/architecture.md` (e menções em `README.md` / `checklist.md`) estão atualizados e consistentes entre si.
 - [ ] Suíte completa de testes unitários espelhando `src/py_sdd_toolkit/` 100% verde e `ruff` + `mypy --strict` limpos.
@@ -319,9 +321,9 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [06_protocolo_e_execution_result](tasks/06_protocolo_e_execution_result/TASK.md) | `task` | `3` | `01_gestao_de_erros`, `03_modelos_e_contexto_estado`, `05_modelos_resultado` | `implemented` |
 | [07_comandos_atomicos](tasks/07_comandos_atomicos/TASK.md) | `task` | `1` | `01_gestao_de_erros` | `implemented` |
 | [08_ciclo_de_vida_app](tasks/08_ciclo_de_vida_app/TASK.md) | `task` | `4` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `06_protocolo_e_execution_result`, `07_comandos_atomicos` | `implemented` |
-| [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `1` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
+| [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `5` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `pending` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `pending` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `1` | `06_protocolo_e_execution_result` | `pending` |
-| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `3` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
-| [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `1` | `12_cli_router_e_main` | `pending` |
+| [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `5` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
+| [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `5` | `12_cli_router_e_main` | `pending` |
 <!-- SDD-TASKS-END -->

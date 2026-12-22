@@ -1,8 +1,8 @@
 ---
-approved: false
+approved: true
 implemented: false
 task_type: task
-spec_version: 1
+spec_version: 5
 depends_on:
   - 01_gestao_de_erros
   - 04_estados_abstratos_e_validador
@@ -17,7 +17,7 @@ fast_track: false
 # Task 09: Submódulo de Registro de Ações (`app/registry/actions/`)
 
 ## 1. Objetivo
-Implementar o submódulo isolado `app/registry/actions/` contendo `ActionDescriptor`, as exceções de domínio de ações (`ActionNotFoundError`, `DuplicateActionError`) herdando das bases de `app/error_handling/` e `ActionRegistry` (cadastro/consulta de ações, geração determinística de JSON Schema de `InputDTO`, validação fail-fast de payloads JSON/`Mapping` com `ErrorViolation` por campo e validação de `NextAction`).
+Implementar o submódulo isolado `app/registry/actions/` contendo `ActionDescriptor`, as exceções de domínio de ações (`ActionNotFoundError`, `DuplicateActionError`) herdando das bases de `app/error_handling/`, o catálogo `ActionRegistry` (cadastro/consulta de ações, geração determinística de JSON Schema de `InputDTO` e validação de `NextAction`) e o colaborador *callable* dedicado `ActionInputValidator` (parse e validação fail-fast de payloads JSON/`Mapping` contra `descriptor.input_model` com `ErrorViolation` por campo).
 
 ## 2. Dependências Prévias
 - `01_gestao_de_erros` (fornece `BlockedActionError`, `InternalApplicationError`, `ErrorCode`, `ErrorViolation`).
@@ -38,10 +38,11 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `src/py_sdd_toolkit/app/registry/actions/__init__.py` — fachada pública de `app.registry.actions` (`__all__`).
   - `src/py_sdd_toolkit/app/registry/actions/exceptions.py` — `ActionNotFoundError(BlockedActionError)` (`code = ErrorCode.INVALID_ARGUMENT`) e `DuplicateActionError(InternalApplicationError)`.
   - `src/py_sdd_toolkit/app/registry/actions/models.py` — `ActionDescriptor` (`@dataclass(frozen=True)`, campos `action`, `description`, `input_model`, `orchestrator_factory`, `required_states`).
-  - `src/py_sdd_toolkit/app/registry/actions/registry.py` — `ActionRegistry` (`register`, `get`, `has`, `list_actions`, `input_schema`, `validate_input`, `validate_next_action`).
+  - `src/py_sdd_toolkit/app/registry/actions/input_validator.py` — `ActionInputValidator` (colaborador *callable* dedicado para parse de `str | Mapping[str, Any]` e validação fail-fast contra `descriptor.input_model`, convertendo falhas em `BlockedActionError(INVALID_ARGUMENT)` com `ErrorViolation` por campo).
+  - `src/py_sdd_toolkit/app/registry/actions/registry.py` — `ActionRegistry` (`register`, `get`, `has`, `list_actions`, `input_schema`, `validate_next_action`).
 - **Wiring (`allowed_wiring_files`):**
-  - `src/py_sdd_toolkit/app/registry/__init__.py` — reexportar `ActionDescriptor`, `ActionRegistry`, `ActionNotFoundError` e `DuplicateActionError`.
-  - `src/py_sdd_toolkit/app/__init__.py` — reexportar `ActionDescriptor`, `ActionRegistry`, `ActionNotFoundError` e `DuplicateActionError`.
+  - `src/py_sdd_toolkit/app/registry/__init__.py` — reexportar `ActionDescriptor`, `ActionInputValidator`, `ActionRegistry`, `ActionNotFoundError` e `DuplicateActionError`.
+  - `src/py_sdd_toolkit/app/__init__.py` — reexportar `ActionDescriptor`, `ActionInputValidator`, `ActionRegistry`, `ActionNotFoundError` e `DuplicateActionError`.
 
 ## 5. Contratos e Snippets de Referência
 
@@ -90,7 +91,7 @@ class ActionDescriptor:
     required_states: tuple[type[AbstractState], ...] = (NeutralState,)
 ```
 
-### `app/registry/actions/registry.py`
+### `app/registry/actions/input_validator.py`
 ```python
 from collections.abc import Mapping
 import json
@@ -101,63 +102,43 @@ from pydantic import BaseModel, ValidationError
 from py_sdd_toolkit.app.error_handling.codes import ErrorCode
 from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError
 from py_sdd_toolkit.app.error_handling.models import ErrorViolation
-from py_sdd_toolkit.app.registry.actions.exceptions import (
-    ActionNotFoundError,
-    DuplicateActionError,
-)
 from py_sdd_toolkit.app.registry.actions.models import ActionDescriptor
-from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
 
 
-class ActionRegistry:
-    def __init__(self) -> None:
-        self._actions: dict[str, ActionDescriptor] = {}
+class ActionInputValidator:
+    """Parseia e valida payloads brutos contra o InputDTO de um ActionDescriptor."""
 
-    def register(self, descriptor: ActionDescriptor) -> None:
-        if descriptor.action in self._actions:
-            raise DuplicateActionError(descriptor.action)
-        self._actions[descriptor.action] = descriptor
-
-    def get(self, action: str) -> ActionDescriptor:
-        try:
-            return self._actions[action]
-        except KeyError as exc:
-            raise ActionNotFoundError(action) from exc
-
-    def has(self, action: str) -> bool:
-        return action in self._actions
-
-    def list_actions(self) -> tuple[ActionDescriptor, ...]:
-        return tuple(self._actions.values())
-
-    def input_schema(self, action: str) -> dict[str, Any]:
-        return self.get(action).input_model.model_json_schema()
-
-    def validate_input(
+    def __call__(
         self,
-        action: str,
+        descriptor: ActionDescriptor,
         raw_payload: str | Mapping[str, Any],
     ) -> BaseModel:
-        descriptor = self.get(action)
-        data: Any
-        if isinstance(raw_payload, str):
-            try:
-                data = json.loads(raw_payload)
-            except json.JSONDecodeError as exc:
-                raise BlockedActionError(
-                    code=ErrorCode.INVALID_ARGUMENT,
-                    message="Payload JSON inválido.",
-                    violations=(
-                        ErrorViolation(
-                            rule="invalid_json",
-                            target="input",
-                            detail=exc.msg,
-                        ),
-                    ),
-                ) from exc
-        else:
-            data = dict(raw_payload)
+        data = self._parse_payload(raw_payload)
+        return self._validate_model(descriptor, data)
 
+    def _parse_payload(self, raw_payload: str | Mapping[str, Any]) -> object:
+        if not isinstance(raw_payload, str):
+            return dict(raw_payload)
+        try:
+            return json.loads(raw_payload)
+        except json.JSONDecodeError as exc:
+            raise BlockedActionError(
+                code=ErrorCode.INVALID_ARGUMENT,
+                message="Payload JSON inválido.",
+                violations=(
+                    ErrorViolation(
+                        rule="invalid_json",
+                        target="input",
+                        detail=exc.msg,
+                    ),
+                ),
+            ) from exc
+
+    def _validate_model(
+        self,
+        descriptor: ActionDescriptor,
+        data: object,
+    ) -> BaseModel:
         try:
             return descriptor.input_model.model_validate(data)
         except ValidationError as exc:
@@ -171,9 +152,47 @@ class ActionRegistry:
             )
             raise BlockedActionError(
                 code=ErrorCode.INVALID_ARGUMENT,
-                message=f"Argumentos inválidos para ação '{action}'.",
+                message=f"Argumentos inválidos para ação '{descriptor.action}'.",
                 violations=violations,
             ) from exc
+```
+
+### `app/registry/actions/registry.py`
+```python
+from typing import Any
+
+from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError
+from py_sdd_toolkit.app.registry.actions.exceptions import (
+    ActionNotFoundError,
+    DuplicateActionError,
+)
+from py_sdd_toolkit.app.registry.actions.models import ActionDescriptor
+from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
+
+
+class ActionRegistry:
+    def __init__(self) -> None:
+        self._actions: dict[str, ActionDescriptor] = {}
+
+    def register(self, descriptor: ActionDescriptor) -> None:
+        if self.has(descriptor.action):
+            raise DuplicateActionError(descriptor.action)
+        self._actions[descriptor.action] = descriptor
+
+    def get(self, action: str) -> ActionDescriptor:
+        if not self.has(action):
+            raise ActionNotFoundError(action)
+        return self._actions[action]
+
+    def has(self, action: str) -> bool:
+        return action in self._actions
+
+    def list_actions(self) -> tuple[ActionDescriptor, ...]:
+        return tuple(self._actions.values())
+
+    def input_schema(self, action: str) -> dict[str, Any]:
+        return self.get(action).input_model.model_json_schema()
 
     def validate_next_action(self, next_action: NextAction) -> None:
         if next_action.is_external:
@@ -188,9 +207,9 @@ class ActionRegistry:
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `ActionRegistry` registra, consulta e lista `ActionDescriptor` sem estado global mutável, lançando `DuplicateActionError` (`ERROR`) em duplicidade e `ActionNotFoundError` (`BLOCKED`, `INVALID_ARGUMENT`) em ação inexistente.
-2. `input_schema(action)` retorna o JSON Schema determinístico gerado por `descriptor.input_model.model_json_schema()`.
-3. `validate_input(action, raw_payload)` aceita `str` JSON ou `Mapping` válidos retornando a instância tipada de `input_model`, e converte JSON malformado ou `ValidationError` em `BlockedActionError(ErrorCode.INVALID_ARGUMENT)` populando `ErrorViolation` por campo inválido.
-4. `validate_next_action(next_action)` rejeita com `ActionNotFoundError` ações internas não registradas e aceita ações externas (`is_external=True`) atribuídas a `ActionActor.HUMAN`.
+1. `ActionRegistry` registra, consulta (via `has`) e lista `ActionDescriptor` sem estado global mutável, lançando `DuplicateActionError` (`ERROR`) em duplicidade e `ActionNotFoundError` (`BLOCKED`, `INVALID_ARGUMENT`) em ação inexistente.
+2. `ActionRegistry.input_schema(action)` retorna o JSON Schema determinístico gerado por `descriptor.input_model.model_json_schema()`.
+3. `ActionInputValidator(descriptor, raw_payload)` aceita `str` JSON ou `Mapping` válidos retornando a instância tipada de `descriptor.input_model`, e converte JSON malformado ou `ValidationError` em `BlockedActionError(ErrorCode.INVALID_ARGUMENT)` populando `ErrorViolation` por campo inválido.
+4. `ActionRegistry.validate_next_action(next_action)` rejeita com `ActionNotFoundError` ações internas não registradas e aceita ações externas (`is_external=True`) atribuídas a `ActionActor.HUMAN`.
 5. `ActionRegistry` satisfaz `NextActionValidatorPort` sob `mypy --strict`.
 6. Cobertura de 6 a 9 testes unitários em `tests/app/registry/actions/` com `ruff` e `mypy --strict` limpos.
