@@ -213,7 +213,8 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
   - `SkillRegistry`:
     - `register(descriptor: SkillDescriptor) -> None` (lança `DuplicateSkillError` em skill duplicada);
     - `get(name: str) -> SkillDescriptor` (lança `SkillNotFoundError` se não encontrada);
-    - `has(name: str) -> bool` e `list_skills() -> tuple[SkillDescriptor, ...]`;
+    - `skills` (`@property` retornando `tuple[SkillDescriptor, ...]` e `@skills.setter` aceitando `Iterable[SkillDescriptor]` com validação atômica de duplicidade via `DuplicateSkillError`);
+    - `has(name: str) -> bool`;
     - `validate_skill(skill: SkillDescriptor) -> None` (garante que a skill referenciada em `NextAction.skill` está registrada, lançando `SkillNotFoundError` caso contrário).
 
 ### 4.5 Borda CLI Dual (`cli/` e `main.py`)

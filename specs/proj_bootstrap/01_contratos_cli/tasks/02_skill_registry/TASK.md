@@ -1,5 +1,5 @@
 ---
-approved: false
+approved: true
 implemented: false
 task_type: task
 spec_version: 1
@@ -31,7 +31,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `src/py_sdd_toolkit/app/registry/skills/__init__.py` — fachada pública de `app.registry.skills` (`__all__`).
   - `src/py_sdd_toolkit/app/registry/skills/models.py` — `SkillDescriptor(BaseModel)` (`frozen=True`, campos `name: str`, `description: str`).
   - `src/py_sdd_toolkit/app/registry/skills/exceptions.py` — `SkillNotFoundError(BlockedActionError)` (`code = ErrorCode.INVALID_ARGUMENT`) e `DuplicateSkillError(InternalApplicationError)`.
-  - `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (`register`, `get`, `has`, `list_skills`, `validate_skill`).
+  - `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (`skills` via `@property`/`@skills.setter`, `register`, `get`, `has`, `validate_skill`).
 - **Wiring (`allowed_wiring_files`):**
   - `src/py_sdd_toolkit/app/__init__.py` — reexportar `SkillDescriptor`, `SkillRegistry`, `SkillNotFoundError` e `DuplicateSkillError`.
 
@@ -70,6 +70,8 @@ class DuplicateSkillError(InternalApplicationError):
 
 ### `app/registry/skills/registry.py`
 ```python
+from collections.abc import Iterable
+
 from py_sdd_toolkit.app.registry.skills.exceptions import (
     DuplicateSkillError,
     SkillNotFoundError,
@@ -80,6 +82,19 @@ from py_sdd_toolkit.app.registry.skills.models import SkillDescriptor
 class SkillRegistry:
     def __init__(self) -> None:
         self._skills: dict[str, SkillDescriptor] = {}
+
+    @property
+    def skills(self) -> tuple[SkillDescriptor, ...]:
+        return tuple(self._skills.values())
+
+    @skills.setter
+    def skills(self, descriptors: Iterable[SkillDescriptor]) -> None:
+        new_skills: dict[str, SkillDescriptor] = {}
+        for descriptor in descriptors:
+            if descriptor.name in new_skills:
+                raise DuplicateSkillError(descriptor.name)
+            new_skills[descriptor.name] = descriptor
+        self._skills = new_skills
 
     def register(self, descriptor: SkillDescriptor) -> None:
         if descriptor.name in self._skills:
@@ -95,9 +110,6 @@ class SkillRegistry:
     def has(self, name: str) -> bool:
         return name in self._skills
 
-    def list_skills(self) -> tuple[SkillDescriptor, ...]:
-        return tuple(self._skills.values())
-
     def validate_skill(self, skill: SkillDescriptor) -> None:
         if not self.has(skill.name):
             raise SkillNotFoundError(skill.name)
@@ -105,7 +117,7 @@ class SkillRegistry:
 
 ## 6. Critérios Objetivos de Conclusão
 1. `SkillDescriptor` é imutável (`frozen=True`) e valida campos `name` e `description`.
-2. `SkillRegistry` registra, consulta (`get`/`has`) e lista (`list_skills`) skills de forma isolada por instância (sem estado global).
+2. `SkillRegistry` registra (`register`), substitui em lote (`skills` via `@skills.setter` com atualização atômica e validação de duplicidade), consulta (`get`/`has`) e lista (`skills` via `@property`) skills de forma isolada por instância (sem estado global).
 3. Registrar skill duplicada lança `DuplicateSkillError` (subclasse de `InternalApplicationError`, `status=ERROR`, `code=INTERNAL_ERROR`).
 4. Consultar ou validar skill inexistente lança `SkillNotFoundError` (subclasse de `BlockedActionError`, `status=BLOCKED`, `code=INVALID_ARGUMENT`).
 5. Cobertura de 5 a 8 testes unitários em `tests/app/registry/skills/` com `ruff` e `mypy --strict` limpos.
