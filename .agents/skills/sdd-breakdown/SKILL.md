@@ -39,7 +39,9 @@ description: >-
    - Objetivo específico da task (qual fatia da `SPEC.md` ela resolve).
    - Dependências prévias (quais tasks precisam estar prontas antes).
    - Código Existente Relacionado (Reuso Obrigatório): referência a `<spec_dir>/CODIGO_RELACIONADO.md` listando os ponteiros `arquivo:linha` específicos que esta task deve abrir e reutilizar/estender sem recriar.
-   - Escopo de Criação/Alteração da Task: arquivos, submódulos, DTOs, ports ou símbolos a criar ou modificar nesta task, em estrita conformidade com `docs/references/architecture.md`.
+   - Escopo de Criação/Alteração da Task (em estrita conformidade com `docs/references/architecture.md`), estruturado em:
+     1. **Árvore de localização dos arquivos** em bloco ` ```text ``` ` indicando `[C]` (criação) ou `[A]` (alteração / `allowed_wiring_files`) e comentário curto do papel de cada arquivo na própria linha; mantenha a coluna do `#` alinhada em toda a árvore e quebre comentários mais longos nas linhas seguintes mantendo o alinhamento exato na mesma coluna do `#` (evitando linhas longas).
+     2. **Parágrafo curto opcional** abaixo da árvore apenas quando houver informações adicionais relevantes (ex.: detalhes de wiring, restrições ou observações que não caibam no comentário da árvore), sem tabela redundante.
    - Contratos e Snippets de Referência: blocos de código curtos e tipados exibindo **os contratos públicos** (assinaturas de classes, métodos, protocolos, enums, exceções e campos/tipos de DTOs) e **os métodos/funções que implementam a lógica central** da task (ex.: validadores de invariantes, algoritmos-chave, fluxo principal de execução/rollback ou despacho), omitindo boilerplate repetitivo para facilitar a revisão humana antes do TDD.
    - Critérios objetivos de conclusão da task (testáveis em 5 a 10 testes).
 
