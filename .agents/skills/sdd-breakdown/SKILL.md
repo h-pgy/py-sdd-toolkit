@@ -57,9 +57,11 @@ Todo código desenvolvido no fluxo SDD possui uma `SPEC.md` relacionada. Portant
    - Avalie se a nova task contradiz ou altera algum requisito, regra de negócio ou contrato registrado na `SPEC.md` vigente.
    - Se NÃO houver conflito (ex.: bugfix restaurando comportamento previsto, refactor estrutural ou ajuste trivial aderente): mantenha a `SPEC.md` intacta e siga para a criação da task.
    - Se HOUVER conflito com a `SPEC.md`:
-     1. Copie a `SPEC.md` atual como snapshot histórico `<spec_dir>/SPEC_v<N>.md` (ex.: `SPEC_v1.md`).
-     2. Incremente `spec_version` no frontmatter de `<spec_dir>/SPEC.md` e redefina `approved: false`.
-     3. Atualize `SPEC.md` com o novo contrato, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, atualize `approved: true` em `SPEC.md`. Somente então prossiga com a criação da task (vinculada à nova `spec_version`).
+     - **Se nenhuma task da spec tiver sido implementada ainda (`implemented: true` ausente em todas as tasks):** atualize `<spec_dir>/SPEC.md` diretamente no lugar (sem criar snapshot `SPEC_v<N>.md` nem incrementar `spec_version`), redefina `approved: false`, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, restaure `approved: true`.
+     - **Se ao menos uma task da spec já tiver `implemented: true`:**
+       1. Copie a `SPEC.md` atual como snapshot histórico `<spec_dir>/SPEC_v<N>.md` (ex.: `SPEC_v1.md`).
+       2. Incremente `spec_version` no frontmatter de `<spec_dir>/SPEC.md` e redefina `approved: false`.
+       3. Atualize `SPEC.md` com o novo contrato, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, atualize `approved: true` em `SPEC.md`. Somente então prossiga com a criação da task (vinculada à nova `spec_version`).
 3. Crie a nova `tasks/<NN_nome_task>/TASK.md` com `fast_track: true`, `spec_version` ativa e `task_type: bugfix | refactor | task`.
 4. Documente no `TASK.md` o comportamento atual vs. esperado (no caso de `bugfix`) ou a melhoria estrutural sem mudança comportamental (no caso de `refactor`), os ponteiros `arquivo:linha` do código relacionado e o escopo exato da intervenção.
 

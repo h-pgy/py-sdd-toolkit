@@ -4,23 +4,24 @@ implemented: false
 task_type: task
 spec_version: 1
 depends_on:
-  - 02_estado_abstrato_e_execution_result
+  - 06_protocolo_e_execution_result
 allowed_wiring_files: []
 fast_track: false
 ---
 
-# Task 05: Modelos de Borda CLI (`cli/models.py`) e Formatador Dual (`cli/formatter.py`)
+# Task 11: Modelos de Borda CLI (`cli/models.py`) e Formatador Dual (`cli/formatter.py`)
 
 ## 1. Objetivo
 Implementar os contratos da camada de borda `cli/` responsáveis por desacoplar apresentação e protocolo de saída da camada `app/`: `CliMode`, `CliCommandBinding`, as constantes `SCHEMA_VERSION = "1.0"` e `STATUS_TO_EXIT_CODE`, o envelope JSON ACI canônico de 10 chaves, a formatação de `next_action` por modo (humano, agente e externo) e a renderização legível em modo humano.
 
 ## 2. Dependências Prévias
-- `02_estado_abstrato_e_execution_result` (fornece `ResultProtocol`, `ExecutionResult`, `ResultStatus`, `NextAction`, `SkillDescriptor`, `StateSnapshot`, `WorkflowContext`, `ExecutionError`, `WarningItem`).
+- `06_protocolo_e_execution_result` (fornece `ResultProtocol`, `ExecutionResult`, `ResultStatus`, `NextAction`, `SkillDescriptor`, `StateSnapshot`, `WorkflowContext`, `ExecutionError`, `WarningItem`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `src/py_sdd_toolkit/app/results/` — `ResultProtocol`, `ResultStatus`, `ActionActor`, `NextAction`, `ExecutionError`, `WarningItem`, `WorkflowContext` (Tasks 01–02).
-- `src/py_sdd_toolkit/app/state/models.py` — `StateSnapshot` (Task 02).
+- `src/py_sdd_toolkit/app/results/` — `ResultProtocol`, `ResultStatus`, `NextAction`, `WarningItem` (Tasks 01, 05–06).
+- `src/py_sdd_toolkit/app/state/models/` — `WorkflowContext`, `StateSnapshot` (Task 03).
+- `src/py_sdd_toolkit/app/errors/models.py` — `ExecutionError` (Task 01).
 - `docs/references/architecture_standard/README.md:69-75` — `cli/` importa apenas `app/` (nunca `services/`).
 - `docs/references/testing.md:51-53` — testes de contrato de `cli/` validando mapeamento de exit codes e envelope JSON.
 
@@ -61,9 +62,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from py_sdd_toolkit.app.results.enums import ResultStatus
-from py_sdd_toolkit.app.results.models import NextAction
+from py_sdd_toolkit.app.results.models.next_action import NextAction
 from py_sdd_toolkit.app.results.protocol import ResultProtocol
+from py_sdd_toolkit.app.results.status import ResultStatus
 from py_sdd_toolkit.cli.models import CliCommandBinding, CliMode
 
 SCHEMA_VERSION = "1.0"

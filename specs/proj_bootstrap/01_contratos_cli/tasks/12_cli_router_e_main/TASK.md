@@ -4,29 +4,32 @@ implemented: false
 task_type: task
 spec_version: 1
 depends_on:
-  - 04_action_registry
-  - 05_cli_models_e_formatter
+  - 09_action_registry
+  - 10_contexto_e_container
+  - 11_cli_models_e_formatter
 allowed_wiring_files:
   - src/py_sdd_toolkit/cli/__init__.py
 fast_track: false
 ---
 
-# Task 06: Roteador CLI Dual (`CliRouter`) e Composition Root (`main.py`)
+# Task 12: Roteador CLI Dual (`CliRouter`) e Composition Root (`main.py`)
 
 ## 1. Objetivo
 Implementar `CliRouter` (`cli/router.py`) para o despacho dual `sdd` (humano + flag global `--json`) e `sdd_agent` (JSON em `--input`/`stdin`/`{}`, consulta de JSON Schema por ação e execução estritamente não-bloqueante), além do composition root `main.py` expondo os entrypoints `main` (`sdd`) e `main_agent` (`sdd_agent`) declarados em `pyproject.toml`.
 
 ## 2. Dependências Prévias
-- `04_action_registry` (fornece `ActionRegistry`, `ActionDescriptor` e `SharedContext` com `action_registry`).
-- `05_cli_models_e_formatter` (fornece `CliMode`, `CliCommandBinding`, `SCHEMA_VERSION`, `STATUS_TO_EXIT_CODE` e `cli/formatter.py`).
+- `09_action_registry` (fornece `ActionRegistry` e `ActionDescriptor`).
+- `10_contexto_e_container` (fornece `AppConfig` e `SharedContext` completo).
+- `11_cli_models_e_formatter` (fornece `CliMode`, `CliCommandBinding`, `SCHEMA_VERSION`, `STATUS_TO_EXIT_CODE` e `cli/formatter.py`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `pyproject.toml:19-21` — `[project.scripts]` já declara `sdd = "py_sdd_toolkit.main:main"` e `sdd_agent = "py_sdd_toolkit.main:main_agent"`.
-- `src/py_sdd_toolkit/app/registry/actions.py` — `ActionRegistry` (`get`, `input_schema`, `validate_input`) (Task 04).
-- `src/py_sdd_toolkit/app/registry/skills.py` — `SkillRegistry` (Task 01).
-- `src/py_sdd_toolkit/app/context.py` — `AppConfig`, `SharedContext` (Tasks 03–04).
-- `src/py_sdd_toolkit/cli/models.py` e `src/py_sdd_toolkit/cli/formatter.py` — modelos e formatação dual (Task 05).
+- `src/py_sdd_toolkit/app/errors/` — `ApplicationError`, `BlockedActionError`, `ErrorCode`, `ExecutionError` (Task 01).
+- `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (Task 02).
+- `src/py_sdd_toolkit/app/registry/actions/registry.py` — `ActionRegistry` (`get`, `input_schema`, `validate_input`) (Task 09).
+- `src/py_sdd_toolkit/app/context.py` — `AppConfig`, `SharedContext` (Task 10).
+- `src/py_sdd_toolkit/cli/models.py` e `src/py_sdd_toolkit/cli/formatter.py` — modelos e formatação dual (Task 11).
 
 ## 4. Escopo de Criação/Alteração da Task
 - **Novos arquivos:**
@@ -46,11 +49,11 @@ import sys
 from typing import Any, TextIO
 
 from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.exceptions import ApplicationError, BlockedActionError
-from py_sdd_toolkit.app.registry.actions import ActionRegistry
-from py_sdd_toolkit.app.results.enums import ErrorCode
+from py_sdd_toolkit.app.errors.codes import ErrorCode
+from py_sdd_toolkit.app.errors.exceptions import ApplicationError, BlockedActionError
+from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
-from py_sdd_toolkit.app.results.models import ExecutionError
 from py_sdd_toolkit.cli.formatter import format_human, format_json, resolve_exit_code
 from py_sdd_toolkit.cli.models import CliCommandBinding, CliMode
 
@@ -78,7 +81,6 @@ class CliRouter:
         out = stdout or sys.stdout
         action = ""
         try:
-            # 1. Consulta de schema: `schema <action>` ou `<action> --schema`
             if len(argv) == 2 and (argv[0] == "schema" or argv[1] == "--schema"):
                 target_action = argv[1] if argv[0] == "schema" else argv[0]
                 schema = self._action_registry.input_schema(target_action)
@@ -88,7 +90,6 @@ class CliRouter:
                 )
                 return self._emit_json(result, CliMode.AGENT, out)
 
-            # 2. Execução não-bloqueante: `<action> [--input <json>]` (fallback stdin não-TTY -> "{}")
             action, raw_payload = self._parse_agent_argv(argv, stdin or sys.stdin)
             input_dto = self._action_registry.validate_input(action, raw_payload)
             descriptor = self._action_registry.get(action)
@@ -147,11 +148,11 @@ import traceback
 from typing import Any, TextIO
 
 from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.registry.actions import ActionRegistry
-from py_sdd_toolkit.app.registry.skills import SkillRegistry
-from py_sdd_toolkit.app.results.enums import ErrorCode
+from py_sdd_toolkit.app.errors.codes import ErrorCode
+from py_sdd_toolkit.app.errors.models import ExecutionError
+from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
+from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
-from py_sdd_toolkit.app.results.models import ExecutionError
 from py_sdd_toolkit.cli.formatter import format_json, resolve_exit_code
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.router import CliRouter

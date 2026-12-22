@@ -21,10 +21,10 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 
 ### 1.2 Dentro do Escopo
 - Adição de `pydantic>=2.0` às dependências de runtime em `pyproject.toml` para validação fail-fast de DTOs e geração determinística de JSON Schema.
-- Hierarquia de exceções semânticas tratadas de aplicação (`app/exceptions.py`) e convenção de exceções especializadas herdadas da stdlib em `services/`.
-- Pacote `app/results/` com enums (`ResultStatus`, `ActionActor`, `ErrorCode`), modelos imutáveis (`ErrorViolation`, `ExecutionError`, `WarningItem`, `NextAction`, `WorkflowContext`), `ResultProtocol[TOutput]` e `ExecutionResult[TOutput]` (com helpers de inspeção de erros).
-- Pacote `app/state/` com `StateSnapshot`, `AbstractState` (responsável por gerar seu próprio `StateSnapshot`), `NeutralState` e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
-- Contratos de `app/`: `SharedContext` (`app/context.py`), `BaseCommand` (com `execute()` e `undo()`), `ReversibleCommand` e `IrreversibleCommand` (`app/commands.py`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e pacote `app/registry/` (`ActionDescriptor`/`ActionRegistry` e `SkillDescriptor`/`SkillRegistry`).
+- Hierarquia base do gestor central de erros de aplicação (`app/errors/`: `ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), exceções específicas em cada submódulo de domínio (`app/registry/skills/exceptions.py`, `app/registry/actions/exceptions.py`, `app/commands/exceptions.py`) e convenção de exceções especializadas herdadas da stdlib em `services/`.
+- Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput]` e `ExecutionResult[TOutput]` (com helpers de inspeção de erros).
+- Pacote `app/state/` com subpacote `models/` (`WorkflowContext`, `StateSnapshot`), `AbstractState` (responsável por gerar seu próprio `StateSnapshot`), `NeutralState` e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
+- Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, exceções de ação).
 - Borda `cli/` (`cli/models.py`, `cli/formatter.py`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
 - Atualização da documentação normativa de `docs/references/` para refletir os novos contratos da camada `app/`.
 
@@ -66,23 +66,44 @@ src/py_sdd_toolkit/
 └── app/                          # Camada de aplicação (NUNCA importa cli/)
     ├── __init__.py
     ├── context.py                # AppConfig e SharedContext
-    ├── exceptions.py             # Hierarquia de exceções semânticas tratadas de aplicação
-    ├── commands.py               # BaseCommand, ReversibleCommand e IrreversibleCommand
+    ├── errors/                   # Gestor central de erros (sem erros específicos de domínio)
+    │   ├── __init__.py
+    │   ├── codes.py              # ErrorCode (catálogo canônico de 16 códigos)
+    │   ├── models.py             # ErrorViolation e ExecutionError
+    │   └── exceptions.py         # ApplicationError, BlockedActionError, CorruptedStateError, InternalApplicationError
+    ├── commands/                 # Comandos atômicos reutilizáveis
+    │   ├── __init__.py
+    │   ├── exceptions.py         # IrreversibleCommandError
+    │   └── base.py               # BaseCommand, ReversibleCommand e IrreversibleCommand
     ├── registry/                 # Registros centrais de ações e skills
     │   ├── __init__.py
-    │   ├── actions.py            # ActionDescriptor e ActionRegistry
-    │   └── skills.py             # SkillDescriptor e SkillRegistry
-    ├── results/                  # Protocolo de resultado tipado agnóstico de interface
-    │   ├── __init__.py
-    │   ├── enums.py              # ResultStatus, ActionActor, ErrorCode
-    │   ├── models.py             # ErrorViolation, ExecutionError, WarningItem, NextAction, WorkflowContext
-    │   ├── protocol.py           # ResultProtocol[TOutput_co]
-    │   └── execution.py          # ExecutionResult[TOutput] + helpers de inspeção
+    │   ├── skills/               # Submódulo de registro de skills
+    │   │   ├── __init__.py
+    │   │   ├── models.py         # SkillDescriptor
+    │   │   ├── exceptions.py     # SkillNotFoundError e DuplicateSkillError
+    │   │   └── registry.py       # SkillRegistry
+    │   └── actions/              # Submódulo de registro de ações
+    │       ├── __init__.py
+    │       ├── models.py         # ActionDescriptor
+    │       ├── exceptions.py     # ActionNotFoundError e DuplicateActionError
+    │       └── registry.py       # ActionRegistry
     ├── state/                    # Gancho abstrato da máquina de estados (sem acoplar a D01)
     │   ├── __init__.py
-    │   ├── models.py             # StateSnapshot
+    │   ├── models/               # Modelos imutáveis de estado e contexto
+    │   │   ├── __init__.py
+    │   │   ├── context.py        # WorkflowContext
+    │   │   └── snapshot.py       # StateSnapshot
     │   ├── base.py               # AbstractState e NeutralState
     │   └── ports.py              # StateValidatorPort
+    ├── results/                  # Protocolo de resultado tipado agnóstico de interface
+    │   ├── __init__.py
+    │   ├── status.py             # ResultStatus
+    │   ├── models/               # Modelos imutáveis de resultado
+    │   │   ├── __init__.py
+    │   │   ├── warning.py        # WarningItem
+    │   │   └── next_action.py    # ActionActor e NextAction
+    │   ├── protocol.py           # ResultProtocol[TOutput_co]
+    │   └── execution.py          # ExecutionResult[TOutput] + helpers de inspeção
     └── base/                     # Ciclo de vida de casos de uso e DI
         ├── __init__.py
         ├── container.py          # BaseContainer[TOrchestrator]
@@ -111,32 +132,29 @@ src/py_sdd_toolkit/
 
 Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = ConfigDict(frozen=True)` e coleções imutáveis (`tuple`), garantindo imutabilidade e validação *fail-fast*.
 
-### 4.1 Exceções (`services/` vs. `app/exceptions.py`)
+### 4.1 Gestão de Erros (`services/` vs. `app/errors/` e exceções de domínio)
 - **Convenção `services/`:** toda exceção de domínio/integração/utilitário em `services/<camada>/<grupo>/<op>/exceptions.py` herda de uma exceção semântica da stdlib Python (`ValueError`, `FileExistsError`, `FileNotFoundError`, `PermissionError`, `RuntimeError`).
-- **Hierarquia semântica em `app/exceptions.py`** *(sem uso de exceções genéricas da stdlib como `ValueError` em contratos de `app/`)*:
-  - `ApplicationError(Exception)`: raiz das exceções tratadas na camada `app/`, carregando `code: ErrorCode`, `message: str`, `status: ResultStatus`, `violations: tuple[ErrorViolation, ...] = ()`, `log_path: str | None = None`, `next_action: NextAction | None = None`.
-  - `BlockedActionError(ApplicationError)`: fixa `status = ResultStatus.BLOCKED`. Usada para bloqueios de pré-condição, validação de entrada, argumentos inválidos, falha de gate/testes/linter ou configuração ausente.
-    - `ActionNotFoundError(BlockedActionError)`: ação não registrada no `ActionRegistry` (`code = ErrorCode.INVALID_ARGUMENT`).
-    - `SkillNotFoundError(BlockedActionError)`: skill não registrada no `SkillRegistry` (`code = ErrorCode.INVALID_ARGUMENT`).
-  - `CorruptedStateError(ApplicationError)`: fixa `status = ResultStatus.CORRUPTED`. Usada exclusivamente para violações estruturais de invariantes detectadas na Fase 1.
-  - `InternalApplicationError(ApplicationError)`: fixa `status = ResultStatus.ERROR` e `code = ErrorCode.INTERNAL_ERROR`.
-    - `DuplicateActionError(InternalApplicationError)`: tentativa de registrar ação duplicada no `ActionRegistry`.
-    - `DuplicateSkillError(InternalApplicationError)`: tentativa de registrar skill duplicada no `SkillRegistry`.
-    - `IrreversibleCommandError(InternalApplicationError)`: chamada a `undo()` em um `IrreversibleCommand`.
+- **Gestor central de erros em `app/errors/`** *(centraliza o contrato de erro sem acoplar exceções específicas de domínio)*:
+  - `codes.py` — `ErrorCode(StrEnum)`: catálogo canônico de 16 códigos: `PROTECTED_BRANCH`, `BRANCH_MISMATCH`, `AMBIGUOUS_ACTIVE_SPEC`, `GATE_PRECONDITION_FAILED`, `SPEC_VERSION_OUTDATED`, `TEST_COUNT_OUT_OF_BOUNDS`, `TEST_HASH_MISMATCH`, `TESTS_FAILED`, `CHECK_FAILED`, `ARCH_VIOLATION`, `REFS_BROKEN`, `CONFIG_MISSING`, `INVALID_ARGUMENT`, `INVARIANT_VIOLATION`, `CYCLIC_TASK_DEPENDENCY`, `INTERNAL_ERROR`.
+  - `models.py` — `ErrorViolation` (`rule: str`, `target: str`, `detail: str`) e `ExecutionError` (`code: ErrorCode`, `message: str`, `violations: tuple[ErrorViolation, ...] = ()`, `log_path: str | None = None`).
+  - `exceptions.py` — hierarquia base *(sem uso de exceções genéricas da stdlib como `ValueError` em contratos de `app/`)*:
+    - `ApplicationError(Exception)`: raiz das exceções tratadas na camada `app/`, carregando `code: ErrorCode`, `message: str`, `status: ResultStatus`, `violations: tuple[ErrorViolation, ...] = ()`, `log_path: str | None = None`, `next_action: NextAction | None = None`.
+    - `BlockedActionError(ApplicationError)`: fixa `status = ResultStatus.BLOCKED`. Usada para bloqueios de pré-condição, validação de entrada, argumentos inválidos, falha de gate/testes/linter ou configuração ausente.
+    - `CorruptedStateError(ApplicationError)`: fixa `status = ResultStatus.CORRUPTED`. Usada exclusivamente para violações estruturais de invariantes detectadas na Fase 1.
+    - `InternalApplicationError(ApplicationError)`: fixa `status = ResultStatus.ERROR` e `code = ErrorCode.INTERNAL_ERROR`.
+- **Exceções específicas por submódulo de domínio** *(herdam das bases de `app/errors/`)*:
+  - `app/registry/skills/exceptions.py`: `SkillNotFoundError(BlockedActionError)` (`INVALID_ARGUMENT`) e `DuplicateSkillError(InternalApplicationError)`.
+  - `app/registry/actions/exceptions.py`: `ActionNotFoundError(BlockedActionError)` (`INVALID_ARGUMENT`) e `DuplicateActionError(InternalApplicationError)`.
+  - `app/commands/exceptions.py`: `IrreversibleCommandError(InternalApplicationError)`.
 - **Tradução de erros:** comandos e casos de uso capturam exceções específicas de `services/` e lançam a subclasse apropriada de `ApplicationError`. Qualquer exceção não herdada de `ApplicationError` que escape de `_execute()` é capturada por `BaseUseCase.run()`, registrada via `logging` no `stderr` e convertida em `ExecutionResult` com `status = ResultStatus.ERROR` e `error.code = ErrorCode.INTERNAL_ERROR`.
 
 ### 4.2 Protocolo de Resultado Tipado (`app/results/`)
-- **Enums (`enums.py`):**
+- **Status (`status.py`):**
   - `ResultStatus(StrEnum)`: `OK = "ok"`, `BLOCKED = "blocked"`, `CORRUPTED = "corrupted"`, `ERROR = "error"`.
-  - `ActionActor(StrEnum)`: `AGENT = "agent"`, `HUMAN = "human"`.
-  - `ErrorCode(StrEnum)`: catálogo canônico de 16 códigos: `PROTECTED_BRANCH`, `BRANCH_MISMATCH`, `AMBIGUOUS_ACTIVE_SPEC`, `GATE_PRECONDITION_FAILED`, `SPEC_VERSION_OUTDATED`, `TEST_COUNT_OUT_OF_BOUNDS`, `TEST_HASH_MISMATCH`, `TESTS_FAILED`, `CHECK_FAILED`, `ARCH_VIOLATION`, `REFS_BROKEN`, `CONFIG_MISSING`, `INVALID_ARGUMENT`, `INVARIANT_VIOLATION`, `CYCLIC_TASK_DEPENDENCY`, `INTERNAL_ERROR`.
-- **Modelos (`models.py`):**
-  - `ErrorViolation`: `rule: str`, `target: str`, `detail: str`.
-  - `ExecutionError`: `code: ErrorCode`, `message: str`, `violations: tuple[ErrorViolation, ...] = ()`, `log_path: str | None = None`.
-  - `WarningItem`: `code: str`, `message: str`, `target: str | None = None`.
-  - `NextAction`: `actor: ActionActor`, `action: str`, `params: Mapping[str, Any] = Field(default_factory=dict)` (armazenado como estrutura imutável/somente leitura), `skill: SkillDescriptor | None = None`, `is_external: bool = False`.
+- **Modelos (`models/`):**
+  - `warning.py` — `WarningItem`: `code: str`, `message: str`, `target: str | None = None`.
+  - `next_action.py` — `ActionActor(StrEnum)` (`AGENT = "agent"`, `HUMAN = "human"`) e `NextAction`: `actor: ActionActor`, `action: str`, `params: Mapping[str, Any] = Field(default_factory=dict)` (armazenado como estrutura imutável/somente leitura), `skill: SkillDescriptor | None = None`, `is_external: bool = False`.
     - Regra de invariante no validador do modelo: se `is_external is True`, `actor` **deve** ser `ActionActor.HUMAN` (ações externas fora do toolkit nunca são atribuídas ao agente).
-  - `WorkflowContext`: `branch: str | None = None`, `epic: str | None = None`, `spec_dir: str | None = None`, `task_dir: str | None = None`.
 - **Protocolo (`protocol.py`):**
   - `ResultProtocol(Protocol[TOutput_co])`: define a interface somente leitura exigida por consumidores e pela camada `cli/` (`status`, `action`, `data`, `error: ExecutionError | None`, `warnings`, `next_action`, `context`, `state`, `is_ok`, `has_errors`, `has_warnings`). Não contém `schema_version` nem `exit_code`.
 - **Implementação Base (`execution.py`):**
@@ -145,7 +163,9 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
   - Métodos utilitários/fábricas: `ExecutionResult.ok(...)`, `ExecutionResult.blocked(...)`, `ExecutionResult.corrupted(...)`, `ExecutionResult.failed(...)`, `has_error_code(code: ErrorCode) -> bool`, `violation_rules() -> tuple[str, ...]`.
 
 ### 4.3 Gancho Abstrato de Estado (`app/state/`)
-- `StateSnapshot(BaseModel)`: `name: str`, `is_neutral: bool = False`, `spec_state: str | None = None`, `task_state: str | None = None`.
+- **Modelos (`models/`):**
+  - `context.py` — `WorkflowContext(BaseModel)`: `branch: str | None = None`, `epic: str | None = None`, `spec_dir: str | None = None`, `task_dir: str | None = None`.
+  - `snapshot.py` — `StateSnapshot(BaseModel)`: `name: str`, `is_neutral: bool = False`, `spec_state: str | None = None`, `task_state: str | None = None`.
 - `AbstractState(ABC)`:
   - `name: ClassVar[str]`
   - `is_neutral: ClassVar[bool] = False`
@@ -159,7 +179,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - **`SharedContext` (`app/context.py`):**
   - `AppConfig(BaseModel)`: `project_root: Path`, `debug: bool = False`.
   - `SharedContext`: objeto imutável contendo `config: AppConfig`, `state_validator: StateValidatorPort | None = None`, `action_registry: ActionRegistry | None = None` e `skill_registry: SkillRegistry | None = None` (extensível para futuros adapters compartilhados instanciados 1x no entrypoint).
-- **`BaseCommand`, `ReversibleCommand` e `IrreversibleCommand` (`app/commands.py`):**
+- **`BaseCommand`, `ReversibleCommand` e `IrreversibleCommand` (`app/commands/`):**
   - `BaseCommand(ABC, Generic[TInput, TOutput])`: contrato abstrato raiz que envelopa serviços callable de `services/` como passos atômicos reutilizáveis, definindo **ambos** os métodos abstratos `execute(self, input_dto: TInput) -> TOutput` e `undo(self) -> None`.
   - `ReversibleCommand(BaseCommand[TInput, TOutput], ABC)`: herda explicitamente de `BaseCommand[TInput, TOutput]` para comandos que implementam reversão real em `undo(self) -> None`.
   - `IrreversibleCommand(BaseCommand[TInput, TOutput], ABC)`: herda explicitamente de `BaseCommand[TInput, TOutput]` e implementa `undo(self) -> None` lançando `IrreversibleCommandError` (tornando explícito e seguro que o comando não suporta rollback).
@@ -179,8 +199,8 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 - **`BaseOrchestrator` (`app/base/orchestrator.py`):**
   - `BaseOrchestrator(ABC, Generic[TInput, TOutput])`: atua como **fábrica de `UseCase`**.
   - Define `create_use_case(self) -> BaseUseCase[TInput, TOutput]` (abstrato) e `execute(self, input_dto: TInput) -> ExecutionResult[TOutput]`, garantindo que cada execução receba uma instância limpa de `BaseUseCase` com sua própria pilha LIFO vazia.
-- **`ActionRegistry` (`app/registry/actions.py`):**
-  - `ActionDescriptor(BaseModel)`: `action: str`, `description: str`, `input_model: type[BaseModel]`, `orchestrator_factory: Callable[[SharedContext], BaseOrchestrator[Any, Any]]`, `required_states: tuple[type[AbstractState], ...] = (NeutralState,)`.
+- **`ActionRegistry` (`app/registry/actions/`):**
+  - `ActionDescriptor` (`@dataclass(frozen=True)`): `action: str`, `description: str`, `input_model: type[BaseModel]`, `orchestrator_factory: Callable[[SharedContext], BaseOrchestrator[Any, Any]]`, `required_states: tuple[type[AbstractState], ...] = (NeutralState,)`.
   - `ActionRegistry`:
     - `register(descriptor: ActionDescriptor) -> None` (lança `DuplicateActionError` em ação duplicada);
     - `get(action: str) -> ActionDescriptor` (lança `ActionNotFoundError` se não encontrada);
@@ -188,7 +208,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
     - `input_schema(action: str) -> dict[str, Any]` (retorna `descriptor.input_model.model_json_schema()`);
     - `validate_input(action: str, raw_payload: str | Mapping[str, Any]) -> BaseModel` (parseia JSON quando `str` e valida contra `input_model`; erros de JSON ou `ValidationError` viram `BlockedActionError(INVALID_ARGUMENT)` com `ErrorViolation` por campo);
     - `validate_next_action(next_action: NextAction) -> None` (se `next_action.is_external` for `False`, exige que `next_action.action` exista no registro lançando `ActionNotFoundError`; se `is_external` for `True`, exige `actor == ActionActor.HUMAN`).
-- **`SkillRegistry` (`app/registry/skills.py`):**
+- **`SkillRegistry` (`app/registry/skills/`):**
   - `SkillDescriptor(BaseModel)` (`frozen=True`): `name: str`, `description: str`.
   - `SkillRegistry`:
     - `register(descriptor: SkillDescriptor) -> None` (lança `DuplicateSkillError` em skill duplicada);
@@ -250,7 +270,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 ## 6. Critérios de Aceite Macro
 
 - [ ] `pyproject.toml` declara `pydantic>=2.0` e o ambiente executa `SDD_TEST_CMD` e `SDD_CHECK_CMD` com sucesso.
-- [ ] Hierarquia de exceções semânticas em `app/exceptions.py` (`ApplicationError`, `BlockedActionError`, `ActionNotFoundError`, `SkillNotFoundError`, `CorruptedStateError`, `InternalApplicationError`, `DuplicateActionError`, `DuplicateSkillError`, `IrreversibleCommandError`) mapeia deterministicamente para `BLOCKED`, `CORRUPTED` e `ERROR`, e exceções não tratadas são capturadas em `BaseUseCase.run()` como `ERROR` (`INTERNAL_ERROR`).
+- [ ] Gestor central de erros em `app/errors/` (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`) e exceções de domínio em seus respectivos submódulos (`ActionNotFoundError`, `DuplicateActionError`, `SkillNotFoundError`, `DuplicateSkillError`, `IrreversibleCommandError`) mapeiam deterministicamente para `BLOCKED`, `CORRUPTED` e `ERROR`, e exceções não tratadas são capturadas em `BaseUseCase.run()` como `ERROR` (`INTERNAL_ERROR`).
 - [ ] `ResultProtocol[TOutput]`, `ExecutionResult[TOutput]` e `ExecutionError` operam de forma tipada e imutável sem `schema_version` nem `exit_code`, com validação de invariante `status`/`error` e helpers de inspeção.
 - [ ] `AbstractState` gera seu próprio `StateSnapshot` via `to_snapshot()`; `NeutralState` e `StateValidatorPort` permitem validar Fase 1 (`CORRUPTED`) e Fase 2 (`BLOCKED`) no `BaseUseCase` sem acoplar estados concretos de `D01`.
 - [ ] `BaseCommand` define `execute()` e `undo()`, `ReversibleCommand` implementa reversão, `IrreversibleCommand.undo()` lança `IrreversibleCommandError`, `BaseContainer` monta o `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()` LIFO sem estado residual entre chamadas.

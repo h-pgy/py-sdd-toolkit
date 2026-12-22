@@ -46,7 +46,9 @@ Antes de decidir a etapa, execute `git branch --show-current` para identificar o
 ## 4. Ciclo de Vida da Spec e Fast-Track (Spec-Anchored com Versionamento)
 - A `SPEC.md` é a âncora viva da funcionalidade: bugfixes, refatorações e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `task_type: refactor` ou `task_type: task`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
 - Toda `TASK.md` grava no frontmatter YAML a `spec_version` vigente da `SPEC.md` no momento de sua criação, preservando a rastreabilidade entre cada task e a versão do contrato.
-- Se a nova task contradisser algum contrato da `SPEC.md` atual, `sdd-breakdown` salva a versão anterior como `SPEC_v<N>.md`, incrementa `spec_version` na `SPEC.md`, redefine `approved: false`, atualiza o contrato e solicita nova aprovação humana antes de seguir.
+- Se uma alteração ou nova task contradisser algum contrato da `SPEC.md` atual:
+  - Caso **nenhuma task da spec tenha sido implementada ainda** (`implemented: true` em nenhuma task), a `SPEC.md` é atualizada diretamente no lugar (sem criar `SPEC_v<N>.md` nem incrementar `spec_version`), solicitando nova aprovação humana.
+  - Caso **ao menos uma task da spec já tenha `implemented: true`**, `sdd-breakdown` salva a versão anterior como `SPEC_v<N>.md`, incrementa `spec_version` na `SPEC.md`, redefine `approved: false`, atualiza o contrato e solicita nova aprovação humana antes de seguir.
 - Exceção para legado sem spec: se a mudança trivial ou bugfix atingir código antigo sem nenhuma `SPEC.md` relacionada, não crie uma spec artificial sem propósito maior; sinalize ao usuário para avaliar se resolve fora da cerimônia completa do SDD.
 
 ## 5. Isolamento de Contexto e Checkpoints
