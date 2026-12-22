@@ -1,4 +1,4 @@
-"""Fachada pública da camada CLI do py-sdd-toolkit (stub TDD)."""
+"""Fachada pública da camada CLI do py-sdd-toolkit."""
 
 from py_sdd_toolkit.cli.formatters import (
     SCHEMA_VERSION,
@@ -21,22 +21,20 @@ from py_sdd_toolkit.cli.utils import (
     serialize_json,
 )
 
-__all__: list[str] = []
-
-_ = (
-    SCHEMA_VERSION,
-    STATUS_TO_EXIT_CODE,
-    CliAgentCommandBinding,
-    CliCommandBindingProtocol,
-    CliHumanCommandBinding,
-    CliMode,
-    FormattedNextAction,
-    HumanResultFormatter,
-    JsonEnvelope,
-    JsonResultFormatter,
-    NextActionFormatter,
-    ResultFormatterProtocol,
-    params_to_cli_flags,
-    resolve_exit_code,
-    serialize_json,
-)
+__all__ = [
+    "SCHEMA_VERSION",
+    "STATUS_TO_EXIT_CODE",
+    "CliAgentCommandBinding",
+    "CliCommandBindingProtocol",
+    "CliHumanCommandBinding",
+    "CliMode",
+    "FormattedNextAction",
+    "HumanResultFormatter",
+    "JsonEnvelope",
+    "JsonResultFormatter",
+    "NextActionFormatter",
+    "ResultFormatterProtocol",
+    "params_to_cli_flags",
+    "resolve_exit_code",
+    "serialize_json",
+]
