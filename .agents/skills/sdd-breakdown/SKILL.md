@@ -5,8 +5,8 @@ description: >-
   (Bootstrap sem CLI). Lê SPEC.md, docs/references/architecture.md,
   CODIGO_RELACIONADO.md e REVIEW.md, fatia o trabalho em tasks autocontidas
   (task_type: task | bugfix | refactor e spec_version) em
-  tasks/<NN_nome>/TASK.md, versiona a SPEC.md em caso de conflito de contrato
-  e atualiza o painel da SPEC.md.
+  tasks/<NN_nome>/TASK.md, atualiza a versão e o registro de versões da SPEC.md
+  (arquivo único) em caso de conflito de contrato e atualiza o painel da SPEC.md.
 ---
 
 # Agente de Decupagem em Tasks (sdd-breakdown - Etapa 3 - Fase 0 Bootstrap)
@@ -53,15 +53,16 @@ Quando acionada após `sdd-review` com `REVIEW.md` (`approved: true`) contendo i
 Todo código desenvolvido no fluxo SDD possui uma `SPEC.md` relacionada. Portanto, bugfixes, refatorações e mudanças triviais/incrementais não abrem nova ideação: entram diretamente como uma nova task na spec correspondente.
 1. Localize a `SPEC.md` relacionada (e consulte `<spec_dir>/CODIGO_RELACIONADO.md`, se existir).
    - Caso se trate de código legado antigo sem nenhuma `SPEC.md` relacionada: NÃO crie uma spec artificial apenas para uma mudança pequena sem propósito maior no sistema. Pare e sinalize ao usuário para avaliar se resolve diretamente fora da cerimônia completa do SDD ou se o escopo justifica abrir uma spec.
-2. Verificação de conflito com a `SPEC.md` (Versionamento Obrigatório):
+2. Verificação de conflito com a `SPEC.md` (Versionamento em Arquivo Único — aplicável também a qualquer revisão de contrato durante o breakdown):
    - Avalie se a nova task contradiz ou altera algum requisito, regra de negócio ou contrato registrado na `SPEC.md` vigente.
    - Se NÃO houver conflito (ex.: bugfix restaurando comportamento previsto, refactor estrutural ou ajuste trivial aderente): mantenha a `SPEC.md` intacta e siga para a criação da task.
    - Se HOUVER conflito com a `SPEC.md`:
-     - **Se nenhuma task da spec tiver sido implementada ainda (`implemented: true` ausente em todas as tasks):** atualize `<spec_dir>/SPEC.md` diretamente no lugar (sem criar snapshot `SPEC_v<N>.md` nem incrementar `spec_version`), redefina `approved: false`, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, restaure `approved: true`.
+     - **Se nenhuma task da spec tiver sido implementada ainda (`implemented: true` ausente em todas as tasks):** atualize `<spec_dir>/SPEC.md` diretamente no lugar (sem incrementar `spec_version` nem adicionar entrada ao registro de versões), redefina `approved: false`, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, restaure `approved: true`.
      - **Se ao menos uma task da spec já tiver `implemented: true`:**
-       1. Copie a `SPEC.md` atual como snapshot histórico `<spec_dir>/SPEC_v<N>.md` (ex.: `SPEC_v1.md`).
+       1. Mantenha `<spec_dir>/SPEC.md` como um **arquivo único** (NUNCA crie cópias ou snapshots `SPEC_v<N>.md`).
        2. Incremente `spec_version` no frontmatter de `<spec_dir>/SPEC.md` e redefina `approved: false`.
-       3. Atualize `SPEC.md` com o novo contrato, peça aprovação humana explícita (`Sim / Não`) e, após aprovação, atualize `approved: true` em `SPEC.md`. Somente então prossiga com a criação da task (vinculada à nova `spec_version`).
+       3. Atualize o corpo de `<spec_dir>/SPEC.md` com o novo contrato e adicione uma nova linha no **Registro de Versões** (entre `<!-- SDD-VERSIONS-START -->` e `<!-- SDD-VERSIONS-END -->`, criando a seção caso ainda não exista na spec) descrevendo objetivamente o que mudou da versão anterior para a nova.
+       4. Peça aprovação humana explícita (`Sim / Não`) e, após aprovação, atualize `approved: true` em `SPEC.md`. Somente então prossiga com a criação da task (vinculada à nova `spec_version`).
 3. Crie a nova `tasks/<NN_nome_task>/TASK.md` com `fast_track: true`, `spec_version` ativa e `task_type: bugfix | refactor | task`.
 4. Documente no `TASK.md` o comportamento atual vs. esperado (no caso de `bugfix`) ou a melhoria estrutural sem mudança comportamental (no caso de `refactor`), os ponteiros `arquivo:linha` do código relacionado e o escopo exato da intervenção.
 

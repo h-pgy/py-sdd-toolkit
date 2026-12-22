@@ -44,6 +44,14 @@ Escreva `SPEC.md` de forma direta, técnica e sem texto prolixo (sempre que incl
    <!-- SDD-TASKS-START -->
    <!-- SDD-TASKS-END -->
    ```
+9. Registro de Versões: mantenha a `SPEC.md` sempre como um **arquivo único** (nunca crie arquivos `SPEC_v<N>.md`) e inclua o bloco inicial abaixo para rastrear o que mudou entre versões:
+   ```markdown
+   <!-- SDD-VERSIONS-START -->
+   | Versão | Data | Alterações |
+   |---|---|---|
+   | `1` | `AAAA-MM-DD` | Versão inicial da especificação. |
+   <!-- SDD-VERSIONS-END -->
+   ```
 
 ## 3. Limites da Etapa
 - NÃO quebre em tasks aqui (responsabilidade de `sdd-breakdown`).

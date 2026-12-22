@@ -22,8 +22,7 @@ specs/<epico>/<NN_nome_spec>/
 ├── MOCK.md               (apenas se requires_ui_mock: true)
 ├── mock.html             (apenas se requires_ui_mock: true)
 ├── CODIGO_RELACIONADO.md (artefato utilitário gerado/atualizado por sdd-code-discovery)
-├── SPEC.md               (contrato macro ativo com spec_version e base_commit + painel de tasks)
-├── SPEC_v<N>.md          (snapshots históricos de versões anteriores, se houver)
+├── SPEC.md               (contrato macro único com spec_version, base_commit, registro de versões e painel de tasks)
 ├── REVIEW.md             (relatório enxuto dividido em Bugfixes e Refatoração)
 └── tasks/
     └── <NN_nome_task>/
@@ -44,11 +43,11 @@ Antes de decidir a etapa, execute `git branch --show-current` para identificar o
 9. Todas as tasks com `implemented: true` e `REVIEW.md` com `approved: true` sem itens `[x]` pendentes de conversão -> executar `SDD_TEST_CMD` e `SDD_CHECK_CMD`; estando 100% verdes e limpos, atualizar `implemented: true` no frontmatter de `SPEC.md` para fechar a spec.
 
 ## 4. Ciclo de Vida da Spec e Fast-Track (Spec-Anchored com Versionamento)
-- A `SPEC.md` é a âncora viva da funcionalidade: bugfixes, refatorações e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `task_type: refactor` ou `task_type: task`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
-- Toda `TASK.md` grava no frontmatter YAML a `spec_version` vigente da `SPEC.md` no momento de sua criação, preservando a rastreabilidade entre cada task e a versão do contrato.
+- A `SPEC.md` é a âncora viva da funcionalidade e permanece sempre em um **arquivo único** (nunca são criados arquivos `SPEC_v<N>.md`): bugfixes, refatorações e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `task_type: refactor` ou `task_type: task`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
+- Toda `TASK.md` grava no frontmatter YAML a `spec_version` vigente da `SPEC.md` no momento de sua criação, preservando a rastreabilidade entre cada task e a versão do contrato no registro de versões da `SPEC.md`.
 - Se uma alteração ou nova task contradisser algum contrato da `SPEC.md` atual:
-  - Caso **nenhuma task da spec tenha sido implementada ainda** (`implemented: true` em nenhuma task), a `SPEC.md` é atualizada diretamente no lugar (sem criar `SPEC_v<N>.md` nem incrementar `spec_version`), solicitando nova aprovação humana.
-  - Caso **ao menos uma task da spec já tenha `implemented: true`**, `sdd-breakdown` salva a versão anterior como `SPEC_v<N>.md`, incrementa `spec_version` na `SPEC.md`, redefine `approved: false`, atualiza o contrato e solicita nova aprovação humana antes de seguir.
+  - Caso **nenhuma task da spec tenha sido implementada ainda** (`implemented: true` em nenhuma task), a `SPEC.md` é atualizada diretamente no lugar (sem incrementar `spec_version` nem adicionar entrada ao registro de versões), solicitando nova aprovação humana.
+  - Caso **ao menos uma task da spec já tenha `implemented: true`**, `sdd-breakdown` mantém a `SPEC.md` como arquivo único (sem criar `SPEC_v<N>.md`), incrementa `spec_version` no frontmatter, registra no **Registro de Versões** (`<!-- SDD-VERSIONS-START -->` ... `<!-- SDD-VERSIONS-END -->`) o que mudou da versão anterior para a nova, redefine `approved: false`, atualiza o contrato e solicita nova aprovação humana antes de seguir.
 - Exceção para legado sem spec: se a mudança trivial ou bugfix atingir código antigo sem nenhuma `SPEC.md` relacionada, não crie uma spec artificial sem propósito maior; sinalize ao usuário para avaliar se resolve fora da cerimônia completa do SDD.
 
 ## 5. Isolamento de Contexto e Checkpoints

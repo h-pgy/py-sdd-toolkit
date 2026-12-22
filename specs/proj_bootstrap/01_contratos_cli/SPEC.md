@@ -327,3 +327,17 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [12_cli_router_e_main](tasks/12_cli_router_e_main/TASK.md) | `task` | `5` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
 | [13_alinhamento_documentacao](tasks/13_alinhamento_documentacao/TASK.md) | `task` | `5` | `12_cli_router_e_main` | `pending` |
 <!-- SDD-TASKS-END -->
+
+---
+
+## 8. Registro de Versões
+
+<!-- SDD-VERSIONS-START -->
+| Versão | Data | Alterações |
+|---|---|---|
+| `1` | `2026-12-17` | Versão inicial da especificação (contratos basilares de `app/`, gancho abstrato de estado, resultados, comandos, registros, borda `cli/`/`main.py` e alinhamento documental). |
+| `2` | `2026-12-21` | Introduzidas `AbstractSpecState` e `AbstractTaskState` em `app/state/base.py` e alterado `StateSnapshot` para compor estados tipados com validação de estado neutro e serialização determinística para `str`. |
+| `3` | `2026-12-21` | Tornada covariante a tipagem de `ExecutionResult[TOutput_co]` e extraídos os métodos fábrica (`ok`, `blocked`, `corrupted`, `failed`) para `ExecutionResultFactory` em `app/results/factory.py`. |
+| `4` | `2026-12-22` | Decomposto `BaseUseCase` no subpacote `app/base/use_case/` com colaboradores dedicados (`LoggerType`/`UseCaseLoggerFactory`, `ports.py`, `StatePreconditionValidator`, `NextActionValidator`, `CommandExecutor` com pilha LIFO polimórfica e `UseCaseErrorHandler`), além de `@property @abstractmethod action` e `@final` em `run`/`__call__`. |
+| `5` | `2026-12-22` | Extraída a validação/parse de `InputDTO` do `ActionRegistry` para `ActionInputValidator` em `app/registry/actions/input_validator.py`, ajustando o fluxo de `CliRouter` (`sdd` e `sdd_agent`) e o alinhamento documental. |
+<!-- SDD-VERSIONS-END -->
