@@ -7,6 +7,7 @@ from py_sdd_toolkit.app.state.base import (
     NeutralState,
 )
 from py_sdd_toolkit.app.state.models import StateSnapshot, WorkflowContext
+from py_sdd_toolkit.app.state.ports import StateValidatorPort
 
 __all__ = [
     "AbstractSpecState",
@@ -14,5 +15,6 @@ __all__ = [
     "AbstractTaskState",
     "NeutralState",
     "StateSnapshot",
+    "StateValidatorPort",
     "WorkflowContext",
 ]

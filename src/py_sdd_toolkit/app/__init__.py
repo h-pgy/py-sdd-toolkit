@@ -12,6 +12,7 @@ from py_sdd_toolkit.app.state import (
     AbstractTaskState,
     NeutralState,
     StateSnapshot,
+    StateValidatorPort,
     WorkflowContext,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "SkillNotFoundError",
     "SkillRegistry",
     "StateSnapshot",
+    "StateValidatorPort",
     "WorkflowContext",
 ]

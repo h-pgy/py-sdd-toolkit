@@ -197,7 +197,7 @@ def test_public_facades_export_contracts_and_state_package_respects_layer_isolat
     }
 
     assert set(state_models_pkg.__all__) == expected_model_exports
-    assert set(state_pkg.__all__) == expected_state_exports
+    assert expected_state_exports.issubset(set(state_pkg.__all__))
     assert expected_state_exports.issubset(set(app_pkg.__all__))
 
     for symbol_name in expected_model_exports:

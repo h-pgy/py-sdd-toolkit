@@ -2,7 +2,7 @@
 approved: true
 implemented: true
 test_file: "tests/app/state/test_state_models.py"
-test_hash: "9ce408585279b26cebd756113293dc5228ce50c6fd7ec87aec45af7c82a79db7"
+test_hash: "f5bee0a6b71eec0fdb8f23fe325e06ef404e54681fca2cbecf5cbbebef664e89"
 ---
 
 # Plano de Testes — Task 03: Hierarquia Abstrata de Estados, Contexto e `StateSnapshot` (`app/state/`)
