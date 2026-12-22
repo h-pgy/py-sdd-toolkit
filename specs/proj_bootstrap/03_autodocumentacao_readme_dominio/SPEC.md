@@ -133,3 +133,13 @@ cli/ (parse de JSON de entrada + impressao de JSON simples de saida)
 
 <!-- SDD-TASKS-START -->
 <!-- SDD-TASKS-END -->
+
+---
+
+## 8. Registro de Versões
+
+<!-- SDD-VERSIONS-START -->
+| Versão | Data | Alterações |
+|---|---|---|
+| `1` | `2026-12-15` | Versão inicial da especificação. |
+<!-- SDD-VERSIONS-END -->

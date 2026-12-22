@@ -28,6 +28,7 @@ from py_sdd_toolkit.app.state import (
 # Importa app.base e app.commands após app.registry.skills para evitar ciclo de importação
 # preexistente entre error_handling -> results -> registry.skills.
 from py_sdd_toolkit.app.base import (
+    BaseContainer,
     BaseOrchestrator,
     BaseUseCase,
     LoggerPort,
@@ -40,6 +41,7 @@ from py_sdd_toolkit.app.commands import (
     IrreversibleCommandError,
     ReversibleCommand,
 )
+from py_sdd_toolkit.app.context import AppConfig, SharedContext
 from py_sdd_toolkit.app.registry.actions import (
     ActionDescriptor,
     ActionInputValidator,
@@ -57,7 +59,9 @@ __all__ = [
     "ActionInputValidator",
     "ActionNotFoundError",
     "ActionRegistry",
+    "AppConfig",
     "BaseCommand",
+    "BaseContainer",
     "BaseOrchestrator",
     "BaseUseCase",
     "DuplicateActionError",
@@ -72,6 +76,7 @@ __all__ = [
     "NextActionValidatorPort",
     "ResultProtocol",
     "ReversibleCommand",
+    "SharedContext",
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",

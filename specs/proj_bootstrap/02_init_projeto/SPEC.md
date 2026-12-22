@@ -265,3 +265,13 @@ Não aplicável (`requires_ui_mock: false`).
 
 <!-- SDD-TASKS-START -->
 <!-- SDD-TASKS-END -->
+
+---
+
+## 9. Registro de Versões
+
+<!-- SDD-VERSIONS-START -->
+| Versão | Data | Alterações |
+|---|---|---|
+| `1` | `2026-12-17` | Versão inicial da especificação. |
+<!-- SDD-VERSIONS-END -->

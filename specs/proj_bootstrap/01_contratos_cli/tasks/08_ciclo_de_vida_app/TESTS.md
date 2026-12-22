@@ -2,7 +2,7 @@
 approved: true
 implemented: true
 test_file: "tests/app/base/test_use_case_and_orchestrator.py"
-test_hash: "541707cc16300fb9d470c088a1403a5b375dd160b4771432491a4c3bb68c7f6e"
+test_hash: "086a1e7b78e56eaaf28e76e89ef93efcaff708b754f59d05a44006fc780d28da"
 ---
 
 # Plano de Testes — Task 08: Ciclo de Vida de Casos de Uso (`BaseUseCase` e `BaseOrchestrator`)

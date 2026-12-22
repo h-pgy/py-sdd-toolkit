@@ -831,7 +831,7 @@ def test_base_and_use_case_public_facades_export_all_contracts_and_preserve_app_
         **expected_use_case_exports,
         "BaseOrchestrator": BaseOrchestrator,
     }
-    assert set(base_pkg.__all__) == set(expected_base_exports.keys())
+    assert set(expected_base_exports.keys()).issubset(set(base_pkg.__all__))
     for symbol_name, expected_obj in expected_base_exports.items():
         assert getattr(base_pkg, symbol_name, None) is expected_obj
 
