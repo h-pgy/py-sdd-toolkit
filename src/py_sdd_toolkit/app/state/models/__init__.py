@@ -1,5 +1,9 @@
 """Subpacote de modelos imutaveis de estado e contexto."""
 
-# sdd-task: 03_modelos_e_contexto_estado
+from py_sdd_toolkit.app.state.models.context import WorkflowContext
+from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
 
-__all__: list[str] = []
+__all__ = [
+    "StateSnapshot",
+    "WorkflowContext",
+]

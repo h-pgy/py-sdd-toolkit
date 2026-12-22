@@ -1,34 +1,47 @@
-"""Hierarquia abstrata de estados da maquina de estados (stub TDD)."""
-
-# sdd-task: 03_modelos_e_contexto_estado
+"""Hierarquia abstrata de estados da maquina de estados."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, ClassVar
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
     from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
 
 
-class AbstractState:
+# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+class AbstractState(ABC):
+    """Contrato abstrato base para estados avaliados na camada de aplicacao."""
+
     name: ClassVar[str]
     is_neutral: ClassVar[bool] = False
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        raise NotImplementedError("Stub pendente da task 03_modelos_e_contexto_estado.")
-
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+    @abstractmethod
     def to_snapshot(self) -> StateSnapshot:
-        raise NotImplementedError("Stub pendente da task 03_modelos_e_contexto_estado.")
+        """Gera o StateSnapshot imutavel correspondente a este estado."""
 
 
-class AbstractSpecState(AbstractState):
-    pass
+# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+class AbstractSpecState(AbstractState, ABC):
+    """Base abstrata tipada para estados de nivel de Spec."""
 
 
-class AbstractTaskState(AbstractState):
-    pass
+# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+class AbstractTaskState(AbstractState, ABC):
+    """Base abstrata tipada para estados de nivel de Task."""
 
 
+# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
 class NeutralState(AbstractState):
-    name: ClassVar[str] = ""
-    is_neutral: ClassVar[bool] = False
+    """Estado utilitario neutro que aprova execucao incondicionalmente."""
+
+    name: ClassVar[str] = "NEUTRAL"
+    is_neutral: ClassVar[bool] = True
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+    def to_snapshot(self) -> StateSnapshot:
+        """Retorna um StateSnapshot neutro vinculado a esta instancia."""
+        from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
+
+        return StateSnapshot(state=self)

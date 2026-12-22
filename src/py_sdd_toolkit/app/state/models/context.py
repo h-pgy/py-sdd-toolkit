@@ -1,10 +1,15 @@
-"""Modelo imutavel WorkflowContext (stub TDD)."""
+"""Modelo imutavel WorkflowContext."""
 
-# sdd-task: 03_modelos_e_contexto_estado
-
-from typing import Any
+from pydantic import BaseModel, ConfigDict
 
 
-class WorkflowContext:
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        raise NotImplementedError("Stub pendente da task 03_modelos_e_contexto_estado.")
+# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/03_modelos_e_contexto_estado/TASK.md
+class WorkflowContext(BaseModel):
+    """Contexto imutavel de localizacao do fluxo SDD no repositorio."""
+
+    model_config = ConfigDict(frozen=True)
+
+    branch: str | None = None
+    epic: str | None = None
+    spec_dir: str | None = None
+    task_dir: str | None = None
