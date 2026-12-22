@@ -1,4 +1,4 @@
-"""Fachada do subpacote app.base.use_case (stub minimo da fase Red)."""
+"""Fachada do subpacote app.base.use_case."""
 
 from py_sdd_toolkit.app.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.app.base.use_case.command_executor import CommandExecutor
@@ -12,4 +12,15 @@ from py_sdd_toolkit.app.base.use_case.ports import (
 )
 from py_sdd_toolkit.app.base.use_case.state_validator import StatePreconditionValidator
 
-__all__: list[str] = []
+__all__ = [
+    "BaseUseCase",
+    "CommandExecutor",
+    "LoggerPort",
+    "LoggerType",
+    "NextActionValidator",
+    "NextActionValidatorPort",
+    "SkillValidatorPort",
+    "StatePreconditionValidator",
+    "UseCaseErrorHandler",
+    "UseCaseLoggerFactory",
+]

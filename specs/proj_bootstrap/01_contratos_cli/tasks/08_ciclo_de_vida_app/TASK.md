@@ -1,6 +1,6 @@
 ---
 approved: true
-implemented: false
+implemented: true
 task_type: task
 spec_version: 4
 depends_on:
@@ -40,7 +40,8 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
   - `src/py_sdd_toolkit/app/base/use_case/ports.py` — `LoggerPort(Protocol)` (`warning`, `exception`), `NextActionValidatorPort(Protocol)` (`validate_next_action`) e `SkillValidatorPort(Protocol)` (`validate_skill`).
   - `src/py_sdd_toolkit/app/base/use_case/state_validator.py` — `StatePreconditionValidator`, colaborador *callable* responsável pela validação de estado em duas fases (`validate_invariants` -> `assert_preconditions` -> `evaluated.to_snapshot()`).
   - `src/py_sdd_toolkit/app/base/use_case/next_action.py` — `NextActionValidator`, colaborador *callable* responsável por validar `NextAction | None` contra `action_registry` (`NextActionValidatorPort`) e `skill_registry` (`SkillValidatorPort`) e retornar o `NextAction` validado.
-  - `src/py_sdd_toolkit/app/base/use_case/command_executor.py` — `CommandExecutor`, colaborador *callable* que executa `BaseCommand`, mantém a pilha LIFO fixa de todos os `BaseCommand` concluídos e oferece `rollback() -> tuple[WarningItem, ...]` idempotente com *dispatch* explícito capturando `IrreversibleCommandError` (`ROLLBACK_IRREVERSIBLE` + `LoggerPort.warning`) e falhas inesperadas no `undo()` (`ROLLBACK_FAILED` + `LoggerPort.exception`).
+  - `src/py_sdd_toolkit/app/base/use_case/lifo_stack.py` — `LifoStack(Generic[TItem])`, pilha LIFO encapsulada (`__slots__ = ("__items",)` com apenas `push`, `pop` e `is_empty`), sem acesso aleatório ou mutação fora de ordem.
+  - `src/py_sdd_toolkit/app/base/use_case/command_executor.py` — `CommandExecutor`, colaborador *callable* que executa `BaseCommand`, compõe `LifoStack[BaseCommand[Any, Any]]` como pilha LIFO fixa dos `BaseCommand` concluídos e oferece `rollback() -> tuple[WarningItem, ...]` idempotente com *dispatch* explícito capturando `IrreversibleCommandError` (`ROLLBACK_IRREVERSIBLE` + `LoggerPort.warning`) e falhas inesperadas no `undo()` (`ROLLBACK_FAILED` + `LoggerPort.exception`).
   - `src/py_sdd_toolkit/app/base/use_case/error_handler.py` — `UseCaseErrorHandler`, colaborador *callable* que traduz `ApplicationError` (validando `exc.next_action` via `NextActionValidator`) e `Exception` inesperada (registrando via `LoggerPort.exception` e gerando `ExecutionResultFactory.failed` com `ErrorCode.INTERNAL_ERROR`) em `ExecutionResult`.
   - `src/py_sdd_toolkit/app/base/use_case/base.py` — `BaseUseCase(ABC, Generic[TInput, TOutput])` compondo `UseCaseLoggerFactory`, `StatePreconditionValidator`, `NextActionValidator`, `CommandExecutor` e `UseCaseErrorHandler` via métodos `_build_*`, dependendo apenas dos ports (`StateValidatorPort`, `NextActionValidatorPort`, `SkillValidatorPort`, `LoggerPort`), com `run()` restrito ao *dispatch* limpo para `_execute_action()` e `_handle_error()`, além do wrapper `_build_and_validate_next_action()`.
   - `src/py_sdd_toolkit/app/base/orchestrator.py` — `BaseOrchestrator(ABC, Generic[TInput, TOutput])` com `create_use_case()` abstrato e `execute(input_dto)` criando nova instância limpa de `BaseUseCase` por execução.
@@ -212,10 +213,36 @@ class NextActionValidator:
         return next_action
 ```
 
+### `app/base/use_case/lifo_stack.py`
+```python
+from typing import Generic, TypeVar
+
+TItem = TypeVar("TItem")
+
+
+class LifoStack(Generic[TItem]):
+    __slots__ = ("__items",)
+
+    def __init__(self) -> None:
+        self.__items: list[TItem] = []
+
+    def push(self, item: TItem) -> None:
+        self.__items.append(item)
+
+    def pop(self) -> TItem | None:
+        if not self.__items:
+            return None
+        return self.__items.pop()
+
+    def is_empty(self) -> bool:
+        return not self.__items
+```
+
 ### `app/base/use_case/command_executor.py`
 ```python
 from typing import Any, TypeVar
 
+from py_sdd_toolkit.app.base.use_case.lifo_stack import LifoStack
 from py_sdd_toolkit.app.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.app.commands.base import BaseCommand
 from py_sdd_toolkit.app.commands.exceptions import IrreversibleCommandError
@@ -226,9 +253,22 @@ TCmdOut = TypeVar("TCmdOut")
 
 
 class CommandExecutor:
-    def __init__(self, *, logger: LoggerPort) -> None:
+    def __init__(
+        self,
+        *,
+        logger: LoggerPort,
+        stack: LifoStack[BaseCommand[Any, Any]] | None = None,
+    ) -> None:
         self._logger = logger
-        self._executed_commands: list[BaseCommand[Any, Any]] = []
+        self.__executed_commands = self._build_stack(stack)
+
+    @staticmethod
+    def _build_stack(
+        stack: LifoStack[BaseCommand[Any, Any]] | None,
+    ) -> LifoStack[BaseCommand[Any, Any]]:
+        if stack is not None:
+            return stack
+        return LifoStack()
 
     def __call__(
         self,
@@ -236,13 +276,12 @@ class CommandExecutor:
         cmd_input: TCmdIn,
     ) -> TCmdOut:
         output = command.execute(cmd_input)
-        self._executed_commands.append(command)
+        self.__executed_commands.push(command)
         return output
 
     def rollback(self) -> tuple[WarningItem, ...]:
         warnings: list[WarningItem] = []
-        while self._executed_commands:
-            command = self._executed_commands.pop()
+        while (command := self.__executed_commands.pop()) is not None:
             warning = self._undo_command(command)
             if warning is not None:
                 warnings.append(warning)

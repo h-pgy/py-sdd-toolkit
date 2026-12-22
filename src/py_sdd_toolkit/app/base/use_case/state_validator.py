@@ -1,6 +1,7 @@
-"""Colaborador callable para validacao de pre-condicoes de estado em duas fases."""
+"""Colaborador callable para validação de pré-condições de estado em duas fases."""
 
-from py_sdd_toolkit.app.state.base import AbstractState
+from py_sdd_toolkit.app.error_handling.exceptions import InternalApplicationError
+from py_sdd_toolkit.app.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.app.state.models.context import WorkflowContext
 from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
 from py_sdd_toolkit.app.state.ports import StateValidatorPort
@@ -8,7 +9,7 @@ from py_sdd_toolkit.app.state.ports import StateValidatorPort
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
 class StatePreconditionValidator:
-    """Valida invariantes (Fase 1) e pre-condicoes (Fase 2) para um BaseUseCase."""
+    """Valida invariantes (Fase 1) e pré-condições (Fase 2) para um BaseUseCase."""
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
     def __init__(
@@ -18,8 +19,25 @@ class StatePreconditionValidator:
         state_validator: StateValidatorPort | None = None,
         initial_state: AbstractState | None = None,
     ) -> None:
-        raise NotImplementedError
+        self._required_states = required_states
+        self._state_validator = state_validator
+        self._initial_state = self._resolve_initial_state(initial_state)
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
+    @staticmethod
+    def _resolve_initial_state(initial_state: AbstractState | None) -> AbstractState:
+        if initial_state is not None:
+            return initial_state
+        return NeutralState()
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
     def __call__(self, context: WorkflowContext, *, action: str) -> StateSnapshot:
-        raise NotImplementedError
+        if self._required_states == (NeutralState,):
+            return self._initial_state.to_snapshot()
+        if self._state_validator is None:
+            raise InternalApplicationError(
+                f"StateValidatorPort ausente para ação com pré-condições: '{action}'."
+            )
+        self._state_validator.validate_invariants(context)
+        evaluated = self._state_validator.assert_preconditions(context, self._required_states)
+        return evaluated.to_snapshot()

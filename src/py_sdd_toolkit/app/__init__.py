@@ -25,8 +25,15 @@ from py_sdd_toolkit.app.state import (
 )
 
 # isort: split
-# Importa app.commands apos app.registry.skills para evitar ciclo de importacao
+# Importa app.base e app.commands após app.registry.skills para evitar ciclo de importação
 # preexistente entre error_handling -> results -> registry.skills.
+from py_sdd_toolkit.app.base import (
+    BaseOrchestrator,
+    BaseUseCase,
+    LoggerPort,
+    NextActionValidatorPort,
+    SkillValidatorPort,
+)
 from py_sdd_toolkit.app.commands import (
     BaseCommand,
     IrreversibleCommand,
@@ -40,18 +47,23 @@ __all__ = [
     "AbstractTaskState",
     "ActionActor",
     "BaseCommand",
+    "BaseOrchestrator",
+    "BaseUseCase",
     "DuplicateSkillError",
     "ExecutionResult",
     "ExecutionResultFactory",
     "IrreversibleCommand",
     "IrreversibleCommandError",
+    "LoggerPort",
     "NeutralState",
     "NextAction",
+    "NextActionValidatorPort",
     "ResultProtocol",
     "ReversibleCommand",
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",
+    "SkillValidatorPort",
     "StateSnapshot",
     "StateValidatorPort",
     "WarningItem",

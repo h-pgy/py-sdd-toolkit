@@ -1,4 +1,4 @@
-"""Fachada do subpacote app.base (stub minimo da fase Red)."""
+"""Fachada do subpacote app.base."""
 
 from py_sdd_toolkit.app.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.app.base.use_case import (
@@ -14,4 +14,16 @@ from py_sdd_toolkit.app.base.use_case import (
     UseCaseLoggerFactory,
 )
 
-__all__: list[str] = []
+__all__ = [
+    "BaseOrchestrator",
+    "BaseUseCase",
+    "CommandExecutor",
+    "LoggerPort",
+    "LoggerType",
+    "NextActionValidator",
+    "NextActionValidatorPort",
+    "SkillValidatorPort",
+    "StatePreconditionValidator",
+    "UseCaseErrorHandler",
+    "UseCaseLoggerFactory",
+]
