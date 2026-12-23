@@ -33,6 +33,7 @@ description: >-
    spec_version: <N>
    depends_on: []
    allowed_wiring_files: []
+   allowed_existing_files: []
    fast_track: false
    ---
    ```
@@ -40,14 +41,14 @@ description: >-
      - `task` e `bugfix`: **`requires_tests: true` é obrigatório** (nunca pode ser `false`).
      - `docs` (documentação, guias, `README`, `docs/references/`, skills), `config` (ferramentas, CI, linter, `pyproject.toml`, `.env` templates) e `deploy` (pipelines de release, Docker, manifestos/scripts de deploy): **`requires_tests: false` por padrão** (isentos de `sdd-tdd`), podendo ser elevados explicitamente para `requires_tests: true` caso a task inclua lógica ou script executável testável. NUNCA classifique código de negócio/produção como `docs`, `config` ou `deploy` para contornar TDD.
      - `refactor`: `requires_tests: false` (pula `sdd-tdd`; testes existentes permanecem travados por hash).
-   - Preencha `depends_on` com os identificadores das tasks prévias (ex.: `["01_nome_task"]`) e `allowed_wiring_files` com eventuais arquivos de integração/fachada ou arquivos existentes que a task precisa editar (ex.: `__init__.py`, `app/context.py`, `router.py`, arquivos em `docs/`).
+   - Preencha `depends_on` com os identificadores das tasks prévias (ex.: `["01_nome_task"]`), `allowed_wiring_files` com arquivos de composição/roteamento (*wiring*) ou documentação/configuração existentes que a task precisa editar (ex.: `__init__.py`, `app/context.py`, `router.py`, arquivos em `docs/`), e `allowed_existing_files` exclusivamente quando uma `task_type: task` precisar alterar um arquivo `.py` já existente fora do *wiring* (por extensão necessária ou conflito com código já desenvolvido), sempre justificando explicitamente no corpo da `TASK.md` para autorização humana.
 4. Preencha cada `TASK.md` de forma enxuta contendo:
    - Objetivo específico da task (qual fatia da `SPEC.md` ela resolve).
    - Dependências prévias (quais tasks precisam estar prontas antes).
    - Código Existente Relacionado (Reuso Obrigatório): referência a `<spec_dir>/CODIGO_RELACIONADO.md` listando os ponteiros `arquivo:linha` específicos que esta task deve abrir e reutilizar/estender sem recriar.
    - Escopo de Criação/Alteração da Task (em estrita conformidade com `docs/references/architecture.md`), estruturado em:
-     1. **Árvore de localização dos arquivos** em bloco ` ```text ``` ` indicando `[C]` (criação) ou `[A]` (alteração / `allowed_wiring_files`) e comentário curto do papel de cada arquivo na própria linha; mantenha a coluna do `#` alinhada em toda a árvore e quebre comentários mais longos nas linhas seguintes mantendo o alinhamento exato na mesma coluna do `#` (evitando linhas longas).
-     2. **Parágrafo curto opcional** abaixo da árvore apenas quando houver informações adicionais relevantes (ex.: detalhes de wiring, restrições ou observações que não caibam no comentário da árvore), sem tabela redundante.
+     1. **Árvore de localização dos arquivos** em bloco ` ```text ``` ` indicando `[C]` (criação) ou `[A]` (alteração — `allowed_wiring_files` ou `allowed_existing_files`) e comentário curto do papel de cada arquivo na própria linha; mantenha a coluna do `#` alinhada em toda a árvore e quebre comentários mais longos nas linhas seguintes mantendo o alinhamento exato na mesma coluna do `#` (evitando linhas longas).
+     2. **Parágrafo curto opcional** abaixo da árvore apenas quando houver informações adicionais relevantes (ex.: detalhes de wiring, restrições ou observações que não caibam no comentário da árvore), sem tabela redundante — **obrigatório** quando `allowed_existing_files` não estiver vazio, explicando objetivamente por que cada arquivo existente fora do *wiring* precisa ser alterado e qual é o escopo exato da mudança.
    - Contratos e Snippets de Referência: blocos de código curtos e tipados exibindo **os contratos públicos** (assinaturas de classes, métodos, protocolos, enums, exceções e campos/tipos de DTOs) e **os métodos/funções que implementam a lógica central** da task (ex.: validadores de invariantes, algoritmos-chave, fluxo principal de execução/rollback ou despacho), omitindo boilerplate repetitivo para facilitar a revisão humana antes do TDD.
    - Critérios objetivos de conclusão da task: testáveis em 5 a 10 testes quando `requires_tests: true`, ou checklist objetivo e verificável (sem testes artificiais) quando `requires_tests: false`.
 
@@ -75,7 +76,7 @@ Todo código desenvolvido no fluxo SDD possui uma `SPEC.md` relacionada. Portant
 4. Documente no `TASK.md` o comportamento atual vs. esperado (no caso de `bugfix`) ou a melhoria estrutural sem mudança comportamental (no caso de `refactor`), os ponteiros `arquivo:linha` do código relacionado e o escopo exato da intervenção.
 
 ## 5. Aprovação, Sincronização do Painel e Fechamento
-1. Apresente o mapa de tasks (ordem, tipo `task`/`bugfix`/`refactor`/`docs`/`config`/`deploy`, `requires_tests`, `spec_version`, dependências, código relacionado e resumo de cada uma — destacando explicitamente toda task com `requires_tests: false`) ao usuário e peça aprovação explícita (`Sim / Não`).
+1. Apresente o mapa de tasks (ordem, tipo `task`/`bugfix`/`refactor`/`docs`/`config`/`deploy`, `requires_tests`, `spec_version`, dependências, código relacionado e resumo de cada uma — destacando explicitamente toda task com `requires_tests: false` e toda task `task_type: task` que declare `allowed_existing_files`, listando os arquivos existentes e o motivo da alteração) ao usuário e peça aprovação explícita (`Sim / Não`).
 2. Após confirmação explícita (`Sim`):
    - Atualize `approved: true` no frontmatter de cada `TASK.md` aprovada.
    - Sincronize manualmente a tabela entre `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->` na `SPEC.md` listando todas as tasks (`Task`, `Tipo`, `Spec Version`, `Depende de`, `Status`).

@@ -63,12 +63,13 @@ services/domain/gate/
   - Submodulos com portas externas: como `services/domain/` nao pode importar adapters de `services/integrations/`, o `__init__.py` exporta apenas a classe callable e os DTOs; o `app/container.py` instancia os servicos injetando os adapters reais e os expoe em `snake_case` para os orchestrators.
 - Guardrail de importacao limpa: `__init__.py` e `__init__` de servicos servem exclusivamente para declarar imports, armazenar dependencias e instanciar servicos puros em memoria. E estritamente proibido executar comandos Git, ler arquivos de disco ou realizar chamadas externas no import ou dentro de `__init__`.
 
-#### 1.5 Isolamento Fisico por Entrega (1 Task = Apenas Arquivos .py Novos) e Arquivos de Composicao
+#### 1.5 Isolamento Fisico por Entrega (1 Task = Preferencialmente Arquivos .py Novos) e Excecoes Controladas
 
-- Regra padrao para `task_type: task`: toda nova logica de negocio, submodulo ou adapter deve nascer exclusivamente em arquivos `.py` novos (status `A` no Git) com nomes semanticos. E proibido adicionar nova logica em arquivos `.py` criados por tasks anteriores.
+- Regra padrao para `task_type: task`: toda nova logica de negocio, submodulo ou adapter deve nascer preferencialmente em arquivos `.py` novos (status `A` no Git) com nomes semanticos, evitando alteracoes silenciosas em arquivos `.py` criados por tasks anteriores.
 - Excecoes explicitas:
-  1. `task_type: bugfix` ou `task_type: refactor`: autorizados a modificar arquivos `.py` existentes (sob protecao integral dos hashes SHA-256 de teste no caso de `refactor`).
-  2. Arquivos de composicao/roteamento (wiring): arquivos-cola estruturais (`__init__.py` de agrupadores, `app/container.py`, `cli/router.py`, `urls.py` em projetos Django) declarados explicitamente na `SPEC.md` e atribuidos na `TASK.md`.
+  1. `task_type: bugfix` ou `task_type: refactor`: autorizados a modificar arquivos `.py` existentes dentro do escopo aprovado na `TASK.md` (sob protecao integral dos hashes SHA-256 de teste no caso de `refactor`).
+  2. Arquivos de composicao/roteamento (`allowed_wiring_files`): arquivos-cola estruturais (`__init__.py` de agrupadores, `app/context.py`, `cli/router.py`, `urls.py` em projetos Django) declarados na `TASK.md`.
+  3. Arquivos `.py` existentes fora do wiring (`allowed_existing_files`): permitidos em `task_type: task` quando houver extensao necessaria ou conflito com codigo ja desenvolvido, desde que explicitamente listados em `allowed_existing_files` no frontmatter da `TASK.md`, justificados no corpo da task e autorizados explicitamente pelo usuario. Se o conflito so for descoberto durante `sdd-tdd` ou `sdd-implementation`, aplica-se o fail-safe: o agente PARA, explica o conflito e pede autorizacao explicita antes de atualizar `allowed_existing_files` e editar o arquivo.
 
 #### 1.6 Rastreabilidade Obrigatoria no Codigo (`# sdd-task:`)
 
@@ -79,7 +80,7 @@ services/domain/gate/
 ### 2. Evolucao dos Templates e Skills SDD (`resources/templates/` e `resources/skills/`)
 
 - Template `SPEC.md`: adiciona secao obrigatoria de "Arquivos de Composicao e Roteamento" dividida em (a) Novos arquivos de composicao a criar e (b) Arquivos de composicao existentes apenas referenciados para registro (ex.: `urls.py`, `router.py`, `container.py`, `__init__.py`).
-- Template `TASK.md`: adiciona no frontmatter YAML o campo `allowed_wiring_files: [...]` listando exclusivamente os arquivos de composicao da `SPEC.md` que aquela task tem autorizacao para editar.
+- Template `TASK.md`: adiciona no frontmatter YAML os campos `allowed_wiring_files: [...]` (arquivos de composicao/roteamento que a task pode editar) e `allowed_existing_files: [...]` (excecoes explicitas e justificadas para alterar outros arquivos `.py` existentes com autorizacao humana).
 - Ajustes nas skills (`sdd-planning`, `sdd-breakdown`, `sdd-tdd`, `sdd-implementation`, `sdd-refactor`):
   - `sdd-planning` + `sdd-code-discovery`: mapeiam explicitamente os arquivos de composicao novos e referenciados na `SPEC.md`.
   - `sdd-breakdown`: fatia as tasks como novos submodulos granulares (`.py` novos) e preenche `allowed_wiring_files` em cada `TASK.md`.
@@ -93,7 +94,7 @@ Todos os comandos de leitura, diagnostico e validacao suportam `--json` alem da 
 2. `sdd current`: cruza a branch Git ativa com `specs/` para identificar o epico ativo, a spec aberta no momento, a task em andamento e seu estagio exato no ciclo SDD (comando de boot para `sdd-workflow` pos-`/clear`).
 3. `sdd next [<epico>] [--start]`: resolve o grafo de dependencias (`depends_on`) da spec ativa, identifica a proxima task desbloqueada e exibe o caminho da `TASK.md`, os ponteiros de reuso e a skill exata a acionar (`sdd-tdd` ou `sdd-implementation`).
 4. `sdd loose-ends [<epico>]`: varre o repositorio atras de pontas soltas — tasks com `implemented: false`, specs aprovadas com tasks concluidas pendentes de `sdd-review` ou fechamento final (`SPEC.md` com `implemented: false`), itens aprovados (`[x]`) em `REVIEW.md` ainda nao convertidos em tasks, specs em rascunho (`approved: false`) antigas e branches de epico 100% concluidas ainda nao mergeadas na `main`.
-5. `sdd check-arch`: analisador estatico baseado no modulo nativo `ast` do Python que verifica: (a) direcao de dependencias entre camadas e proibicao de imports horizontais entre submodulos irmaos; (b) presenca de `__init__.py` com `__all__` nos dois niveis de dominio; (c) ausencia de wildcard `import *` e de side effects/I/O nos `__init__.py`; (d) conformidade das classes de servico com `__call__(input_dto) -> output_dto` sem outros metodos publicos; (e) regra de 1 task = arquivos `.py` novos respeitando `allowed_wiring_files`, `bugfix` e `refactor`. Integrado automaticamente ao `sdd check` e ao `sdd gate`.
+5. `sdd check-arch`: analisador estatico baseado no modulo nativo `ast` do Python que verifica: (a) direcao de dependencias entre camadas e proibicao de imports horizontais entre submodulos irmaos; (b) presenca de `__init__.py` com `__all__` nos dois niveis de dominio; (c) ausencia de wildcard `import *` e de side effects/I/O nos `__init__.py`; (d) conformidade das classes de servico com `__call__(input_dto) -> output_dto` sem outros metodos publicos; (e) regra de isolamento por task respeitando `allowed_wiring_files`, `allowed_existing_files`, `bugfix` e `refactor`. Integrado automaticamente ao `sdd check` e ao `sdd gate`.
 6. `sdd trace <caminho_arquivo.py>`: rastreabilidade reversa que le os comentarios `# sdd-task:` no codigo-fonte e os artefatos em `specs/` para listar exatamente quais specs e tasks criaram ou modificaram cada classe/funcao daquele arquivo.
 7. `sdd check-refs`: verifica se os ponteiros `arquivo:linha` registrados em `CODIGO_RELACIONADO.md` e `TASK.md` continuam existindo e batendo com os simbolos esperados antes da execucao de uma task.
 8. `sdd graph <spec_dir>`: valida a ausencia de dependencias circulares (DAG) entre as tasks da spec e exibe a ordem topologica de execucao destacando paralelismo e gargalos.

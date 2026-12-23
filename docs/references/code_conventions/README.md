@@ -12,4 +12,4 @@ Consulte apenas o arquivo correspondente ao elemento que você vai escrever ou r
 | Escrever um DTO, dataclass ou modelo de dados (`models.py`) | [dtos_and_models.md](dtos_and_models.md) |
 | Criar ou tratar exceções (`exceptions.py`, `try`/`except`) | [exceptions.md](exceptions.md) |
 | Ler variável de ambiente, definir configuração ou usar estado global / *singleton* | [config_and_globals.md](config_and_globals.md) |
-| Criar/editar arquivos dentro de uma task SDD (`allowed_wiring_files`, `# sdd-task:`) | [task_isolation.md](task_isolation.md) |
+| Criar/editar arquivos dentro de uma task SDD (`allowed_wiring_files`, `allowed_existing_files`, `# sdd-task:`) | [task_isolation.md](task_isolation.md) |

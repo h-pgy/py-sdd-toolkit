@@ -48,8 +48,9 @@ Escreva o corpo de `TESTS.md` sem nenhum bloco de código da linguagem do projet
 Apresente o resumo ao usuário e peça aprovação (`Sim / Não` ou ajustes). Após confirmação explícita (`Sim`), atualize `approved: true` no frontmatter de `<task_dir>/TESTS.md`.
 
 ## 4. Passo B: Stubs Mínimos, Implementação dos Testes e Fase Red Limpa
-1. Consulte `docs/references/architecture.md` e `docs/references/testing.md` (via `AGENTS.md` / `CLAUDE.md`, quando existirem) para posicionar stubs e arquivos de teste exatamente nas camadas e diretórios previstos pela arquitetura do projeto.
-2. Crie stubs mínimos nos módulos/arquivos da task (assinaturas de funções, classes ou endpoints vazios lançando `NotImplementedError` ou erro equivalente da stack) apenas para que os novos testes importem e compilem sem erro estrutural. Não implemente a lógica de negócio nesta etapa.
+1. Consulte `docs/references/architecture.md`, `docs/references/code_conventions/task_isolation.md` e `docs/references/testing.md` (via `AGENTS.md` / `CLAUDE.md`, quando existirem) para posicionar stubs e arquivos de teste exatamente nas camadas e diretórios previstos pela arquitetura do projeto.
+2. Crie stubs mínimos nos módulos/arquivos da task (assinaturas de funções, classes ou endpoints vazios lançando `NotImplementedError` ou erro equivalente da stack, já com `# sdd-task:` quando adotado) apenas para que os novos testes importem e compilem sem erro estrutural. Não implemente a lógica de negócio nesta etapa.
+   - **Fail-safe de isolamento de arquivos (em `task_type: task`):** crie arquivos `.py` novos e altere apenas arquivos já listados em `allowed_wiring_files` ou `allowed_existing_files` na `TASK.md`. Se ao criar stubs ou testes surgir conflito que exija alterar outro arquivo `.py` existente, **NUNCA** o edite silenciosamente: **PARE**, explique o arquivo afetado, o conflito e a mudança mínima necessária, e peça **autorização explícita do usuário**. Somente após confirmação explícita, registre o arquivo e a justificativa em `allowed_existing_files` na `TASK.md` e aplique a alteração mínima.
 3. Implemente os testes no local e convenção da stack.
 4. Execute a suíte completa (`SDD_TEST_CMD`) e valide a fase Red limpa:
    - A suíte executa sem erros de sintaxe, importação ou coleta.

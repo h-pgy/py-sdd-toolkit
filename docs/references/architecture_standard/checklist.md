@@ -9,7 +9,7 @@ Cada item deve ser avaliado de forma binária (**OK** / **Violação** / **N/A**
 ## 1. Alinhamento com a Referência de Arquitetura do Projeto
 
 - [ ] Existe o arquivo `docs/references/architecture.md` no projeto, referenciando e estendendo explicitamente `docs/references/architecture_standard/README.md` sem entrar em conflito com as fronteiras de dependência e contratos estruturais do padrão.
-- [ ] O código criado/alterado respeita todas as diretrizes e especializações definidas no `docs/references/architecture.md` do projeto (incluindo eventuais regras locais e `allowed_wiring_files`).
+- [ ] O código criado/alterado respeita todas as diretrizes e especializações definidas no `docs/references/architecture.md` do projeto e o isolamento por task (incluindo `allowed_wiring_files` e eventuais `allowed_existing_files` explicitamente autorizados na `TASK.md`).
 
 ## 2. Fronteiras de Camadas e Direção de Dependências
 

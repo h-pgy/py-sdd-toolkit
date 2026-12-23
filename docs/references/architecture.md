@@ -64,7 +64,7 @@ O diretório `resources/` reúne as skills SDD, templates de artefatos e documen
 
 ## 4. Arquivos de Wiring Permitidos (`allowed_wiring_files`)
 
-Pela regra de isolamento por task ([code_conventions/task_isolation.md](code_conventions/task_isolation.md)), tasks de implementação (`task_type: task`) criam apenas arquivos `.py` novos, com exceção dos arquivos de composição e roteamento (*wiring*) necessários para conectar o novo código ao restante da aplicação. Neste repositório, os arquivos autorizados para esse papel são:
+Pela regra de isolamento por task ([code_conventions/task_isolation.md](code_conventions/task_isolation.md)), tasks de implementação (`task_type: task`) criam preferencialmente arquivos `.py` novos; alterações em arquivos de composição e roteamento (*wiring*) de rotina entram em `allowed_wiring_files`, enquanto edições excepcionais em outros arquivos `.py` existentes exigem declaração em `allowed_existing_files` e autorização explícita do usuário. Neste repositório, os arquivos autorizados para *wiring* são:
 
 - fachadas `__init__.py` de pacotes agrupadores (para reexportar novos submódulos via `__all__`, ex.: `services/domain/<grupo>/__init__.py`, `app/__init__.py`, `cli/__init__.py`);
 - composição e contexto em `app/`: `app/context.py`, `app/bootstrap.py` e arquivos de registro de ações/skills em `app/registry/`;
