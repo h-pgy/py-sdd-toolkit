@@ -12,38 +12,37 @@ allowed_wiring_files:
 fast_track: false
 ---
 
-# Task 12: Roteador CLI Dual (`CliRouter`) e Composition Root (`main.py`)
+# Task 12: Roteador CLI Dual (`CliRouter`)
 
 ## 1. Objetivo
-Implementar `CliRouter` (`cli/router.py`) para o despacho dual `sdd` (humano + flag global `--json`) e `sdd_agent` (JSON em `--input`/`stdin`/`{}`, consulta de JSON Schema por ação e execução estritamente não-bloqueante), além do composition root `main.py` expondo os entrypoints `main` (`sdd`) e `main_agent` (`sdd_agent`) declarados em `pyproject.toml`.
+Implementar `CliRouter` (`cli/router.py`) para despachar comandos sobre o mesmo `ActionRegistry` nos dois modos da CLI:
+
+- **Modo humano (`sdd` / `dispatch_human`):** interpreta o subcomando e seus argumentos via binding humano (`CliHumanCommandBinding`), valida o `InputDTO`, executa o orquestrador e renderiza saída legível no terminal — ou o envelope JSON canônico quando a flag global `--json` for informada (antes ou depois do subcomando).
+- **Modo agente (`sdd_agent` / `dispatch_agent`):** responde à consulta de JSON Schema por ação (`schema <acao>` ou `<acao> --schema`); lê payload JSON via `--input`, via pipe em `stdin` (não-TTY) ou assume `{}` por padrão; valida o `InputDTO`, executa o orquestrador e emite exclusivamente um único objeto JSON válido em `stdout`, sem prompts interativos nem bloqueio em terminal.
 
 ## 2. Dependências Prévias
 - `09_action_registry` (fornece `ActionRegistry`, `ActionInputValidator` e `ActionDescriptor`).
-- `10_contexto_e_container` (fornece `AppConfig` e `SharedContext` completo).
-- `11_cli_models_e_formatter` (fornece `CliMode`, `STATUS_TO_EXIT_CODE`, `cli/utils/`, `cli/formatters/` e `cli/parser/`).
+- `10_contexto_e_container` (fornece `SharedContext` completo).
+- `11_cli_models_e_formatter` (fornece `CliMode`, `cli/utils/`, `cli/formatters/` e `cli/parser/`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `pyproject.toml:19-21` — `[project.scripts]` já declara `sdd = "py_sdd_toolkit.main:main"` e `sdd_agent = "py_sdd_toolkit.main:main_agent"`.
 - `src/py_sdd_toolkit/app/error_handling/` — `ApplicationError`, `BlockedActionError`, `ErrorCode`, `ExecutionError` (Task 01).
-- `src/py_sdd_toolkit/app/registry/skills/registry.py` — `SkillRegistry` (Task 02).
+- `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `ExecutionResultFactory`, `ResultStatus` (Tasks 05–06).
 - `src/py_sdd_toolkit/app/registry/actions/registry.py` e `input_validator.py` — `ActionRegistry` (`get`, `input_schema`) e `ActionInputValidator` (Task 09).
-- `src/py_sdd_toolkit/app/context.py` — `AppConfig`, `SharedContext` (Task 10).
-- `src/py_sdd_toolkit/cli/models.py`, `src/py_sdd_toolkit/cli/utils/`, `src/py_sdd_toolkit/cli/formatters/` e `src/py_sdd_toolkit/cli/parser/` — modelos, utilitários (`resolve_exit_code`, `params_to_cli_flags`, `serialize_json`), formatadores (`JsonResultFormatter`, `HumanResultFormatter`) e bindings por protocolo (Task 11).
+- `src/py_sdd_toolkit/app/context.py` — `SharedContext` (Task 10).
+- `src/py_sdd_toolkit/cli/models.py`, `src/py_sdd_toolkit/cli/utils/`, `src/py_sdd_toolkit/cli/formatters/` e `src/py_sdd_toolkit/cli/parser/` — `CliMode`, `resolve_exit_code`, `JsonResultFormatter`, `HumanResultFormatter` e bindings `CliCommandBindingProtocol` / `CliHumanCommandBinding` / `CliAgentCommandBinding` (Task 11).
 
 ## 4. Escopo de Criação/Alteração da Task
 
 ```text
-src/py_sdd_toolkit/
-├── main.py          # [C] Composition root: build_router(), main() (sdd)
-│                    #     e main_agent() (sdd_agent)
-└── cli/
-    ├── __init__.py  # [A] Wiring: reexportar CliRouter no __all__
-    └── router.py    # [C] CliRouter: dispatch_human() (com --json) e
-                     #     dispatch_agent() (JSON + --schema)
+src/py_sdd_toolkit/cli/
+├── __init__.py  # [A] Wiring: reexportar CliRouter no __all__
+└── router.py    # [C] CliRouter: dispatch_human() (com --json) e
+                 #     dispatch_agent() (JSON + --schema)
 ```
 
-`CliRouter` executa o mesmo pipeline simétrico via `CliCommandBindingProtocol` nos dois modos (`binding.parse_args(...) -> ActionInputValidator -> orchestrator.execute(...) -> binding.render(result)`), sem prompts interativos no modo agente; `main.py` instancia todas as dependências por invocação sem estado global mutável e trata erros de bootstrap com `exit_code = 3` (JSON válido em `stdout` em modo agente/JSON e traceback apenas em `stderr`).
+`CliRouter` executa o mesmo pipeline simétrico via `CliCommandBindingProtocol` nos dois modos (`binding.parse_args(...) -> ActionInputValidator -> orchestrator.execute(...) -> binding.render(result)`), sem estado global mutável e sem prompts interativos no modo agente.
 
 ## 5. Contratos e Snippets de Referência
 
@@ -61,7 +60,7 @@ from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValid
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
 from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.cli.formatters import JsonResultFormatter
+from py_sdd_toolkit.cli.formatters import HumanResultFormatter, JsonResultFormatter
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.parser import (
     CliAgentCommandBinding,
@@ -127,6 +126,7 @@ class CliRouter:
         stderr: TextIO | None = None,
     ) -> int:
         out = stdout or sys.stdout
+        err = stderr or sys.stderr
         use_json, clean_argv = self._extract_json_flag(argv)
         action = clean_argv[0] if clean_argv else ""
         try:
@@ -148,78 +148,19 @@ class CliRouter:
         except ApplicationError as exc:
             if use_json:
                 return self._emit_app_error(action or "cli", exc, CliMode.HUMAN, out)
-            ...
+            return self._emit_human_error(action or "cli", exc, err)
 
     def _extract_json_flag(self, argv: Sequence[str]) -> tuple[bool, list[str]]: ...
     def _parse_agent_argv(self, argv: Sequence[str], stdin: TextIO) -> tuple[str, str]: ...
     def _emit_json(self, result: ExecutionResult[Any], mode: CliMode, out: TextIO) -> int: ...
-```
-
-### `main.py`
-```python
-from collections.abc import Sequence
-from pathlib import Path
-import sys
-import traceback
-from typing import Any, TextIO
-
-from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.models import ExecutionError
-from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
-from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
-from py_sdd_toolkit.app.results.execution import ExecutionResult
-from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.cli.formatters import JsonResultFormatter
-from py_sdd_toolkit.cli.models import CliMode
-from py_sdd_toolkit.cli.router import CliRouter
-from py_sdd_toolkit.cli.utils import resolve_exit_code
-
-
-def build_router(project_root: Path | None = None) -> CliRouter:
-    action_registry = ActionRegistry()
-    skill_registry = SkillRegistry()
-    context = SharedContext(
-        config=AppConfig(project_root=project_root or Path.cwd()),
-        action_registry=action_registry,
-        skill_registry=skill_registry,
-    )
-    return CliRouter(
-        context=context,
-        action_registry=action_registry,
-        input_validator=ActionInputValidator(),
-    )
-
-
-def _handle_bootstrap_error(
-    exc: Exception,
-    *,
-    mode: CliMode,
-    as_json: bool,
-    stdout: TextIO,
-    stderr: TextIO,
-) -> int:
-    traceback.print_exc(file=stderr)
-    result: ExecutionResult[Any] = ExecutionResultFactory.failed(
-        action="bootstrap",
-        error=ExecutionError(code=ErrorCode.INTERNAL_ERROR, message=str(exc)),
-    )
-    if as_json or mode == CliMode.AGENT:
-        stdout.write(JsonResultFormatter(mode=mode)(result) + "\n")
-    else:
-        stderr.write(f"Erro interno: {exc}\n")
-    return resolve_exit_code(result.status)  # 3
-
-
-def main(argv: Sequence[str] | None = None) -> int: ...
-def main_agent(argv: Sequence[str] | None = None) -> int: ...
+    def _emit_app_error(self, action: str, exc: ApplicationError, mode: CliMode, out: TextIO) -> int: ...
+    def _emit_human_error(self, action: str, exc: ApplicationError, err: TextIO) -> int: ...
 ```
 
 ## 6. Critérios Objetivos de Conclusão
 1. `sdd_agent schema <action>` e `sdd_agent <action> --schema` retornam `exit_code = 0` e envelope JSON com `status == "ok"` e `data == {"action": <action>, "json_schema": <schema>}`.
-2. `dispatch_agent` lê payload de `--input`, de `stdin` não-TTY ou assume `{}` quando omitido, resolve o `ActionDescriptor` no `ActionRegistry`, valida via `ActionInputValidator`, executa o orquestrador e emite exclusivamente um único objeto JSON válido em `stdout`.
-3. Erros de ação inexistente ou JSON/schema inválido em `dispatch_agent` retornam `exit_code = 1` (`BLOCKED`, `INVALID_ARGUMENT`) com envelope JSON válido em `stdout` e nunca bloqueiam em prompts interativos.
-4. `dispatch_human` suporta `--json` antes ou depois do subcomando produzindo o mesmo envelope JSON canônico, e ambos os modos usam bindings via `CliCommandBindingProtocol` (`CliHumanCommandBinding` / `CliAgentCommandBinding`) validando o payload contra o mesmo `InputDTO` da ação.
-5. `main()` e `main_agent()` não mantêm estado global mutável entre chamadas e convertem erros inesperados de bootstrap em `exit_code = 3` (JSON válido em `stdout` no modo agente/JSON; traceback apenas em `stderr`).
-6. Cobertura de 5 a 10 testes unitários em `tests/cli/` e `tests/test_main.py` com `ruff` e `mypy --strict` limpos.
+2. `dispatch_agent` lê payload de `--input`, de `stdin` não-TTY ou assume `{}` quando omitido/TTY, resolve o `ActionDescriptor` no `ActionRegistry`, valida via `ActionInputValidator`, executa o orquestrador e emite exclusivamente um único objeto JSON válido em `stdout`.
+3. Erros de ação inexistente, argumentos inválidos ou JSON/schema inválido em `dispatch_agent` retornam `exit_code = 1` (`BLOCKED`, `INVALID_ARGUMENT`) com envelope JSON válido em `stdout` e nunca bloqueiam em prompts interativos.
+4. `dispatch_human` suporta `--json` antes ou depois do subcomando produzindo o mesmo envelope JSON canônico (inclusive em `ApplicationError`), e ambos os modos usam bindings via `CliCommandBindingProtocol` (`CliHumanCommandBinding` / `CliAgentCommandBinding`) validando o payload contra o mesmo `InputDTO` da ação.
+5. Sem `--json`, `dispatch_human` renderiza saída legível via `binding.render(result)` em sucesso/resultado do orquestrador e formata `ApplicationError` via `HumanResultFormatter` em `stderr` com o `exit_code` correspondente.
+6. Cobertura de 5 a 10 testes unitários em `tests/cli/test_router.py` com `ruff` e `mypy --strict` limpos.

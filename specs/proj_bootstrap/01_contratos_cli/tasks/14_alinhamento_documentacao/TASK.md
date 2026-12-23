@@ -4,7 +4,7 @@ implemented: false
 task_type: task
 spec_version: 6
 depends_on:
-  - 12_cli_router_e_main
+  - 13_main_composition_root
 allowed_wiring_files:
   - docs/references/architecture_standard/app_layer.md
   - docs/references/architecture.md
@@ -13,13 +13,13 @@ allowed_wiring_files:
 fast_track: false
 ---
 
-# Task 13: Alinhamento Documental Normativo (`docs/references/`)
+# Task 14: Alinhamento Documental Normativo (`docs/references/`)
 
 ## 1. Objetivo
-Atualizar a documentação normativa de arquitetura em `docs/references/` para refletir formalmente os contratos implementados nas Tasks 01–12 (`app/error_handling/`, `app/registry/skills/`, `app/registry/actions/`, `app/state/`, `app/results/`, `app/commands/`, `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol` e separação de exceções `services/` vs. `app/`), mantendo a auditoria `sdd-architecture-check` 100% consistente com o código.
+Atualizar a documentação normativa de arquitetura em `docs/references/` para refletir formalmente os contratos implementados nas Tasks 01–13 (`app/error_handling/`, `app/registry/skills/`, `app/registry/actions/`, `app/state/`, `app/results/`, `app/commands/`, `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol` e separação de exceções `services/` vs. `app/`), mantendo a auditoria `sdd-architecture-check` 100% consistente com o código.
 
 ## 2. Dependências Prévias
-- `12_cli_router_e_main` (garante que todos os módulos e contratos de `app/`, `cli/` e `main.py` já estão implementados e validados).
+- `13_main_composition_root` (garante que todos os módulos e contratos de `app/`, `cli/` e `main.py` já estão implementados e validados).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
@@ -43,7 +43,7 @@ docs/references/
                       #     (sdd-architecture-check) atualizados
 ```
 
-Todos os arquivos acima constam em `allowed_wiring_files` e serão sincronizados para refletir integralmente os contratos implementados nas Tasks 01–12 (`app/error_handling/`, `SharedContext -> BaseContainer -> BaseOrchestrator -> BaseUseCase -> BaseCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e borda `cli/`).
+Todos os arquivos acima constam em `allowed_wiring_files` e serão sincronizados para refletir integralmente os contratos implementados nas Tasks 01–13 (`app/error_handling/`, `SharedContext -> BaseContainer -> BaseOrchestrator -> BaseUseCase -> BaseCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e borda `cli/`).
 
 ## 5. Contratos e Snippets de Referência
 
