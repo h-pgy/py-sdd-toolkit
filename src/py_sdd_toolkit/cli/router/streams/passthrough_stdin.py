@@ -9,8 +9,12 @@ T = TypeVar("T")
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 class PassthroughStdinResolver(StdinResolverProtocol[T, T]):
-    """Stub mínimo de PassthroughStdinResolver para fase Red."""
+    """Repassa a entrada recebida inalterada sem consultar o stream stdin."""
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     def __call__(self, raw_input: T, stdin: StdinPort) -> T:
-        raise NotImplementedError
+        return self._passthrough(raw_input)
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
+    def _passthrough(self, raw_input: T) -> T:
+        return raw_input

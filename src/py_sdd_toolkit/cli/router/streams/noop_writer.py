@@ -6,8 +6,12 @@ from py_sdd_toolkit.cli.router.streams.ports import StreamWriterProtocol
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 class NoOpOutputWriter(StreamWriterProtocol):
-    """Stub mínimo de NoOpOutputWriter para fase Red."""
+    """Descarta silenciosamente qualquer payload sem escrever nos streams de CliIO."""
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     def __call__(self, payload: str, *, io: CliIO) -> None:
-        raise NotImplementedError
+        self._discard(payload, io)
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
+    def _discard(self, _payload: str, _io: CliIO) -> None:
+        return None
