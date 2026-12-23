@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 6
+spec_version: 7
 depends_on:
   - 09_action_registry
   - 10_contexto_e_container
@@ -12,13 +12,16 @@ allowed_wiring_files:
 fast_track: false
 ---
 
-# Task 12: Roteador CLI Dual (`CliRouter`)
+# Task 12: Roteador CLI Dual por Composição (`cli/router/`)
 
 ## 1. Objetivo
-Implementar `CliRouter` (`cli/router.py`) para despachar comandos sobre o mesmo `ActionRegistry` nos dois modos da CLI:
+Implementar o subpacote composicional `cli/router/` para despachar comandos sobre o mesmo `ActionRegistry` nos modos da CLI de forma extensível (Open/Closed), com separação estrita de responsabilidades e tratamento simétrico de `stdin`, `stdout` e `stderr`:
 
-- **Modo humano (`sdd` / `dispatch_human`):** interpreta o subcomando e seus argumentos via binding humano (`CliHumanCommandBinding`), valida o `InputDTO`, executa o orquestrador e renderiza saída legível no terminal — ou o envelope JSON canônico quando a flag global `--json` for informada (antes ou depois do subcomando).
-- **Modo agente (`sdd_agent` / `dispatch_agent`):** responde à consulta de JSON Schema por ação (`schema <acao>` ou `<acao> --schema`); lê payload JSON via `--input`, via pipe em `stdin` (não-TTY) ou assume `{}` por padrão; valida o `InputDTO`, executa o orquestrador e emite exclusivamente um único objeto JSON válido em `stdout`, sem prompts interativos nem bloqueio em terminal.
+- **`CliRouter` puro por composição:** mantém um registry `Mapping[CliMode, CliModeDispatcherProtocol]` e expõe unicamente `dispatch(mode, argv, *, io=None) -> int`, sem métodos hardcoded por modo e sem conhecer `SharedContext`, `ActionRegistry` ou formatters concretos.
+- **Streams simétricos (`cli/router/streams/`):** contratos mínimos (`StdinPort`, `OutputStreamPort`), Null Objects seguros (`NullStdin`, `NullOutputStream`), `CliIO` isolado de `sys.*` por padrão e estratégias *callable* (`PassthroughStdinResolver` como função identidade para modos sem `stdin`, `AgentStdinResolver` para `--input`/pipe/`"{}"`, `StdoutWriter`, `StderrWriter` e `NoOpOutputWriter`).
+- **Emissão composicional (`cli/router/emitters/`):** tradutor único `map_application_error` preservando `status` (`BLOCKED`, `CORRUPTED`, `ERROR`) e `CliResultEmitter` compondo formatters e writers para resultado e erro.
+- **Parsers puros de `argv` (`cli/router/parsers/`):** `HumanArgvParser` (extrai `--json` em qualquer posição, ação opcional e argumentos) e `AgentArgvParser` (detecta `schema <acao>` / `<acao> --schema`, extrai ação e `--input`, rejeitando flags inválidas).
+- **Pipeline único (`CliActionExecutor`) + Dispatchers por modo (`HumanModeDispatcher` e `AgentModeDispatcher`) + Fábrica (`CliRouterFactory`):** todos os *callables* usam `__call__` exclusivamente como despachante enxuto sem lógica de negócio, delegando para métodos privados com nomes semânticos.
 
 ## 2. Dependências Prévias
 - `09_action_registry` (fornece `ActionRegistry`, `ActionInputValidator` e `ActionDescriptor`).
@@ -28,139 +31,336 @@ Implementar `CliRouter` (`cli/router.py`) para despachar comandos sobre o mesmo 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
 - `src/py_sdd_toolkit/app/error_handling/` — `ApplicationError`, `BlockedActionError`, `ErrorCode`, `ExecutionError` (Task 01).
-- `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `ExecutionResultFactory`, `ResultStatus` (Tasks 05–06).
+- `src/py_sdd_toolkit/app/results/` — `ResultProtocol`, `ExecutionResult`, `ExecutionResultFactory`, `ResultStatus` (Tasks 05–06).
 - `src/py_sdd_toolkit/app/registry/actions/registry.py` e `input_validator.py` — `ActionRegistry` (`get`, `input_schema`) e `ActionInputValidator` (Task 09).
 - `src/py_sdd_toolkit/app/context.py` — `SharedContext` (Task 10).
-- `src/py_sdd_toolkit/cli/models.py`, `src/py_sdd_toolkit/cli/utils/`, `src/py_sdd_toolkit/cli/formatters/` e `src/py_sdd_toolkit/cli/parser/` — `CliMode`, `resolve_exit_code`, `JsonResultFormatter`, `HumanResultFormatter` e bindings `CliCommandBindingProtocol` / `CliHumanCommandBinding` / `CliAgentCommandBinding` (Task 11).
+- `src/py_sdd_toolkit/cli/models.py`, `src/py_sdd_toolkit/cli/utils/`, `src/py_sdd_toolkit/cli/formatters/` e `src/py_sdd_toolkit/cli/parser/` — `CliMode`, `resolve_exit_code`, `ResultFormatterProtocol`, `JsonResultFormatter`, `HumanResultFormatter` e bindings `CliCommandBindingProtocol` / `CliHumanCommandBinding` / `CliAgentCommandBinding` (Task 11).
 
 ## 4. Escopo de Criação/Alteração da Task
 
 ```text
 src/py_sdd_toolkit/cli/
-├── __init__.py  # [A] Wiring: reexportar CliRouter no __all__
-└── router.py    # [C] CliRouter: dispatch_human() (com --json) e
-                 #     dispatch_agent() (JSON + --schema)
+├── __init__.py                         # [A] Wiring: reexportar fachada pública de cli/router no __all__
+└── router/
+    ├── __init__.py                     # [C] Fachada pública do subpacote (__all__)
+    ├── models.py                       # [C] HumanInvocation, AgentSchemaRequest, AgentActionInvocation
+    │                                   #     e alias AgentInvocation
+    ├── ports.py                        # [C] CliResultEmitterProtocol e CliModeDispatcherProtocol
+    ├── streams/
+    │   ├── __init__.py                 # [C] Reexporta protocolos, CliIO, Null Objects, resolvers e writers
+    │   ├── ports.py                    # [C] StdinPort, OutputStreamPort, StdinResolverProtocol,
+    │   │                               #     StreamWriterProtocol
+    │   ├── models.py                   # [C] CliIO (defaults: NullStdin, NullOutputStream, NullOutputStream)
+    │   ├── null_stdin.py               # [C] NullStdin (read() -> "", isatty() -> True)
+    │   ├── null_output.py              # [C] NullOutputStream (write(data) -> len(data))
+    │   ├── passthrough_stdin.py        # [C] PassthroughStdinResolver[T] (função identidade de repasse)
+    │   ├── agent_stdin.py              # [C] AgentStdinResolver (--input -> pipe não-TTY -> "{}")
+    │   ├── stdout_writer.py            # [C] StdoutWriter (escreve linha em io.stdout)
+    │   ├── stderr_writer.py            # [C] StderrWriter (escreve linha em io.stderr)
+    │   └── noop_writer.py              # [C] NoOpOutputWriter (descarte silencioso de saída)
+    ├── parsers/
+    │   ├── __init__.py                 # [C] Reexporta HumanArgvParser e AgentArgvParser
+    │   ├── human.py                    # [C] HumanArgvParser (__call__ -> _parse)
+    │   └── agent.py                    # [C] AgentArgvParser (__call__ -> _parse)
+    ├── emitters/
+    │   ├── __init__.py                 # [C] Reexporta map_application_error e CliResultEmitter
+    │   ├── error_mapper.py             # [C] map_application_error(action, exc) -> ExecutionResult[Never]
+    │   └── emitter.py                  # [C] CliResultEmitter (composição de formatters e writers)
+    ├── dispatchers/
+    │   ├── __init__.py                 # [C] Reexporta HumanModeDispatcher e AgentModeDispatcher
+    │   ├── human.py                    # [C] HumanModeDispatcher (__call__ -> _dispatch)
+    │   └── agent.py                    # [C] AgentModeDispatcher (__call__ -> _dispatch)
+    ├── executor.py                     # [C] CliActionExecutor (__call__ -> _build_input_dto + _execute_action;
+    │                                   #     + input_schema)
+    ├── router.py                       # [C] CliRouter (dispatch(mode, argv, *, io=None) com registry)
+    └── factory.py                      # [C] CliRouterFactory (monta grafo padrão de CliRouter)
 ```
 
-`CliRouter` executa o mesmo pipeline simétrico via `CliCommandBindingProtocol` nos dois modos (`binding.parse_args(...) -> ActionInputValidator -> orchestrator.execute(...) -> binding.render(result)`), sem estado global mutável e sem prompts interativos no modo agente.
+Todos os arquivos de `cli/router/` respeitam estritamente 1 classe (ou 1 função pura) por arquivo de comportamento, sem estado global mutável, sem dependência implícita de `sys.stdin`/`sys.stdout`/`sys.stderr` e sem lógica de negócio dentro de `__call__`.
 
 ## 5. Contratos e Snippets de Referência
 
-### `cli/router.py`
+### `cli/router/streams/ports.py` e `cli/router/streams/models.py`
 ```python
-from collections.abc import Mapping, Sequence
-import sys
-from typing import Any, TextIO
+from dataclasses import dataclass, field
+from typing import Protocol, TypeVar
 
-from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError, BlockedActionError
+TRawInput_contra = TypeVar("TRawInput_contra", contravariant=True)
+TResolvedInput_co = TypeVar("TResolvedInput_co", covariant=True)
+
+
+class StdinPort(Protocol):
+    def read(self, size: int = -1) -> str: ...
+    def isatty(self) -> bool: ...
+
+
+class OutputStreamPort(Protocol):
+    def write(self, data: str) -> int: ...
+
+
+class StdinResolverProtocol(Protocol[TRawInput_contra, TResolvedInput_co]):
+    def __call__(self, raw_input: TRawInput_contra, stdin: StdinPort) -> TResolvedInput_co: ...
+
+
+class StreamWriterProtocol(Protocol):
+    def __call__(self, payload: str, *, io: CliIO) -> None: ...
+
+
+@dataclass(frozen=True)
+class CliIO:
+    stdin: StdinPort = field(default_factory=NullStdin)
+    stdout: OutputStreamPort = field(default_factory=NullOutputStream)
+    stderr: OutputStreamPort = field(default_factory=NullOutputStream)
+```
+
+### `cli/router/models.py` e `cli/router/ports.py`
+```python
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError
+from py_sdd_toolkit.app.results.protocol import ResultProtocol
+from py_sdd_toolkit.cli.formatters.models import ResultFormatterProtocol
+from py_sdd_toolkit.cli.router.streams.models import CliIO
+
+
+@dataclass(frozen=True)
+class HumanInvocation:
+    action: str | None
+    args: tuple[str, ...]
+    as_json: bool
+
+
+@dataclass(frozen=True)
+class AgentSchemaRequest:
+    action: str
+
+
+@dataclass(frozen=True)
+class AgentActionInvocation:
+    action: str
+    raw_input: str | None
+
+
+AgentInvocation = AgentSchemaRequest | AgentActionInvocation
+
+
+class CliResultEmitterProtocol(Protocol):
+    def emit_result(
+        self,
+        result: ResultProtocol[Any],
+        *,
+        io: CliIO,
+        renderer: ResultFormatterProtocol | None = None,
+    ) -> int: ...
+
+    def emit_error(self, action: str, exc: ApplicationError, *, io: CliIO) -> int: ...
+
+
+class CliModeDispatcherProtocol(Protocol):
+    def __call__(self, argv: Sequence[str], *, io: CliIO) -> int: ...
+```
+
+### `cli/router/emitters/error_mapper.py` e `cli/router/emitters/emitter.py`
+```python
+from typing import Any, Never
+
+from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError
 from py_sdd_toolkit.app.error_handling.models import ExecutionError
-from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
-from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.execution import ExecutionResult
 from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.cli.formatters import HumanResultFormatter, JsonResultFormatter
-from py_sdd_toolkit.cli.models import CliMode
-from py_sdd_toolkit.cli.parser import (
-    CliAgentCommandBinding,
-    CliCommandBindingProtocol,
-    CliHumanCommandBinding,
-)
+from py_sdd_toolkit.app.results.protocol import ResultProtocol
+from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.cli.formatters.models import ResultFormatterProtocol
+from py_sdd_toolkit.cli.router.streams.models import CliIO
+from py_sdd_toolkit.cli.router.streams.ports import StreamWriterProtocol
 from py_sdd_toolkit.cli.utils import resolve_exit_code
 
 
-class CliRouter:
+def map_application_error(action: str, exc: ApplicationError) -> ExecutionResult[Never]:
+    error = ExecutionError(
+        code=exc.code,
+        message=exc.message,
+        violations=exc.violations,
+        log_path=exc.log_path,
+    )
+    if exc.status == ResultStatus.CORRUPTED:
+        return ExecutionResultFactory.corrupted(action=action, error=error, next_action=exc.next_action)
+    if exc.status == ResultStatus.ERROR:
+        return ExecutionResultFactory.failed(action=action, error=error, next_action=exc.next_action)
+    return ExecutionResultFactory.blocked(action=action, error=error, next_action=exc.next_action)
+
+
+class CliResultEmitter:
+    def __init__(
+        self,
+        *,
+        default_formatter: ResultFormatterProtocol,
+        error_formatter: ResultFormatterProtocol,
+        result_writer: StreamWriterProtocol,
+        error_writer: StreamWriterProtocol,
+    ) -> None:
+        self._default_formatter = default_formatter
+        self._error_formatter = error_formatter
+        self._result_writer = result_writer
+        self._error_writer = error_writer
+
+    def emit_result(
+        self,
+        result: ResultProtocol[Any],
+        *,
+        io: CliIO,
+        renderer: ResultFormatterProtocol | None = None,
+    ) -> int:
+        formatter = renderer or self._default_formatter
+        self._result_writer(formatter(result), io=io)
+        return resolve_exit_code(result.status)
+
+    def emit_error(self, action: str, exc: ApplicationError, *, io: CliIO) -> int:
+        result = map_application_error(action, exc)
+        self._error_writer(self._error_formatter(result), io=io)
+        return resolve_exit_code(result.status)
+```
+
+### `cli/router/executor.py`
+```python
+from typing import Any, TypeVar
+
+from pydantic import BaseModel
+
+from py_sdd_toolkit.app.context import SharedContext
+from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
+from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
+from py_sdd_toolkit.app.results.protocol import ResultProtocol
+from py_sdd_toolkit.cli.parser import CliCommandBindingProtocol
+
+TInput = TypeVar("TInput")
+
+
+class CliActionExecutor:
     def __init__(
         self,
         *,
         context: SharedContext,
         action_registry: ActionRegistry,
         input_validator: ActionInputValidator | None = None,
-        human_bindings: Mapping[str, CliCommandBindingProtocol[Sequence[str]]] | None = None,
-        agent_bindings: Mapping[str, CliCommandBindingProtocol[str]] | None = None,
     ) -> None:
         self._context = context
         self._action_registry = action_registry
         self._input_validator = input_validator or ActionInputValidator()
-        self._human_bindings = dict(human_bindings or {})
-        self._agent_bindings = dict(agent_bindings or {})
 
-    def dispatch_agent(
+    def __call__(
         self,
-        argv: Sequence[str],
-        *,
-        stdin: TextIO | None = None,
-        stdout: TextIO | None = None,
-        stderr: TextIO | None = None,
-    ) -> int:
-        out = stdout or sys.stdout
-        action = ""
-        try:
-            if len(argv) == 2 and (argv[0] == "schema" or argv[1] == "--schema"):
-                target_action = argv[1] if argv[0] == "schema" else argv[0]
-                schema = self._action_registry.input_schema(target_action)
-                result: ExecutionResult[Any] = ExecutionResultFactory.ok(
-                    action=f"schema:{target_action}",
-                    data={"action": target_action, "json_schema": schema},
-                )
-                return self._emit_json(result, CliMode.AGENT, out)
+        action_name: str,
+        raw_input: TInput,
+        binding: CliCommandBindingProtocol[TInput],
+    ) -> ResultProtocol[Any]:
+        input_dto = self._build_input_dto(action_name, raw_input, binding)
+        return self._execute_action(action_name, input_dto)
 
-            action, raw_payload = self._parse_agent_argv(argv, stdin or sys.stdin)
-            descriptor = self._action_registry.get(action)
-            binding = self._agent_bindings.get(action) or CliAgentCommandBinding(action=action)
-            parsed_payload = binding.parse_args(raw_payload)
-            input_dto = self._input_validator(descriptor, parsed_payload)
-            orchestrator = descriptor.orchestrator_factory(self._context)
-            result = orchestrator.execute(input_dto)
-            out.write(binding.render(result) + "\n")
-            return resolve_exit_code(result.status)
-        except ApplicationError as exc:
-            return self._emit_app_error(action or "agent", exc, CliMode.AGENT, out)
+    def input_schema(self, action_name: str) -> dict[str, Any]:
+        return self._action_registry.input_schema(action_name)
 
-    def dispatch_human(
+    def _build_input_dto(
         self,
-        argv: Sequence[str],
-        *,
-        stdout: TextIO | None = None,
-        stderr: TextIO | None = None,
-    ) -> int:
-        out = stdout or sys.stdout
-        err = stderr or sys.stderr
-        use_json, clean_argv = self._extract_json_flag(argv)
-        action = clean_argv[0] if clean_argv else ""
+        action_name: str,
+        raw_input: TInput,
+        binding: CliCommandBindingProtocol[TInput],
+    ) -> BaseModel:
+        action = self._action_registry.get(action_name)
+        parsed_payload = binding.parse_args(raw_input)
+        return self._input_validator(action, parsed_payload)
+
+    def _execute_action(
+        self,
+        action_name: str,
+        input_dto: BaseModel,
+    ) -> ResultProtocol[Any]:
+        action = self._action_registry.get(action_name)
+        orchestrator = action.orchestrator_factory(self._context)
+        return orchestrator.execute(input_dto)
+```
+
+### `cli/router/dispatchers/human.py` e `cli/router/dispatchers/agent.py`
+```python
+class HumanModeDispatcher:
+    def __call__(self, argv: Sequence[str], *, io: CliIO) -> int:
+        return self._dispatch(argv, io)
+
+    def _dispatch(self, argv: Sequence[str], io: CliIO) -> int:
+        invocation = self._argv_parser(argv)
+        emitter = self._select_emitter(invocation.as_json)
         try:
-            if not action:
+            if not invocation.action:
                 raise BlockedActionError(
                     code=ErrorCode.INVALID_ARGUMENT,
                     message="Subcomando obrigatório não informado.",
                 )
-            descriptor = self._action_registry.get(action)
-            binding = self._human_bindings.get(action) or CliHumanCommandBinding(action=action)
-            parsed_payload = binding.parse_args(clean_argv[1:])
-            input_dto = self._input_validator(descriptor, parsed_payload)
-            orchestrator = descriptor.orchestrator_factory(self._context)
-            result = orchestrator.execute(input_dto)
-            if use_json:
-                return self._emit_json(result, CliMode.HUMAN, out)
-            out.write(binding.render(result) + "\n")
-            return resolve_exit_code(result.status)
+            resolved_args = self._stdin_resolver(invocation.args, io.stdin)
+            binding = self._resolve_binding(invocation.action)
+            result = self._executor(invocation.action, resolved_args, binding)
+            renderer = None if invocation.as_json else binding.render
+            return emitter.emit_result(result, io=io, renderer=renderer)
         except ApplicationError as exc:
-            if use_json:
-                return self._emit_app_error(action or "cli", exc, CliMode.HUMAN, out)
-            return self._emit_human_error(action or "cli", exc, err)
+            return emitter.emit_error(invocation.action or "cli", exc, io=io)
 
-    def _extract_json_flag(self, argv: Sequence[str]) -> tuple[bool, list[str]]: ...
-    def _parse_agent_argv(self, argv: Sequence[str], stdin: TextIO) -> tuple[str, str]: ...
-    def _emit_json(self, result: ExecutionResult[Any], mode: CliMode, out: TextIO) -> int: ...
-    def _emit_app_error(self, action: str, exc: ApplicationError, mode: CliMode, out: TextIO) -> int: ...
-    def _emit_human_error(self, action: str, exc: ApplicationError, err: TextIO) -> int: ...
+
+class AgentModeDispatcher:
+    def __call__(self, argv: Sequence[str], *, io: CliIO) -> int:
+        return self._dispatch(argv, io)
+
+    def _dispatch(self, argv: Sequence[str], io: CliIO) -> int:
+        action = ""
+        try:
+            invocation = self._argv_parser(argv)
+            if isinstance(invocation, AgentSchemaRequest):
+                action = invocation.action
+                return self._dispatch_schema(action, io)
+            action = invocation.action
+            return self._dispatch_action(invocation, io)
+        except ApplicationError as exc:
+            return self._emitter.emit_error(action or "agent", exc, io=io)
+```
+
+### `cli/router/router.py` e `cli/router/factory.py`
+```python
+class CliRouter:
+    def __init__(self, *, dispatchers: Mapping[CliMode, CliModeDispatcherProtocol]) -> None:
+        self._dispatchers: dict[CliMode, CliModeDispatcherProtocol] = dict(dispatchers)
+
+    def dispatch(
+        self,
+        mode: CliMode,
+        argv: Sequence[str],
+        *,
+        io: CliIO | None = None,
+    ) -> int:
+        dispatcher = self._dispatchers.get(mode)
+        if dispatcher is None:
+            raise BlockedActionError(
+                code=ErrorCode.INVALID_ARGUMENT,
+                message=f"Modo CLI não suportado: {mode.value}.",
+            )
+        return dispatcher(argv, io=io or CliIO())
+
+
+class CliRouterFactory:
+    @staticmethod
+    def create(
+        *,
+        context: SharedContext,
+        action_registry: ActionRegistry,
+        input_validator: ActionInputValidator | None = None,
+        human_bindings: Mapping[str, CliCommandBindingProtocol[Sequence[str]]] | None = None,
+        agent_bindings: Mapping[str, CliCommandBindingProtocol[str]] | None = None,
+    ) -> CliRouter: ...
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `sdd_agent schema <action>` e `sdd_agent <action> --schema` retornam `exit_code = 0` e envelope JSON com `status == "ok"` e `data == {"action": <action>, "json_schema": <schema>}`.
-2. `dispatch_agent` lê payload de `--input`, de `stdin` não-TTY ou assume `{}` quando omitido/TTY, resolve o `ActionDescriptor` no `ActionRegistry`, valida via `ActionInputValidator`, executa o orquestrador e emite exclusivamente um único objeto JSON válido em `stdout`.
-3. Erros de ação inexistente, argumentos inválidos ou JSON/schema inválido em `dispatch_agent` retornam `exit_code = 1` (`BLOCKED`, `INVALID_ARGUMENT`) com envelope JSON válido em `stdout` e nunca bloqueiam em prompts interativos.
-4. `dispatch_human` suporta `--json` antes ou depois do subcomando produzindo o mesmo envelope JSON canônico (inclusive em `ApplicationError`), e ambos os modos usam bindings via `CliCommandBindingProtocol` (`CliHumanCommandBinding` / `CliAgentCommandBinding`) validando o payload contra o mesmo `InputDTO` da ação.
-5. Sem `--json`, `dispatch_human` renderiza saída legível via `binding.render(result)` em sucesso/resultado do orquestrador e formata `ApplicationError` via `HumanResultFormatter` em `stderr` com o `exit_code` correspondente.
-6. Cobertura de 5 a 10 testes unitários em `tests/cli/test_router.py` com `ruff` e `mypy --strict` limpos.
+1. `CliRouter` despacha exclusivamente via `dispatch(mode, argv, *, io=None)` sobre seu registry `Mapping[CliMode, CliModeDispatcherProtocol]` (suportando injeção de dispatchers customizados que implementem o protocolo e lançando `BlockedActionError(INVALID_ARGUMENT)` para modo não registrado).
+2. `CliIO()` usa `NullStdin`, `NullOutputStream` e `NullOutputStream` como defaults seguros (sem ler de `sys.stdin` nem escrever em `sys.stdout`/`sys.stderr`); `PassthroughStdinResolver` opera como função identidade, `AgentStdinResolver` prioriza `--input` -> pipe não-TTY -> `"{}"`, e `StdoutWriter`/`StderrWriter`/`NoOpOutputWriter` roteiam a saída explicitamente.
+3. No modo `CliMode.AGENT` (via `CliRouterFactory.create(...)`), `schema <action>` e `<action> --schema` retornam `exit_code = 0` com envelope JSON (`status == "ok"`, `data == {"action": <action>, "json_schema": <schema>}`); comandos com `--input`, `stdin` não-TTY ou omitido/TTY (`NullStdin`) validam o `InputDTO`, executam o orquestrador e emitem exclusivamente um único objeto JSON válido em `io.stdout` (sem prompts interativos).
+4. Erros de ação inexistente, argumentos/flags inválidos, JSON/schema inválido ou qualquer `ApplicationError` (`BLOCKED`, `CORRUPTED`, `ERROR`) no modo `CliMode.AGENT` preservam o `status` e `exit_code` correspondentes (`1`, `2`, `3`) com envelope JSON válido em `io.stdout` e nada em `io.stderr`.
+5. No modo `CliMode.HUMAN`, `--json` (antes ou depois do subcomando, inclusive sem subcomando) emite o envelope JSON canônico em `io.stdout` (sucesso e `ApplicationError`); sem `--json`, renderiza sucesso via `binding.render(result)` em `io.stdout` e `ApplicationError` via `HumanResultFormatter` em `io.stderr` com o `exit_code` correspondente.
+6. Todos os *callables* de `cli/router/` delegam `__call__` a métodos privados semânticos (sem lógica de negócio no corpo de `__call__`), e a suíte cobre 5 a 10 testes unitários em `tests/cli/test_router.py` com `ruff` e `mypy --strict` limpos.

@@ -1,8 +1,8 @@
 ---
-approved: true
+approved: false
 implemented: false
 needs_review: false
-spec_version: 6
+spec_version: 7
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---
 
@@ -25,7 +25,7 @@ Estabelecer a fundação tipada e extensível de contratos do `py-sdd-toolkit` *
 - Pacote `app/results/` com `status.py` (`ResultStatus`), subpacote `models/` (`WarningItem`, `ActionActor`, `NextAction`), `ResultProtocol[TOutput_co]`, `ExecutionResult[TOutput_co]` (modelo imutável com helpers de inspeção de erros) e `ExecutionResultFactory` (`factory.py`, fábrica dedicada separada do modelo).
 - Pacote `app/state/` com hierarquia abstrata de estados (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`), subpacote `models/` (`WorkflowContext`, `StateSnapshot` compondo os estados tipados com serialização determinística para `str`) e `StateValidatorPort` (gancho em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`).
 - Contratos de `app/`: `SharedContext` (`app/context.py`), pacote `app/commands/` (`BaseCommand` com `execute()` e `undo()`, `ReversibleCommand`, `IrreversibleCommand` e `IrreversibleCommandError`), `BaseContainer`, `BaseOrchestrator` (fábrica de `UseCase`) e `BaseUseCase` (`run()` + pilha LIFO fixa + `rollback()`) (`app/base/`), e subpacotes `app/registry/skills/` (`SkillDescriptor`, `SkillRegistry`, exceções de skill) e `app/registry/actions/` (`ActionDescriptor`, `ActionRegistry`, `ActionInputValidator`, exceções de ação).
-- Borda `cli/` (`cli/models.py`, `cli/utils/`, `cli/formatters/`, `cli/parser/`, `cli/router.py`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
+- Borda `cli/` (`cli/models.py`, `cli/utils/`, `cli/formatters/`, `cli/parser/`, `cli/router/`) e composition root `main.py` expondo `main` (`sdd`) e `main_agent` (`sdd_agent`), incluindo consulta de JSON Schema por ação, validação de entrada JSON no `sdd_agent`, flag global `--json` no `sdd`, mapeamento `ResultStatus -> exit_code` e formatação de `next_action` por modo.
 - Atualização da documentação normativa de `docs/references/` para refletir os novos contratos da camada `app/`.
 
 ### 1.3 Fora do Escopo
@@ -77,7 +77,36 @@ src/py_sdd_toolkit/
 │   │   ├── models.py             # CliCommandBindingProtocol
 │   │   ├── human.py              # CliHumanCommandBinding e defaults do modo humano
 │   │   └── agent.py              # CliAgentCommandBinding e defaults do modo agente
-│   └── router.py                 # CliRouter: despacho dual sdd / sdd_agent, consulta de schema e validação fail-fast
+│   └── router/                   # Submódulo de roteamento CLI dual por composição
+│       ├── __init__.py           # Reexporta CliRouter, CliRouterFactory, CliIO, protocolos e colaboradores (__all__)
+│       ├── models.py             # HumanInvocation, AgentSchemaRequest, AgentActionInvocation e alias AgentInvocation
+│       ├── ports.py              # CliResultEmitterProtocol e CliModeDispatcherProtocol
+│       ├── streams/              # Streams, Null Objects e estratégias simétricas de stdin/stdout/stderr
+│       │   ├── __init__.py       # Reexporta protocolos, CliIO, Null Objects, resolvers de stdin e writers de saída (__all__)
+│       │   ├── ports.py          # StdinPort, OutputStreamPort, StdinResolverProtocol e StreamWriterProtocol
+│       │   ├── models.py         # CliIO (defaults seguros: NullStdin, NullOutputStream, NullOutputStream)
+│       │   ├── null_stdin.py     # NullStdin (read() -> "", isatty() -> True)
+│       │   ├── null_output.py    # NullOutputStream (write(data) -> len(data))
+│       │   ├── passthrough_stdin.py # PassthroughStdinResolver[T] (função identidade de repasse sem consumir stdin)
+│       │   ├── agent_stdin.py    # AgentStdinResolver (prioriza --input, depois pipe não-TTY, fallback "{}")
+│       │   ├── stdout_writer.py  # StdoutWriter (escreve linha em io.stdout)
+│       │   ├── stderr_writer.py  # StderrWriter (escreve linha em io.stderr)
+│       │   └── noop_writer.py    # NoOpOutputWriter (descarte silencioso de saída)
+│       ├── parsers/              # Parsers puros de argv por modo (isolados de cli/parser/)
+│       │   ├── __init__.py       # Reexporta HumanArgvParser e AgentArgvParser (__all__)
+│       │   ├── human.py          # HumanArgvParser (extrai flag --json em qualquer posição, action opcional e args)
+│       │   └── agent.py          # AgentArgvParser (detecta schema/--schema, action e --input; valida flags)
+│       ├── emitters/             # Tradução de ApplicationError e emissão por composição
+│       │   ├── __init__.py       # Reexporta map_application_error e CliResultEmitter (__all__)
+│       │   ├── error_mapper.py   # map_application_error(action, exc) -> ExecutionResult[Never]
+│       │   └── emitter.py        # CliResultEmitter (compõe formatters e StreamWriterProtocol de resultado/erro)
+│       ├── dispatchers/          # Dispatchers concretos por modo seguindo CliModeDispatcherProtocol
+│       │   ├── __init__.py       # Reexporta HumanModeDispatcher e AgentModeDispatcher (__all__)
+│       │   ├── human.py          # HumanModeDispatcher (modo humano com suporte a --json)
+│       │   └── agent.py          # AgentModeDispatcher (modo agente JSON + consulta de JSON Schema)
+│       ├── executor.py           # CliActionExecutor (pipeline comum ActionRegistry -> binding -> ActionInputValidator -> orchestrator; + input_schema)
+│       ├── router.py             # CliRouter (despachante puro por composição via registry Mapping[CliMode, CliModeDispatcherProtocol])
+│       └── factory.py            # CliRouterFactory (monta o grafo padrão de CliRouter)
 └── app/                          # Camada de aplicação (NUNCA importa cli/)
     ├── __init__.py
     ├── context.py                # AppConfig e SharedContext
@@ -292,16 +321,27 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
   - `human.py` — `CliHumanCommandBinding`: dataclass imutável implementando `CliCommandBindingProtocol[Sequence[str]]` para o modo humano, com seus defaults locais (`parse_args` retornando `{}` e `render` via `default_factory=HumanResultFormatter`).
   - `agent.py` — `CliAgentCommandBinding`: dataclass imutável implementando `CliCommandBindingProtocol[str]` para o modo agente, com seus defaults locais (`parse_args` *pass-through*/identidade retornando o payload bruto inalterado e `render` via `default_factory` retornando `JsonResultFormatter(mode=CliMode.AGENT)`).
   - `__init__.py` — fachada do submódulo exportando `CliCommandBindingProtocol`, `CliHumanCommandBinding` e `CliAgentCommandBinding` via `__all__`.
-- **`cli/router.py` (`CliRouter`):**
-  - **Modo `sdd_agent` (`dispatch_agent(argv)`):**
-    - `sdd_agent schema <action>` ou `sdd_agent <action> --schema`: retorna o JSON Schema do `InputDTO` da ação dentro do envelope JSON padrão (`status: "ok"`, `data: {"action": ..., "json_schema": ...}`).
-    - `sdd_agent <action> [--input <json>]`: lê JSON de `--input`, ou de `stdin` (quando não-TTY e não vazio), ou `{}` se omitido; resolve o `ActionDescriptor` no `ActionRegistry`, obtém o `CliAgentCommandBinding` (registrado ou padrão), aplica `binding.parse_args(raw_payload)`, valida imediatamente via `ActionInputValidator(descriptor, parsed_payload)`; executa o orquestrador; emite `binding.render(result)` (exclusivamente JSON válido no `stdout`); nunca bloqueia em prompts interativos.
-  - **Modo `sdd` (`dispatch_human(argv)`):**
-    - Suporta flag global `--json` (antes ou depois do subcomando), produzindo exatamente o mesmo envelope JSON do `sdd_agent`.
-    - Resolve o `ActionDescriptor` no `ActionRegistry`, obtém o `CliHumanCommandBinding` da ação (registrado ou padrão), aplica `binding.parse_args(clean_argv[1:])`, valida o payload resultante contra o mesmo `InputDTO` via `ActionInputValidator` e renderiza via `JsonResultFormatter(mode=CliMode.HUMAN)(result)` (com `--json`) ou `binding.render(result)` (modo humano), evitando divergência de contrato entre modos.
+- **`cli/router/` (Subpacote de Roteamento Dual por Composição):**
+  - **`streams/` (Tratamento simétrico de `stdin`, `stdout` e `stderr`):**
+    - `ports.py`: `StdinPort` (`read`, `isatty`), `OutputStreamPort` (`write`), `StdinResolverProtocol[TRawInput_contra, TResolvedInput_co]` e `StreamWriterProtocol`.
+    - `null_stdin.py` (`NullStdin`: `read() -> ""`, `isatty() -> True`, nunca bloqueia) e `null_output.py` (`NullOutputStream`: `write(data) -> len(data)`, descarte silencioso).
+    - `models.py`: `CliIO` (`@dataclass(frozen=True)`) com defaults seguros (`stdin=NullStdin()`, `stdout=NullOutputStream()`, `stderr=NullOutputStream()`), isolando completamente `cli/router/` de acesso implícito a `sys.stdin`/`sys.stdout`/`sys.stderr`.
+    - Estratégias *callable* (`__call__` apenas delegando a método privado semântico): `PassthroughStdinResolver[T]` (identidade de repasse para modos sem `stdin`), `AgentStdinResolver` (`--input` -> pipe não-TTY -> `"{}"`), `StdoutWriter`, `StderrWriter` e `NoOpOutputWriter`.
+  - **`parsers/` (Parsers puros de `argv`, isolados de `cli/parser/`):**
+    - `HumanArgvParser` (*callable*): extrai `--json` em qualquer posição, subcomando opcional e argumentos restantes em `HumanInvocation`.
+    - `AgentArgvParser` (*callable*): identifica consulta de schema (`schema <action>` ou `<action> --schema`) retornando `AgentSchemaRequest` ou execução (`<action> [--input <json>]`) retornando `AgentActionInvocation`, rejeitando flags inválidas com `BlockedActionError(INVALID_ARGUMENT)`.
+  - **`emitters/`:**
+    - `map_application_error(action, exc) -> ExecutionResult[Never]`: traduz `ApplicationError` preservando `status` (`BLOCKED`, `CORRUPTED`, `ERROR`), `code`, `message`, `violations`, `log_path` e `next_action` via `ExecutionResultFactory`.
+    - `CliResultEmitter` (implementa `CliResultEmitterProtocol`): compõe `default_formatter`, `error_formatter`, `result_writer` e `error_writer`, permitindo montar sem duplicação o emissor JSON (`StdoutWriter` em resultado e erro) e o emissor humano (`StdoutWriter` em resultado e `StderrWriter` em erro).
+  - **`executor.py` (`CliActionExecutor`, *callable*):** centraliza o pipeline comum `ActionRegistry.get -> binding.parse_args -> ActionInputValidator -> orchestrator_factory(context).execute` e expõe `input_schema(action)` para consultas de schema.
+  - **`dispatchers/` (implementam `CliModeDispatcherProtocol` com `__call__` enxuto delegando a `_dispatch`):**
+    - **`AgentModeDispatcher` (`CliMode.AGENT`):** responde a `sdd_agent schema <action>` / `sdd_agent <action> --schema` com envelope JSON (`status: "ok"`, `data: {"action": ..., "json_schema": ...}`); para execução, resolve o payload via `AgentStdinResolver`, obtém o `CliAgentCommandBinding`, executa via `CliActionExecutor` e emite exclusivamente um único JSON válido em `io.stdout` (inclusive em `ApplicationError`), sem prompts interativos.
+    - **`HumanModeDispatcher` (`CliMode.HUMAN`):** parseia `argv` via `HumanArgvParser`, seleciona o emitter (`json_emitter` se `--json`, senão `human_emitter`), aplica `PassthroughStdinResolver` nos argumentos, executa via `CliActionExecutor` com `CliHumanCommandBinding` e emite JSON canônico em `io.stdout` (com `--json`) ou saída legível via `binding.render` em `io.stdout` (e `HumanResultFormatter` em `io.stderr` em `ApplicationError`).
+  - **`router.py` (`CliRouter`):** despachante puro por composição que mantém um registry imutável `Mapping[CliMode, CliModeDispatcherProtocol]` e expõe unicamente `dispatch(mode: CliMode, argv: Sequence[str], *, io: CliIO | None = None) -> int` (sem métodos hardcoded por modo; lança `BlockedActionError(INVALID_ARGUMENT)` para modo não registrado).
+  - **`factory.py` (`CliRouterFactory`):** fábrica dedicada que monta o grafo padrão de `CliRouter` (`CliActionExecutor`, `HumanModeDispatcher`, `AgentModeDispatcher` e seus emitters/parsers/resolvers).
 - **`main.py`:**
   - Expõe `main(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd`) e `main_agent(argv: Sequence[str] | None = None) -> int` (entrypoint `sdd_agent`).
-  - Instancia `SharedContext`, `ActionRegistry`, `SkillRegistry` e `CliRouter` por invocação (sem estado global mutável). Qualquer erro inesperado não capturado no bootstrap retorna `exit_code = 3` com envelope JSON válido em modo JSON/agente e rastreamento apenas em `stderr`.
+  - Instancia `SharedContext`, `ActionRegistry`, `SkillRegistry` e `CliRouter` (via `CliRouterFactory`) por invocação, sem estado global mutável, conectando explicitamente os streams do processo via `CliIO` (`main`: `stdout=sys.stdout, stderr=sys.stderr` com `stdin=NullStdin()`; `main_agent`: `stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr`) e delegando para `router.dispatch(CliMode.HUMAN, ...)` / `router.dispatch(CliMode.AGENT, ...)`. Qualquer erro inesperado não capturado no bootstrap retorna `exit_code = 3` com envelope JSON válido em modo JSON/agente e rastreamento apenas em `stderr`.
 
 ### 4.6 Alinhamento Documental (`docs/references/`)
 - Atualizar `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md` para documentar formalmente `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator` e `SkillRegistry`.
@@ -350,9 +390,9 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [09_action_registry](tasks/09_action_registry/TASK.md) | `task` | `5` | `01_gestao_de_erros`, `04_estados_abstratos_e_validador`, `05_modelos_resultado`, `08_ciclo_de_vida_app` | `implemented` |
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `implemented` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `6` | `06_protocolo_e_execution_result` | `implemented` |
-| [12_cli_router](tasks/12_cli_router/TASK.md) | `task` | `6` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
-| [13_main_composition_root](tasks/13_main_composition_root/TASK.md) | `task` | `6` | `02_skill_registry`, `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter`, `12_cli_router` | `pending` |
-| [14_alinhamento_documentacao](tasks/14_alinhamento_documentacao/TASK.md) | `task` | `6` | `13_main_composition_root` | `pending` |
+| [12_cli_router](tasks/12_cli_router/TASK.md) | `task` | `7` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `pending` |
+| [13_main_composition_root](tasks/13_main_composition_root/TASK.md) | `task` | `7` | `02_skill_registry`, `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter`, `12_cli_router` | `pending` |
+| [14_alinhamento_documentacao](tasks/14_alinhamento_documentacao/TASK.md) | `task` | `7` | `13_main_composition_root` | `pending` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -368,4 +408,5 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | `4` | `2026-12-22` | Decomposto `BaseUseCase` no subpacote `app/base/use_case/` com colaboradores dedicados (`LoggerType`/`UseCaseLoggerFactory`, `ports.py`, `StatePreconditionValidator`, `NextActionValidator`, `CommandExecutor` com pilha LIFO polimórfica e `UseCaseErrorHandler`), além de `@property @abstractmethod action` e `@final` em `run`/`__call__`. |
 | `5` | `2026-12-22` | Extraída a validação/parse de `InputDTO` do `ActionRegistry` para `ActionInputValidator` em `app/registry/actions/input_validator.py`, ajustando o fluxo de `CliRouter` (`sdd` e `sdd_agent`) e o alinhamento documental. |
 | `6` | `2026-12-22` | Reestruturada a borda `cli/`: movido `STATUS_TO_EXIT_CODE` para `cli/models.py`; criado o subpacote `cli/utils/` (`exit_code.py` com `resolve_exit_code`, `flags.py` com `params_to_cli_flags` e `json.py` com `serialize_json`); promovido `cli/formatter.py` para o subpacote `cli/formatters/` (`models.py`, `next_action.py`, `json.py`, `human.py`) com `ResultFormatterProtocol`, `FormattedNextAction`, `JsonEnvelope`, `NextActionFormatter`, `JsonResultFormatter` e `HumanResultFormatter`; substituído `CliCommandBinding` pelo subpacote `cli/parser/` (`CliCommandBindingProtocol`, `CliHumanCommandBinding` e `CliAgentCommandBinding`) unificando o pipeline de `parse_args`/`render` no `CliRouter`. |
+| `7` | `2026-12-22` | Promovido `cli/router.py` ao subpacote composicional `cli/router/`: `CliRouter` reduzido a despachante puro com registry `Mapping[CliMode, CliModeDispatcherProtocol]` e método único `dispatch(mode, argv, *, io=None)`; introduzido `CliRouterFactory`, `CliActionExecutor`, subpacote `streams/` com tratamento simétrico de `stdin`/`stdout`/`stderr` (`StdinPort`/`NullStdin`, `OutputStreamPort`/`NullOutputStream`, `CliIO`, `PassthroughStdinResolver`, `AgentStdinResolver`, `StdoutWriter`, `StderrWriter`, `NoOpOutputWriter`), subpacote `parsers/` (`HumanArgvParser`, `AgentArgvParser`), subpacote `emitters/` (`map_application_error`, `CliResultEmitter`) e subpacote `dispatchers/` (`HumanModeDispatcher`, `AgentModeDispatcher`); atualizado `main.py` para construir via `CliRouterFactory` e despachar com `CliIO` explícito. |
 <!-- SDD-VERSIONS-END -->

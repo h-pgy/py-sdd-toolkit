@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 6
+spec_version: 7
 depends_on:
   - 02_skill_registry
   - 09_action_registry
@@ -18,8 +18,8 @@ fast_track: false
 ## 1. Objetivo
 Implementar o *composition root* em `src/py_sdd_toolkit/main.py` responsável por:
 
-- Instanciar todas as dependências da aplicação por invocação (`AppConfig`, `SharedContext`, `ActionRegistry`, `SkillRegistry`, `ActionInputValidator` e `CliRouter`) via `build_router()`, sem estado global mutável.
-- Expor os entrypoints `main` (`sdd`) e `main_agent` (`sdd_agent`) já declarados em `[project.scripts]` no `pyproject.toml`.
+- Instanciar todas as dependências da aplicação por invocação (`AppConfig`, `SharedContext`, `ActionRegistry`, `SkillRegistry`, `ActionInputValidator` e `CliRouter` via `CliRouterFactory.create(...)`) em `build_router()`, sem estado global mutável.
+- Expor os entrypoints `main` (`sdd`) e `main_agent` (`sdd_agent`) já declarados em `[project.scripts]` no `pyproject.toml`, conectando explicitamente os streams do processo via `CliIO` (`main`: `stdout=sys.stdout, stderr=sys.stderr` mantendo `stdin=NullStdin()`; `main_agent`: `stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr`) e delegando para `router.dispatch(CliMode.HUMAN, ...)` e `router.dispatch(CliMode.AGENT, ...)`.
 - Capturar erros inesperados durante o bootstrap ou despacho e convertê-los em `exit_code = 3` (`INTERNAL_ERROR`), emitindo envelope JSON válido em `stdout` nos modos agente/`--json` e escrevendo o traceback técnico exclusivamente em `stderr`.
 
 ## 2. Dependências Prévias
@@ -27,7 +27,7 @@ Implementar o *composition root* em `src/py_sdd_toolkit/main.py` responsável po
 - `09_action_registry` (fornece `ActionRegistry` e `ActionInputValidator`).
 - `10_contexto_e_container` (fornece `AppConfig` e `SharedContext`).
 - `11_cli_models_e_formatter` (fornece `CliMode`, `JsonResultFormatter` e `resolve_exit_code`).
-- `12_cli_router` (fornece `CliRouter` com `dispatch_human` e `dispatch_agent`).
+- `12_cli_router` (fornece `CliRouter`, `CliRouterFactory` e `CliIO`).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
@@ -37,7 +37,7 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
 - `src/py_sdd_toolkit/app/results/` — `ExecutionResult`, `ExecutionResultFactory` (Tasks 05–06).
 - `src/py_sdd_toolkit/app/registry/actions/` — `ActionRegistry`, `ActionInputValidator` (Task 09).
 - `src/py_sdd_toolkit/app/context.py` — `AppConfig`, `SharedContext` (Task 10).
-- `src/py_sdd_toolkit/cli/` — `CliMode`, `JsonResultFormatter`, `resolve_exit_code` (Task 11) e `CliRouter` (Task 12).
+- `src/py_sdd_toolkit/cli/` — `CliMode`, `JsonResultFormatter`, `resolve_exit_code` (Task 11), `CliRouter`, `CliRouterFactory` e `CliIO` (Task 12).
 
 ## 4. Escopo de Criação/Alteração da Task
 
@@ -47,7 +47,7 @@ src/py_sdd_toolkit/
              #     main_agent() (sdd_agent) e tratamento de erro de bootstrap
 ```
 
-Cada chamada a `main()` ou `main_agent()` constrói um grafo novo de dependências via `build_router()` (sem singletons globais), repassa `argv` ao método correspondente do `CliRouter` e garante a segregação estrita `stdout` vs. `stderr` mesmo em exceções inesperadas.
+Cada chamada a `main()` ou `main_agent()` constrói um grafo novo de dependências via `build_router()` (sem singletons globais), injeta os streams do processo explicitamente via `CliIO`, repassa `(mode, argv, io=...)` ao `CliRouter.dispatch(...)` e garante a segregação estrita `stdout` vs. `stderr` mesmo em exceções inesperadas.
 
 ## 5. Contratos e Snippets de Referência
 
@@ -69,7 +69,7 @@ from py_sdd_toolkit.app.results.execution import ExecutionResult
 from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.cli.formatters import JsonResultFormatter
 from py_sdd_toolkit.cli.models import CliMode
-from py_sdd_toolkit.cli.router import CliRouter
+from py_sdd_toolkit.cli.router import CliIO, CliRouter, CliRouterFactory
 from py_sdd_toolkit.cli.utils import resolve_exit_code
 
 
@@ -81,7 +81,7 @@ def build_router(project_root: Path | None = None) -> CliRouter:
         action_registry=action_registry,
         skill_registry=skill_registry,
     )
-    return CliRouter(
+    return CliRouterFactory.create(
         context=context,
         action_registry=action_registry,
         input_validator=ActionInputValidator(),
@@ -113,7 +113,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     as_json = "--json" in args
     try:
         router = build_router()
-        return router.dispatch_human(args)
+        io = CliIO(stdout=sys.stdout, stderr=sys.stderr)
+        return router.dispatch(CliMode.HUMAN, args, io=io)
     except Exception as exc:
         return _handle_bootstrap_error(
             exc,
@@ -128,7 +129,8 @@ def main_agent(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     try:
         router = build_router()
-        return router.dispatch_agent(args)
+        io = CliIO(stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+        return router.dispatch(CliMode.AGENT, args, io=io)
     except Exception as exc:
         return _handle_bootstrap_error(
             exc,
@@ -140,9 +142,9 @@ def main_agent(argv: Sequence[str] | None = None) -> int:
 ```
 
 ## 6. Critérios Objetivos de Conclusão
-1. `build_router(project_root=...)` instancia novos `ActionRegistry`, `SkillRegistry`, `SharedContext` e `CliRouter` por chamada, sem compartilhar estado global mutável entre invocações.
-2. `main(argv)` delega para `CliRouter.dispatch_human(args)` e retorna seu `exit_code`.
-3. `main_agent(argv)` delega para `CliRouter.dispatch_agent(args)` e retorna seu `exit_code`.
+1. `build_router(project_root=...)` instancia novos `ActionRegistry`, `SkillRegistry`, `SharedContext` e `CliRouter` (via `CliRouterFactory.create(...)`) por chamada, sem compartilhar estado global mutável entre invocações.
+2. `main(argv)` monta `CliIO(stdout=sys.stdout, stderr=sys.stderr)` (mantendo `NullStdin` padrão), delega para `router.dispatch(CliMode.HUMAN, args, io=io)` e retorna seu `exit_code`.
+3. `main_agent(argv)` monta `CliIO(stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)`, delega para `router.dispatch(CliMode.AGENT, args, io=io)` e retorna seu `exit_code`.
 4. Exceções inesperadas no bootstrap/despacho de `main_agent()` ou `main(["--json", ...])` retornam `exit_code = 3`, escrevem exclusivamente um envelope JSON válido (`status == "error"`, `error.code == "INTERNAL_ERROR"`) em `stdout` e enviam o traceback apenas para `stderr`.
 5. Exceções inesperadas em `main()` sem `--json` retornam `exit_code = 3`, não poluem `stdout` e escrevem traceback + mensagem de erro em `stderr`.
 6. Cobertura de 5 a 10 testes unitários em `tests/test_main.py` com `ruff` e `mypy --strict` limpos.

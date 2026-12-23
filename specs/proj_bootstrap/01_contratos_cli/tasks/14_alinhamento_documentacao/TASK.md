@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 6
+spec_version: 7
 depends_on:
   - 13_main_composition_root
 allowed_wiring_files:
