@@ -1,5 +1,5 @@
 ---
-approved: false
+approved: true
 implemented: false
 needs_review: false
 spec_version: 7
