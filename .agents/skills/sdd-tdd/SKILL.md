@@ -3,7 +3,7 @@ name: sdd-tdd
 description: >-
   Etapa 4 (Testes TDD - Red Phase) do SDD em modo Fase 0 (Bootstrap sem CLI),
   executada por task. Valida a suíte completa atual, cria o plano declarativo
-  TESTS.md sem código (alvo 5, máximo 10 testes por task), cria stubs mínimos,
+  TESTS.md sem código (alvo 5, máximo 15 testes por task), cria stubs mínimos,
   implementa os testes em fase Red limpa e registra o hash SHA-256 do arquivo
   de teste em TESTS.md.
 ---
@@ -22,8 +22,9 @@ description: >-
 
 ## 2. Política Anti-Bloat por Task
 - Alvo esperado: ~5 testes de alto valor por task.
-- Teto máximo obrigatório: 10 testes por task.
-- Agrupe asserções fortemente relacionadas no mesmo caso de teste em vez de multiplicar testes triviais.
+- Teto padrão: 15 testes por task.
+- Agrupe asserções fortemente relacionadas no mesmo caso de teste em vez de multiplicar testes triviais, mas **nunca crie testes inchados** misturando múltiplos cenários ou comportamentos distintos apenas para caber no teto.
+- Sempre que perceber que seria necessário inchar testes para respeitar o teto de 15, **pergunte antes ao usuário** se ele libera ultrapassar o limite; com liberação explícita, escreva a quantidade necessária de testes focados e registre a liberação no cabeçalho de `TESTS.md`.
 
 ## 3. Passo A: Plano Declarativo em `TESTS.md` (Sem Código)
 Crie `<task_dir>/TESTS.md` com o frontmatter YAML canônico:

@@ -34,8 +34,9 @@ tests/
 ## 2. Politica Anti-Bloat e Escopo por Task
 
 - **Alvo:** ~5 testes de alto valor por task.
-- **Teto obrigatorio:** no maximo 10 testes por task.
+- **Teto padrao:** no maximo 15 testes por task.
 - Priorize casos de teste coesos que validem comportamento observavel, contratos de DTO, fluxos principais e erros/invariantes criticos, evitando proliferacao de testes triviais de getters ou detalhes internos.
+- Nunca crie testes inchados misturando varios cenarios distintos apenas para caber no teto; quando a task precisar de mais de 15 testes para manter cada caso focado, peca liberacao explicita ao usuario antes de ultrapassar o limite.
 
 ---
 
