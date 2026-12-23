@@ -14,7 +14,10 @@ description: >-
 1. Valide antes de iniciar:
    - `git branch --show-current` corresponde ao nome exato do `<epico>` e não é `main`/`master`.
    - `<spec_dir>/SPEC.md` tem `approved: true`.
-   - `<task_dir>/TASK.md` tem `approved: true`, `implemented: false`, `task_type: task | bugfix`, `spec_version` compatível com `SPEC.md`, e todas as tasks listadas em `depends_on` têm `implemented: true`.
+   - `<task_dir>/TASK.md` tem `approved: true`, `implemented: false`, `spec_version` compatível com `SPEC.md`, todas as tasks listadas em `depends_on` têm `implemented: true`, e a combinação `(task_type, requires_tests)` exige TDD:
+     - `task_type: task | bugfix`: exige `requires_tests: true` (ou omitido por retrocompatibilidade). Se `requires_tests: false`, PARE imediatamente e reporte estado corrompido (`task`/`bugfix` nunca podem pular TDD).
+     - `task_type: docs | config | deploy`: só entra em `sdd-tdd` se `requires_tests: true` estiver explicitamente definido. Se `requires_tests: false` (ou omitido), PARE imediatamente, não crie `TESTS.md` e oriente o usuário a seguir diretamente para `sdd-implementation`.
+     - `task_type: refactor`: PARE imediatamente e redirecione para `sdd-refactor`.
    - `AGENTS.md` (ou `CLAUDE.md`) na raiz declara `SDD_TEST_CMD` válido dentro do bloco `<!-- SDD-CONFIG-START -->`. Se `SDD_TEST_CMD` estiver ausente ou vazio, PARE imediatamente e informe ao usuário (nunca chute o runner de testes).
 2. Execute `SDD_TEST_CMD` para validar o baseline da suíte completa:
    - O baseline deve estar 100% verde. Se qualquer teste anterior estiver quebrado, PARE imediatamente e reporte ao usuário.

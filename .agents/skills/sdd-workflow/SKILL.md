@@ -26,8 +26,8 @@ specs/<epico>/<NN_nome_spec>/
 ├── REVIEW.md             (relatório enxuto dividido em Bugfixes e Refatoração)
 └── tasks/
     └── <NN_nome_task>/
-        ├── TASK.md       (frontmatter com task_type: task | bugfix | refactor e spec_version: <N>)
-        └── TESTS.md      (apenas para task_type: task | bugfix)
+        ├── TASK.md       (frontmatter com task_type: task | bugfix | refactor | docs | config | deploy, requires_tests e spec_version: <N>)
+        └── TESTS.md      (apenas quando requires_tests: true — obrigatório em task/bugfix; opcional em docs/config/deploy; proibido em refactor e quando requires_tests: false)
 ```
 
 ## 3. Máquina de Estados (Inspeção Direta de `specs/`)
@@ -36,14 +36,16 @@ Antes de decidir a etapa, execute `git branch --show-current` para identificar o
 2. `IDEACAO.md` com `approved: true`, `requires_ui_mock: true` e `MOCK.md` ausente ou `approved: false` -> despachar para `sdd-ui-mock`.
 3. Pré-requisitos aprovados e `SPEC.md` ausente, com `approved: false` ou com `needs_review: true` -> despachar para `sdd-planning` (criação ou revisão obrigatória de spec impactada antes do breakdown).
 4. `SPEC.md` com `approved: true` e `needs_review` ausente ou `false`, sem tasks criadas em `tasks/` (ou pedido explícito de novas tasks / bugfix / refactor / fast-track / conversão de itens `[x]` no `REVIEW.md`) -> despachar para `sdd-breakdown`.
-5. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) com `task_type: task | bugfix` e `TESTS.md` ausente, `approved: false` ou `implemented: false` -> despachar para `sdd-tdd` na task selecionada.
-6. Task pendente (`implemented: false`) com `task_type: task | bugfix` e `TESTS.md` com `approved: true` e `implemented: true` -> despachar para `sdd-implementation` na task selecionada.
-7. Task pendente (`implemented: false`) com `task_type: refactor` e `TASK.md` com `approved: true` -> despachar diretamente para `sdd-refactor` (pula `sdd-tdd`; testes travados por hash).
+5. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) cuja política exige TDD — isto é, `task_type: task | bugfix` (onde `requires_tests: true` é obrigatório; se `requires_tests: false`, PARE e reporte estado corrompido) ou `task_type: docs | config | deploy` com `requires_tests: true` — e `TESTS.md` ausente, `approved: false` ou `implemented: false` -> despachar para `sdd-tdd` na task selecionada.
+6. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) pronta para implementação:
+   - com `requires_tests: true` (`task | bugfix`, ou `docs | config | deploy` com opt-in `requires_tests: true`) e `TESTS.md` com `approved: true` e `implemented: true` -> despachar para `sdd-implementation` na task selecionada;
+   - com `task_type: docs | config | deploy`, `requires_tests: false` (default quando omitido) e `TASK.md` com `approved: true` -> validar que `TESTS.md` não existe (se existir, PARE e reporte estado corrompido) e despachar diretamente para `sdd-implementation` (pula `sdd-tdd`).
+7. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) com `task_type: refactor` e `TASK.md` com `approved: true` -> validar que `TESTS.md` não existe e despachar diretamente para `sdd-refactor` (pula `sdd-tdd`; testes travados por hash).
 8. Todas as tasks com `implemented: true` e `REVIEW.md` ausente ou `approved: false` -> despachar para `sdd-review` em sessão limpa.
 9. Todas as tasks com `implemented: true` e `REVIEW.md` com `approved: true` sem itens `[x]` pendentes de conversão -> executar `SDD_TEST_CMD` e `SDD_CHECK_CMD`; estando 100% verdes e limpos, atualizar `implemented: true` no frontmatter de `SPEC.md` para fechar a spec.
 
 ## 4. Ciclo de Vida da Spec e Fast-Track (Spec-Anchored com Versionamento)
-- A `SPEC.md` é a âncora viva da funcionalidade e permanece sempre em um **arquivo único** (nunca são criados arquivos `SPEC_v<N>.md`): bugfixes, refatorações e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `task_type: refactor` ou `task_type: task`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
+- A `SPEC.md` é a âncora viva da funcionalidade e permanece sempre em um **arquivo único** (nunca são criados arquivos `SPEC_v<N>.md`): bugfixes, refatorações, ajustes documentais/config/deploy e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `refactor`, `task`, `docs`, `config` ou `deploy`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
 - Toda `TASK.md` grava no frontmatter YAML a `spec_version` vigente da `SPEC.md` no momento de sua criação, preservando a rastreabilidade entre cada task e a versão do contrato no registro de versões da `SPEC.md`.
 - Se uma alteração ou nova task contradisser algum contrato da `SPEC.md` atual:
   - Caso **nenhuma task da spec tenha sido implementada ainda** (`implemented: true` em nenhuma task), a `SPEC.md` é atualizada diretamente no lugar (sem incrementar `spec_version` nem adicionar entrada ao registro de versões), solicitando nova aprovação humana.

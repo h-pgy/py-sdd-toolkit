@@ -4,9 +4,10 @@ description: >-
   Etapa 3 (Decupagem em Tasks) do SDD e entrada do Fast-Track em modo Fase 0
   (Bootstrap sem CLI). Lê SPEC.md, docs/references/architecture.md,
   CODIGO_RELACIONADO.md e REVIEW.md, fatia o trabalho em tasks autocontidas
-  (task_type: task | bugfix | refactor e spec_version) em
-  tasks/<NN_nome>/TASK.md, atualiza a versão e o registro de versões da SPEC.md
-  (arquivo único) em caso de conflito de contrato e atualiza o painel da SPEC.md.
+  (task_type: task | bugfix | refactor | docs | config | deploy, requires_tests
+  e spec_version) em tasks/<NN_nome>/TASK.md, atualiza a versão e o registro de
+  versões da SPEC.md (arquivo único) em caso de conflito de contrato e atualiza
+  o painel da SPEC.md.
 ---
 
 # Agente de Decupagem em Tasks (sdd-breakdown - Etapa 3 - Fase 0 Bootstrap)
@@ -27,14 +28,19 @@ description: >-
    ---
    approved: false
    implemented: false
-   task_type: task
+   task_type: task # task | bugfix | refactor | docs | config | deploy
+   requires_tests: true # obrigatório true em task/bugfix; default false (opt-in true) em docs/config/deploy; false em refactor
    spec_version: <N>
    depends_on: []
    allowed_wiring_files: []
    fast_track: false
    ---
    ```
-   (Preencha `depends_on` com os identificadores das tasks prévias, ex.: `["01_nome_task"]`, e `allowed_wiring_files` com eventuais arquivos de integração/fachada que a task precisa editar, ex.: `__init__.py`, `app/context.py`, `router.py`.)
+   - **Política de `task_type` e `requires_tests` (trava assimétrica):**
+     - `task` e `bugfix`: **`requires_tests: true` é obrigatório** (nunca pode ser `false`).
+     - `docs` (documentação, guias, `README`, `docs/references/`, skills), `config` (ferramentas, CI, linter, `pyproject.toml`, `.env` templates) e `deploy` (pipelines de release, Docker, manifestos/scripts de deploy): **`requires_tests: false` por padrão** (isentos de `sdd-tdd`), podendo ser elevados explicitamente para `requires_tests: true` caso a task inclua lógica ou script executável testável. NUNCA classifique código de negócio/produção como `docs`, `config` ou `deploy` para contornar TDD.
+     - `refactor`: `requires_tests: false` (pula `sdd-tdd`; testes existentes permanecem travados por hash).
+   - Preencha `depends_on` com os identificadores das tasks prévias (ex.: `["01_nome_task"]`) e `allowed_wiring_files` com eventuais arquivos de integração/fachada ou arquivos existentes que a task precisa editar (ex.: `__init__.py`, `app/context.py`, `router.py`, arquivos em `docs/`).
 4. Preencha cada `TASK.md` de forma enxuta contendo:
    - Objetivo específico da task (qual fatia da `SPEC.md` ela resolve).
    - Dependências prévias (quais tasks precisam estar prontas antes).
@@ -43,7 +49,7 @@ description: >-
      1. **Árvore de localização dos arquivos** em bloco ` ```text ``` ` indicando `[C]` (criação) ou `[A]` (alteração / `allowed_wiring_files`) e comentário curto do papel de cada arquivo na própria linha; mantenha a coluna do `#` alinhada em toda a árvore e quebre comentários mais longos nas linhas seguintes mantendo o alinhamento exato na mesma coluna do `#` (evitando linhas longas).
      2. **Parágrafo curto opcional** abaixo da árvore apenas quando houver informações adicionais relevantes (ex.: detalhes de wiring, restrições ou observações que não caibam no comentário da árvore), sem tabela redundante.
    - Contratos e Snippets de Referência: blocos de código curtos e tipados exibindo **os contratos públicos** (assinaturas de classes, métodos, protocolos, enums, exceções e campos/tipos de DTOs) e **os métodos/funções que implementam a lógica central** da task (ex.: validadores de invariantes, algoritmos-chave, fluxo principal de execução/rollback ou despacho), omitindo boilerplate repetitivo para facilitar a revisão humana antes do TDD.
-   - Critérios objetivos de conclusão da task (testáveis em 5 a 10 testes).
+   - Critérios objetivos de conclusão da task: testáveis em 5 a 10 testes quando `requires_tests: true`, ou checklist objetivo e verificável (sem testes artificiais) quando `requires_tests: false`.
 
 ## 3. Modo Pós-Review (Conversão de `<spec_dir>/REVIEW.md` Aprovado)
 Quando acionada após `sdd-review` com `REVIEW.md` (`approved: true`) contendo itens marcados `[x]`:
@@ -65,12 +71,12 @@ Todo código desenvolvido no fluxo SDD possui uma `SPEC.md` relacionada. Portant
        2. Incremente `spec_version` no frontmatter de `<spec_dir>/SPEC.md` e redefina `approved: false`.
        3. Atualize o corpo de `<spec_dir>/SPEC.md` com o novo contrato e adicione uma nova linha no **Registro de Versões** (entre `<!-- SDD-VERSIONS-START -->` e `<!-- SDD-VERSIONS-END -->`, criando a seção caso ainda não exista na spec) descrevendo objetivamente o que mudou da versão anterior para a nova.
        4. Peça aprovação humana explícita (`Sim / Não`) e, após aprovação, atualize `approved: true` em `SPEC.md`. Somente então prossiga com a criação da task (vinculada à nova `spec_version`).
-3. Crie a nova `tasks/<NN_nome_task>/TASK.md` com `fast_track: true`, `spec_version` ativa e `task_type: bugfix | refactor | task`.
+3. Crie a nova `tasks/<NN_nome_task>/TASK.md` com `fast_track: true`, `spec_version` ativa, `task_type: bugfix | refactor | task | docs | config | deploy` e `requires_tests` compatível com a política do `task_type`.
 4. Documente no `TASK.md` o comportamento atual vs. esperado (no caso de `bugfix`) ou a melhoria estrutural sem mudança comportamental (no caso de `refactor`), os ponteiros `arquivo:linha` do código relacionado e o escopo exato da intervenção.
 
 ## 5. Aprovação, Sincronização do Painel e Fechamento
-1. Apresente o mapa de tasks (ordem, tipo `task`/`bugfix`/`refactor`, `spec_version`, dependências, código relacionado e resumo de cada uma) ao usuário e peça aprovação explícita (`Sim / Não`).
+1. Apresente o mapa de tasks (ordem, tipo `task`/`bugfix`/`refactor`/`docs`/`config`/`deploy`, `requires_tests`, `spec_version`, dependências, código relacionado e resumo de cada uma — destacando explicitamente toda task com `requires_tests: false`) ao usuário e peça aprovação explícita (`Sim / Não`).
 2. Após confirmação explícita (`Sim`):
    - Atualize `approved: true` no frontmatter de cada `TASK.md` aprovada.
    - Sincronize manualmente a tabela entre `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->` na `SPEC.md` listando todas as tasks (`Task`, `Tipo`, `Spec Version`, `Depende de`, `Status`).
-3. NUNCA execute `git commit`. Informe qual é a próxima task pronta para execução e oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-tdd` (para `task`/`bugfix`) ou `sdd-refactor` (para `refactor`).
+3. NUNCA execute `git commit`. Informe qual é a próxima task pronta para execução e oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-tdd` (quando `requires_tests: true`), `sdd-implementation` (para `docs`/`config`/`deploy` com `requires_tests: false`) ou `sdd-refactor` (para `refactor`).

@@ -1,8 +1,9 @@
 ---
-approved: false
+approved: true
 implemented: false
-task_type: task
-spec_version: 8
+task_type: docs
+requires_tests: false
+spec_version: 9
 depends_on:
   - 13_main_composition_root
 allowed_wiring_files:
@@ -16,60 +17,65 @@ fast_track: false
 # Task 14: Alinhamento Documental Normativo (`docs/references/`)
 
 ## 1. Objetivo
-Atualizar a documentação normativa de arquitetura em `docs/references/` para refletir formalmente os contratos implementados nas Tasks 01–13 (`app/error_handling/`, `app/registry/skills/`, `app/registry/actions/`, `app/state/`, `app/results/`, `app/commands/`, `SharedContext -> BaseContainer -> BaseOrchestrator (factory) -> BaseUseCase (run/LIFO/rollback) -> BaseCommand / ReversibleCommand / IrreversibleCommand`, `ResultProtocol` e separação de exceções `services/` vs. `app/`), mantendo a auditoria `sdd-architecture-check` 100% consistente com o código.
+Alinhar a documentação arquitetural em `docs/references/` com os contratos implementados nas Tasks 01–13 respeitando rigorosamente a fronteira entre **padrão universal** e **especialização do projeto**:
+1. Em `docs/references/architecture_standard/` (`README.md`, `app_layer.md` e `checklist.md`), promover apenas os aprimoramentos **universais e 100% agnósticos de domínio**:
+   - adotar `app/base` (módulo `base.py` ou subpacote `base/`) com `BaseContainer`, `BaseOrchestrator` como **fábrica de `BaseUseCase`** (instanciando um `BaseUseCase` limpo a cada execução, sem estado residual entre chamadas) e `BaseUseCase` centralizando o ciclo de execução e a captura/mapeamento uniforme de exceções;
+   - explicitar a fronteira genérica de exceções (`services/` define exceções locais herdando da stdlib Python sem importar `app/` ou `<interface>/`; `app/` centraliza captura e mapeamento na sua base de execução).
+2. Em `docs/references/architecture.md`, registrar de forma **enxuta e normativa** o mapa arquitetural, os invariantes auditáveis pelo `sdd-architecture-check` e os `allowed_wiring_files` específicos do `py-sdd-toolkit` (sem incluir receitas passo a passo de implementação de novos comandos, que ficam para uma skill interna dedicada).
 
 ## 2. Dependências Prévias
 - `13_main_composition_root` (garante que todos os módulos e contratos de `app/`, `cli/` e `main.py` já estão implementados e validados).
 
 ## 3. Código Existente Relacionado (Reuso Obrigatório)
 Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.md):
-- `docs/references/architecture_standard/app_layer.md:1-26` — documento atual da camada `app/` a atualizar.
-- `docs/references/architecture.md:7-33` — especialização arquitetural do `py-sdd-toolkit` a atualizar.
-- `docs/references/architecture_standard/README.md:39-76` — árvore ilustrativa e matriz de dependências da camada `app/` a sincronizar.
-- `docs/references/architecture_standard/checklist.md:14-45` — critérios objetivos de auditoria (`sdd-architecture-check`) a sincronizar.
+- `docs/references/architecture_standard/app_layer.md:1-26` — guia universal da camada `app/` (refinamento mínimo e agnóstico).
+- `docs/references/architecture_standard/README.md:1-89` — índice e matriz universal de camadas (sincronização mínima de `app/base` e `BaseUseCase` opcional).
+- `docs/references/architecture_standard/checklist.md:1-50` — critérios objetivos universais de auditoria (`sdd-architecture-check`).
+- `docs/references/architecture.md:1-33` — especialização arquitetural normativa do `py-sdd-toolkit`.
 
 ## 4. Escopo de Criação/Alteração da Task
 
 ```text
 docs/references/
-├── architecture.md   # [A] Especialização arquitetural do py-sdd-toolkit
-│                     #     (visão geral, estados, fluxo CLI/app e wiring)
+├── architecture.md   # [A] Especialização normativa enxuta do py-sdd-toolkit
+│                     #     (mapa de app/, cli/, main.py, invariantes e wiring)
 └── architecture_standard/
-    ├── README.md     # [A] Organização lógica e tabela da camada app/
-    │                 #     sincronizadas com app_layer.md
-    ├── app_layer.md  # [A] Contratos normativos da camada app/ e política
-    │                 #     de exceções services/ vs. app/
-    └── checklist.md  # [A] Critérios objetivos de auditoria
-                      #     (sdd-architecture-check) atualizados
+    ├── README.md     # [A] Padrão universal atualizado: app/base (módulo ou
+    │                 #     subpacote) e fluxo BaseOrchestrator -> BaseUseCase
+    ├── app_layer.md  # [A] Padrão universal da camada app/: BaseContainer,
+    │                 #     BaseOrchestrator (fábrica), BaseUseCase (limpo por
+    │                 #     execução) e fronteira de exceções services/ vs. app/
+    └── checklist.md  # [A] Critérios universais sincronizados (agnósticos de
+                      #     domínio, sem termos específicos do py-sdd-toolkit)
 ```
 
-Todos os arquivos acima constam em `allowed_wiring_files` e serão sincronizados para refletir integralmente os contratos implementados nas Tasks 01–13 (`app/error_handling/`, `SharedContext -> BaseContainer -> BaseOrchestrator -> BaseUseCase -> BaseCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator`, `SkillRegistry` e borda `cli/`).
+Todos os arquivos acima constam em `allowed_wiring_files`. É expressamente **proibido** introduzir em `docs/references/architecture_standard/` qualquer nome ou contrato específico do `py-sdd-toolkit` (`SkillRegistry`, `ActionRegistry`, `ActionInputValidator`, `ErrorCode`, `BlockedActionError`, `CorruptedStateError`, `StateValidatorPort`, `ResultProtocol`, `ExecutionResult`, `sdd_agent`, `exit_code`, `schema_version`).
 
 ## 5. Contratos e Snippets de Referência
 
-### Fluxo Normativo a Documentar em `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md`
-```text
-main.py (Entrypoint mínimo: main / main_agent)
-  -> CliRunnerFactory / CliRunner (SharedContextFactory + CliRouterFactory + CliBootstrapErrorHandler)
-  -> CliRouter (sdd / sdd_agent) -> ActionRegistry (resolve ActionDescriptor) -> ActionInputValidator (valida InputDTO)
-  -> BaseContainer(SharedContext).build() -> BaseOrchestrator.execute(input_dto)
-  -> BaseUseCase.run(input_dto)  [instância limpa por execução + pilha LIFO fixa]
-       -> StateValidatorPort (Fase 1: invariantes -> CORRUPTED; Fase 2: pré-condições -> BLOCKED)
-       -> BaseCommand / ReversibleCommand / IrreversibleCommand (rollback LIFO em falha)
-       -> validação de NextAction (ActionRegistry + SkillRegistry)
-       -> ExecutionResult[TOutput] (implementa ResultProtocol[TOutput], sem exit_code/schema_version)
-  -> JsonResultFormatter / HumanResultFormatter (JSON ACI 10 chaves ou saída humana + exit_code)
+### Escopo Universal (`docs/references/architecture_standard/app_layer.md` e `checklist.md`)
+```markdown
+- [ ] `BaseOrchestrator` atua como fábrica de `BaseUseCase`, instanciando um `BaseUseCase` limpo a cada execução (sem estado residual entre chamadas).
+- [ ] `services/` define exceções locais herdando de exceções semânticas da stdlib Python e nunca importa `app/` ou `<interface>/`.
+- [ ] A captura e o mapeamento uniforme de exceções de domínio ficam centralizados na base de execução da camada `app/` (`BaseUseCase`, orquestrado via `BaseOrchestrator`).
 ```
 
-### Política de Exceções a Documentar em `docs/references/architecture_standard/checklist.md`
-```markdown
-- [ ] `services/` define exceções locais herdando da stdlib Python e nunca importa `app/` ou `cli/`.
-- [ ] `app/error_handling/` centraliza o gestor de erros (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), enquanto exceções específicas de domínio moram em seus respectivos submódulos herdando destas bases; `app/` nunca usa `exit_code` ou `schema_version`.
-- [ ] `BaseOrchestrator` atua como fábrica de `BaseUseCase` (sem estado residual entre execuções) e `BaseUseCase` mantém pilha LIFO fixa com `rollback()`.
-```
+### Escopo Específico do Projeto (`docs/references/architecture.md` — Enxuto e Normativo)
+Deve cobrir em formato direto (sem tutorial passo a passo):
+1. **Visão Geral e Borda Dual (`cli/` + `main.py`):** `main.py` mínimo delegando para `CliRunnerFactory`/`CliRunner` (`sdd` humano + `--json` e `sdd_agent` JSON + JSON Schema), isolando `schema_version`, envelope JSON ACI (10 chaves) e `exit_code` (`0/1/2/3`) exclusivamente em `cli/` (`app/` nunca conhece detalhes de CLI).
+2. **Estrutura Normativa da Camada `app/`:**
+   - `app/context.py` (`SharedContext`, `AppConfig`) e `app/bootstrap.py` (`SharedContextFactory`);
+   - `app/error_handling/` (`ErrorCode`, `ErrorViolation`, `ExecutionError`, `ApplicationError`, `BlockedActionError`, `CorruptedStateError`, `InternalApplicationError`), com exceções específicas de submódulo herdando dessas bases;
+   - `app/results/` (`ResultProtocol`, `ExecutionResult`, `ExecutionResultFactory`, `ResultStatus`, `WarningItem`, `NextAction`);
+   - `app/state/` (`AbstractState`, `AbstractSpecState`, `AbstractTaskState`, `NeutralState`, `WorkflowContext`, `StateSnapshot`, `StateValidatorPort` — validação em duas fases: Fase 1 invariantes -> `CORRUPTED`; Fase 2 pré-condições -> `BLOCKED`);
+   - `app/commands/` (`BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `IrreversibleCommandError`);
+   - `app/base/` (`BaseContainer`, `BaseOrchestrator` como fábrica, `BaseUseCase` com execução `@final`, pilha LIFO fixa e `rollback()` idempotente);
+   - `app/registry/` (`ActionRegistry`, `ActionInputValidator`, `SkillRegistry`).
+3. **Skills e Ativos (`resources/`):** preservado.
+4. **Arquivos de Wiring Permitidos (`allowed_wiring_files`):** atualizado com fachadas `__init__.py`, composição/contexto em `app/` (`app/context.py`, `app/bootstrap.py`, registro de ações/skills) e roteamento/runner/bindings em `cli/`.
 
 ## 6. Critérios Objetivos de Conclusão
-1. `docs/references/architecture_standard/app_layer.md` documenta integralmente `app/error_handling/`, `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase`, `BaseCommand`, `ReversibleCommand`, `IrreversibleCommand`, `ResultProtocol`, `ActionRegistry`, `ActionInputValidator` e `SkillRegistry`.
-2. `docs/references/architecture.md` reflete a arquitetura efetiva de `app/`, `cli/` e `main.py` sem contradições com `app_layer.md`.
-3. `docs/references/architecture_standard/README.md` e `docs/references/architecture_standard/checklist.md` não contêm referências obsoletas contraditórias ao modelo `BaseOrchestrator -> BaseUseCase` e ao gestor central `app/error_handling/`.
-4. Testes de consistência documental (5 testes em `tests/test_architecture_docs.py`) validam a presença dos contratos normativos e a ausência de contradições, com suíte completa, `ruff` e `mypy --strict` 100% limpos.
+1. `docs/references/architecture_standard/app_layer.md`, `README.md` e `checklist.md` adotam como padrão universal e 100% agnóstico de domínio `app/base` (módulo ou subpacote), `BaseOrchestrator` como fábrica de `BaseUseCase` limpo por execução e a fronteira genérica de exceções (`services/` herdando da stdlib vs. captura centralizada em `app/`).
+2. Nenhum arquivo em `docs/references/architecture_standard/` cita contratos ou identificadores específicos do `py-sdd-toolkit` (`SkillRegistry`, `ActionRegistry`, `ActionInputValidator`, `ErrorCode`, `BlockedActionError`, `CorruptedStateError`, `StateValidatorPort`, `ResultProtocol`, `ExecutionResult`, `sdd_agent`, `exit_code`, `schema_version`).
+3. `docs/references/architecture.md` documenta de forma enxuta, normativa e sem contradições com o padrão universal a arquitetura concreta de `app/`, `cli/`, `main.py`, invariantes de erro/resultado/estado e `allowed_wiring_files`.
+4. Task estritamente documental (`task_type: docs`, `requires_tests: false`): nenhum arquivo de código em `src/` ou de teste em `tests/` é criado ou alterado, `TESTS.md` não existe, todos os `test_hash` das demais tasks permanecem íntegros, e a suíte completa (`SDD_TEST_CMD`) + checks (`SDD_CHECK_CMD`) permanecem 100% verdes.

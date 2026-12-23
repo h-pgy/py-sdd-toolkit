@@ -26,7 +26,7 @@ description: >-
 
 ## 3. Análise Cética (Postura Adversarial)
 Analise o diff consolidado em postura desconfiada buscando apenas problemas reais e acionáveis (evite nitpicks de estilo já cobertos pelo linter), consolidando sua revisão com o retorno de `sdd-architecture-check` em duas seções diretas por tipo de task (sem sobreposição de escopo):
-- `Bugfixes`: critérios de aceite macro não cobertos ou parcialmente atendidos, divergências de contrato, falhas de integração entre tasks, brechas básicas de segurança (injeção, validação de entrada, vazamento de segredos, permissões), edge cases críticos e eventuais achados de `Bugfixes` retornados por `sdd-architecture-check`.
+- `Bugfixes`: critérios de aceite macro não cobertos ou parcialmente atendidos, divergências de contrato, falhas de integração entre tasks, brechas básicas de segurança (injeção, validação de entrada, vazamento de segredos, permissões), edge cases críticos, eventual uso indevido de `task_type: docs | config | deploy` com `requires_tests: false` introduzindo lógica executável de produção sem testes, e eventuais achados de `Bugfixes` retornados por `sdd-architecture-check`.
 - `Refatoração`: incorpora integralmente os achados de `Refatoração (Arquitetura)` retornados por `sdd-architecture-check` (sob `### Arquitetura`) e complementa apenas com problemas transversais entre tasks fora do checklist arquitetural (duplicação relevante entre tasks, funções excessivamente longas/complexas, código morto/não utilizado e nomes confusos que prejudicam manutenção).
 
 ## 4. Template Enxuto de `<spec_dir>/REVIEW.md`
