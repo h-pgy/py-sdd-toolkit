@@ -44,6 +44,17 @@ from py_sdd_toolkit.cli.router import (
     StreamWriterProtocol,
     map_application_error,
 )
+from py_sdd_toolkit.cli.runner import (
+    DEFAULT_MODE_SPECS,
+    CliBootstrapErrorHandler,
+    CliBootstrapErrorHandlerProtocol,
+    CliModeSpec,
+    CliRunner,
+    CliRunnerFactory,
+    CliRunnerProtocol,
+    build_agent_io,
+    build_human_io,
+)
 from py_sdd_toolkit.cli.utils import (
     params_to_cli_flags,
     resolve_exit_code,
@@ -51,6 +62,7 @@ from py_sdd_toolkit.cli.utils import (
 )
 
 __all__ = [
+    "DEFAULT_MODE_SPECS",
     "SCHEMA_VERSION",
     "STATUS_TO_EXIT_CODE",
     "AgentActionInvocation",
@@ -61,15 +73,21 @@ __all__ = [
     "AgentStdinResolver",
     "CliActionExecutor",
     "CliAgentCommandBinding",
+    "CliBootstrapErrorHandler",
+    "CliBootstrapErrorHandlerProtocol",
     "CliCommandBindingProtocol",
     "CliHumanCommandBinding",
     "CliIO",
     "CliMode",
     "CliModeDispatcherProtocol",
+    "CliModeSpec",
     "CliResultEmitter",
     "CliResultEmitterProtocol",
     "CliRouter",
     "CliRouterFactory",
+    "CliRunner",
+    "CliRunnerFactory",
+    "CliRunnerProtocol",
     "FormattedNextAction",
     "HumanArgvParser",
     "HumanInvocation",
@@ -89,6 +107,8 @@ __all__ = [
     "StdinResolverProtocol",
     "StdoutWriter",
     "StreamWriterProtocol",
+    "build_agent_io",
+    "build_human_io",
     "map_application_error",
     "params_to_cli_flags",
     "resolve_exit_code",

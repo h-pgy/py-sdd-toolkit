@@ -409,7 +409,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [10_contexto_e_container](tasks/10_contexto_e_container/TASK.md) | `task` | `1` | `02_skill_registry`, `04_estados_abstratos_e_validador`, `08_ciclo_de_vida_app`, `09_action_registry` | `implemented` |
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `6` | `06_protocolo_e_execution_result` | `implemented` |
 | [12_cli_router](tasks/12_cli_router/TASK.md) | `task` | `7` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `implemented` |
-| [13_main_composition_root](tasks/13_main_composition_root/TASK.md) | `task` | `8` | `02_skill_registry`, `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter`, `12_cli_router` | `pending` |
+| [13_main_composition_root](tasks/13_main_composition_root/TASK.md) | `task` | `8` | `02_skill_registry`, `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter`, `12_cli_router` | `implemented` |
 | [14_alinhamento_documentacao](tasks/14_alinhamento_documentacao/TASK.md) | `task` | `8` | `13_main_composition_root` | `pending` |
 <!-- SDD-TASKS-END -->
 

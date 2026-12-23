@@ -35,6 +35,7 @@ from py_sdd_toolkit.app.base import (
     NextActionValidatorPort,
     SkillValidatorPort,
 )
+from py_sdd_toolkit.app.bootstrap import SharedContextFactory
 from py_sdd_toolkit.app.commands import (
     BaseCommand,
     IrreversibleCommand,
@@ -77,6 +78,7 @@ __all__ = [
     "ResultProtocol",
     "ReversibleCommand",
     "SharedContext",
+    "SharedContextFactory",
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",
