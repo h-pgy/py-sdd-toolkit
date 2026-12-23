@@ -415,7 +415,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [11_cli_models_e_formatter](tasks/11_cli_models_e_formatter/TASK.md) | `task` | `6` | `06_protocolo_e_execution_result` | `implemented` |
 | [12_cli_router](tasks/12_cli_router/TASK.md) | `task` | `7` | `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter` | `implemented` |
 | [13_main_composition_root](tasks/13_main_composition_root/TASK.md) | `task` | `8` | `02_skill_registry`, `09_action_registry`, `10_contexto_e_container`, `11_cli_models_e_formatter`, `12_cli_router` | `implemented` |
-| [14_alinhamento_documentacao](tasks/14_alinhamento_documentacao/TASK.md) | `docs` | `9` | `13_main_composition_root` | `pending` |
+| [14_alinhamento_documentacao](tasks/14_alinhamento_documentacao/TASK.md) | `docs` | `9` | `13_main_composition_root` | `implemented` |
 | [15_skills_use_case_e_comandos](tasks/15_skills_use_case_e_comandos/TASK.md) | `docs` | `9` | `14_alinhamento_documentacao` | `pending` |
 <!-- SDD-TASKS-END -->
 

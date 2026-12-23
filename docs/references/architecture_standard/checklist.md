@@ -22,10 +22,12 @@ Cada item deve ser avaliado de forma binária (**OK** / **Violação** / **N/A**
 
 ## 3. Camada `app/` (Orquestração e Injeção de Dependência)
 
-- [ ] `app/context.py` (`SharedContext`) centraliza configurações tipadas e recursos/adapters compartilhados, instanciados uma única vez no entrypoint da aplicação.
-- [ ] Todo caso de uso em `app/use_cases/<caso_de_uso>/` segue a estrutura `__init__.py` (fachada), `container.py` (herda de `BaseContainer`) e `orchestrator.py` (herda de `BaseOrchestrator`).
+- [ ] `app/context.py` (`SharedContext`) centraliza configurações tipadas e recursos/adapters compartilhados, instanciados no bootstrap/entrypoint da aplicação.
+- [ ] `app/base` (módulo `app/base.py` ou subpacote `app/base/`) define `BaseContainer`, `BaseOrchestrator` e `BaseUseCase`.
+- [ ] `BaseOrchestrator` atua como fábrica de `BaseUseCase`, instanciando um `BaseUseCase` limpo a cada execução (sem estado residual entre chamadas).
+- [ ] Todo caso de uso em `app/use_cases/<caso_de_uso>/` segue a estrutura `__init__.py` (fachada), `container.py` (herda de `BaseContainer`), `orchestrator.py` (herda de `BaseOrchestrator`) e `use_case.py` (herda de `BaseUseCase`).
 - [ ] `container.py` recebe `SharedContext` no `__init__`, instancia/reutiliza adapters, injeta-os nas portas (`ports.py`) dos serviços de domínio e retorna o orquestrador pronto.
-- [ ] `orchestrator.py` recebe suas dependências já montadas no `__init__` e coordena chamadas de `services/`, podendo ser testado diretamente com *doubles*/*fakes* sem depender do `container.py`.
+- [ ] `orchestrator.py` e `use_case.py` recebem suas dependências já montadas no `__init__` e coordenam chamadas de `services/`, podendo ser testados diretamente com *doubles*/*fakes* sem depender do `container.py`.
 - [ ] Quando há múltiplas interfaces de entrada (ex.: `cli/` e `api/`), todas acionam os mesmos casos de uso de `app/use_cases/` sem duplicar lógica de orquestração.
 
 ## 4. Submódulos de Serviços (`services/`)
@@ -42,7 +44,8 @@ Cada item deve ser avaliado de forma binária (**OK** / **Violação** / **N/A**
 
 - [ ] Toda operação recebe um único `InputDTO` tipado e retorna um único `OutputDTO` tipado, preferencialmente imutáveis (`frozen=True`), sem `dict` genérico, argumentos soltos ou vazamento de modelos de integrações/outros domínios.
 - [ ] Cada submódulo é dono dos seus próprios DTOs de fronteira (`models.py`).
-- [ ] Exceções específicas da operação ficam em `exceptions.py` (quando aplicável) e a captura/mapeamento uniforme de exceções de domínio fica centralizada no `BaseOrchestrator`.
+- [ ] `services/` define exceções locais herdando de exceções semânticas da stdlib Python e nunca importa `app/` ou `<interface>/`.
+- [ ] A captura e o mapeamento uniforme de exceções de domínio ficam centralizados na base de execução da camada `app/` (`BaseUseCase`, orquestrado via `BaseOrchestrator`).
 
 ## 6. Testes Espelhando a Arquitetura
 

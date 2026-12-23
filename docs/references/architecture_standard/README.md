@@ -17,7 +17,8 @@ Este documento define a **arquitetura padrão recomendada para qualquer projeto 
   - `integrations/`: isola toda comunicação externa para leitura ou escrita de dados e recursos.
 - **Fronteiras explícitas por DTOs:** todo módulo define obrigatoriamente suas entradas e saídas por meio de DTOs tipados.
 - **Isolamento de domínio e injeção de dependência:** um serviço de domínio nunca conhece outro serviço de domínio, podendo depender apenas de `utils/` e de abstrações (portas/interfaces) que representam integrações externas — permitindo trocar a implementação concreta sem impactar o domínio.
-- **Orquestração e DI na camada `app/`:** os casos de uso são compostos na camada `app/` por meio de um container (responsável por gerenciar e injetar as dependências concretas) e de um orquestrador herdado de uma classe base abstrata que padroniza o contrato de execução e o tratamento de erros em todo o projeto.
+- **Orquestração e DI na camada `app/`:** os casos de uso são compostos na camada `app/` por meio de um container (`BaseContainer`, responsável por gerenciar e injetar as dependências concretas), um orquestrador (`BaseOrchestrator`, atuando como fábrica que instancia um caso de uso limpo a cada execução) e um caso de uso base (`BaseUseCase`, que padroniza o ciclo de execução e centraliza a captura e o mapeamento uniforme de exceções em todo o projeto).
+- **Fronteira de exceções (`services/` vs. `app/`):** submódulos em `services/` definem suas exceções locais herdando de exceções semânticas da stdlib Python sem jamais importar `app/` ou `<interface>/`; a captura e o mapeamento uniforme dessas exceções ficam centralizados na base de execução da camada `app/` (`BaseUseCase`, orquestrado via `BaseOrchestrator`).
 - **Interface de entrada ("front") intercambiável e desacoplada de `app/`:** CLI (`cli/`), API HTTP (`api/`), web (`web/`), workers (`workers/`) ou qualquer outro ponto de entrada atuam apenas como camadas finas que interpretam a entrada, acionam um orquestrador de `app/` e formatam a saída, sem que `app/` dependa da interface.
 - **Testes unitários espelhando o código:** todo código deve possuir testes unitários que espelham diretamente a estrutura de diretórios e módulos do código-fonte (detalhes e convenções em `@docs/references/testing.md`).
 
@@ -41,19 +42,20 @@ A disposição dos pacotes e arquivos segue o papel lógico de cada camada (ilus
 │   ├── <interface>/                   # Front intercambiável (ex.: cli/, api/, web/, workers/)
 │   ├── app/                           # Obrigatório (desacoplado de front): casos de uso e DI
 │   │   ├── context.py                 # SharedContext: configuração e adapters compartilhados
-│   │   ├── base.py                    # BaseContainer e BaseOrchestrator
+│   │   ├── base/                      # (ou base.py) BaseContainer, BaseOrchestrator e BaseUseCase
 │   │   └── use_cases/
 │   │       └── <caso_de_uso>/
 │   │           ├── __init__.py        # Fachada do caso de uso
 │   │           ├── container.py       # DI Container do caso de uso (herda de BaseContainer)
-│   │           └── orchestrator.py    # Orquestrador concreto (herda de BaseOrchestrator)
+│   │           ├── orchestrator.py    # Orquestrador/fábrica concreta (herda de BaseOrchestrator)
+│   │           └── use_case.py        # Caso de uso concreto limpo por execução (herda de BaseUseCase)
 │   └── services/                      # Núcleo técnico e de negócio
 │       ├── domain/                    # Regras de negócio puras em submódulos granulares
 │       │   └── <grupo>/
 │       │       ├── __init__.py        # Fachada de Nível 2 (__all__)
 │       │       └── <operacao>/
 │       │           ├── __init__.py    # Fachada de Nível 1 (__all__)
-│       │           ├── exceptions.py  # Exceções da operação (opcional)
+│       │           ├── exceptions.py  # Exceções locais herdando da stdlib (opcional)
 │       │           ├── models.py      # InputDTO, OutputDTO e entidades locais
 │       │           ├── ports.py       # Contratos/interfaces (typing.Protocol) (opcional)
 │       │           └── service.py     # Classe principal callable (__call__)
@@ -69,7 +71,7 @@ A disposição dos pacotes e arquivos segue o papel lógico de cada camada (ilus
 | Camada | Responsabilidade | Pode Importar | Proibido Importar |
 |---|---|---|---|
 | `<interface>/` (`cli/`, `api/`, `web/`, etc.) | Parse de entrada, chamada aos orquestradores de `app/` e formatação de saída. | `app/` | `services/domain/`, `services/integrations/` |
-| `app/` | Contexto compartilhado (`SharedContext`), classes base (`BaseContainer`, `BaseOrchestrator`) e casos de uso em `use_cases/<caso_de_uso>/` (container específico + orquestrador). | `services/domain/`, `services/integrations/`, `services/utils/` | `<interface>/` |
+| `app/` | Contexto compartilhado (`SharedContext`), classes base em `app/base` (`BaseContainer`, `BaseOrchestrator`, `BaseUseCase`) e casos de uso em `use_cases/<caso_de_uso>/` (container, orquestrador/fábrica e caso de uso limpo por execução). | `services/domain/`, `services/integrations/`, `services/utils/` | `<interface>/` |
 | `services/domain/<grupo>/<operacao>/` | Regras de negócio puras em submódulos granulares autocontidos. | `services/utils/`, stdlib/tipos puros | Outros submódulos de `services/domain/`, `services/integrations/`, `app/`, `<interface>/` |
 | `services/integrations/` | Adaptadores para recursos externos (banco, Git, filesystem, APIs, subprocessos). | `services/utils/`, bibliotecas externas | `services/domain/`, `app/`, `<interface>/` |
 | `services/utils/` | Funções transversais puras e sem estado. | stdlib, libs utilitárias | `services/integrations/`, `services/domain/`, `app/`, `<interface>/` |
@@ -83,7 +85,7 @@ Consulte apenas o guia correspondente ao que você está desenhando ou implement
 | O que você está fazendo | Leia |
 |---|---|
 | Criando ou revisando submódulos em `services/` (`domain/`, `integrations/`, `utils/`), fachadas, DTOs ou portas | [services_modules.md](services_modules.md) |
-| Criando ou revisando `SharedContext`, `BaseContainer`, `BaseOrchestrator` ou casos de uso em `app/use_cases/` | [app_layer.md](app_layer.md) |
+| Criando ou revisando `SharedContext`, `BaseContainer`, `BaseOrchestrator`, `BaseUseCase` ou casos de uso em `app/use_cases/` | [app_layer.md](app_layer.md) |
 | Auditando conformidade arquitetural de um diff ou módulo (usado por `sdd-architecture-check` / `sdd-review`) | [checklist.md](checklist.md) |
 | Escrevendo classes, métodos, DTOs, exceções, configurações ou validando isolamento físico por task (`# sdd-task:`) | [../code_conventions/README.md](../code_conventions/README.md) |
 | Planejando ou escrevendo testes unitários, stubs e fixtures | [../testing.md](../testing.md) |

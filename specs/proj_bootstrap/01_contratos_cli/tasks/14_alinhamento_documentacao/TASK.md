@@ -1,6 +1,6 @@
 ---
 approved: true
-implemented: false
+implemented: true
 task_type: docs
 requires_tests: false
 spec_version: 9
