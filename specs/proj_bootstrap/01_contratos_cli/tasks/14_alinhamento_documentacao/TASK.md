@@ -2,7 +2,7 @@
 approved: false
 implemented: false
 task_type: task
-spec_version: 7
+spec_version: 8
 depends_on:
   - 13_main_composition_root
 allowed_wiring_files:
@@ -49,7 +49,8 @@ Todos os arquivos acima constam em `allowed_wiring_files` e serão sincronizados
 
 ### Fluxo Normativo a Documentar em `docs/references/architecture_standard/app_layer.md` e `docs/references/architecture.md`
 ```text
-main.py (Composition Root)
+main.py (Entrypoint mínimo: main / main_agent)
+  -> CliRunnerFactory / CliRunner (SharedContextFactory + CliRouterFactory + CliBootstrapErrorHandler)
   -> CliRouter (sdd / sdd_agent) -> ActionRegistry (resolve ActionDescriptor) -> ActionInputValidator (valida InputDTO)
   -> BaseContainer(SharedContext).build() -> BaseOrchestrator.execute(input_dto)
   -> BaseUseCase.run(input_dto)  [instância limpa por execução + pilha LIFO fixa]
