@@ -1,5 +1,7 @@
 """Formatador de NextAction por modo de operação da CLI."""
 
+import shlex
+
 from py_sdd_toolkit.app.results.models.next_action import NextAction
 from py_sdd_toolkit.cli.formatters.models import FormattedNextAction
 from py_sdd_toolkit.cli.models import CliMode
@@ -36,7 +38,7 @@ class NextActionFormatter:
         if not next_action.params:
             return f"sdd_agent {next_action.action}"
         payload = serialize_json(dict(next_action.params), sort_keys=True)
-        return f"sdd_agent {next_action.action} --input '{payload}'"
+        return f"sdd_agent {next_action.action} --input {shlex.quote(payload)}"
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/11_cli_models_e_formatter/TASK.md
     def _format_human_command(self, next_action: NextAction) -> str:

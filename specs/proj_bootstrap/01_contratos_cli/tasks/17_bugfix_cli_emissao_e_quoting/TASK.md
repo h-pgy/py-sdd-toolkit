@@ -1,6 +1,6 @@
 ---
-approved: false
-implemented: false
+approved: true
+implemented: true
 task_type: bugfix
 requires_tests: true
 spec_version: 9

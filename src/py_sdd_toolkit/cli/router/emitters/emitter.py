@@ -38,6 +38,9 @@ class CliResultEmitter(CliResultEmitterProtocol):
         io: CliIO,
         renderer: ResultFormatterProtocol | None = None,
     ) -> int:
+        if not result.is_ok:
+            self._error_writer(self._error_formatter(result), io=io)
+            return resolve_exit_code(result.status)
         formatter = renderer or self._default_formatter
         self._result_writer(formatter(result), io=io)
         return resolve_exit_code(result.status)
