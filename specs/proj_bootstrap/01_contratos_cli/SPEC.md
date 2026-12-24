@@ -421,6 +421,7 @@ Todos os DTOs e modelos de dados usam `pydantic.BaseModel` com `model_config = C
 | [17_bugfix_cli_emissao_e_quoting](tasks/17_bugfix_cli_emissao_e_quoting/TASK.md) | `bugfix` | `9` | `15_skills_use_case_e_comandos` | `implemented` |
 | [18_refactor_arquitetura_e_simplicidade](tasks/18_refactor_arquitetura_e_simplicidade/TASK.md) | `refactor` | `9` | `16_bugfix_use_case_lifecycle`, `17_bugfix_cli_emissao_e_quoting` | `implemented` |
 | [19_docs_referencia_testes](tasks/19_docs_referencia_testes/TASK.md) | `docs` | `9` | `15_skills_use_case_e_comandos` | `implemented` |
+| [20_reorganizacao_espelhamento_testes](tasks/20_reorganizacao_espelhamento_testes/TASK.md) | `config` | `9` | `18_refactor_arquitetura_e_simplicidade`, `19_docs_referencia_testes` | `pending` |
 <!-- SDD-TASKS-END -->
 
 ---
