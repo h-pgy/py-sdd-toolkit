@@ -1,5 +1,7 @@
 """Colaborador callable para validação de pré-condições de estado em duas fases."""
 
+from collections.abc import Callable
+
 from py_sdd_toolkit.app.error_handling.exceptions import InternalApplicationError
 from py_sdd_toolkit.app.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.app.state.models.context import WorkflowContext
@@ -31,13 +33,21 @@ class StatePreconditionValidator:
         return NeutralState()
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
-    def __call__(self, context: WorkflowContext, *, action: str) -> StateSnapshot:
+    def __call__(
+        self,
+        context: WorkflowContext,
+        *,
+        action: str,
+        on_state_evaluated: Callable[[StateSnapshot], None] | None = None,
+    ) -> StateSnapshot:
         if self._required_states == (NeutralState,):
             return self._initial_state.to_snapshot()
         if self._state_validator is None:
             raise InternalApplicationError(
                 f"StateValidatorPort ausente para ação com pré-condições: '{action}'."
             )
-        self._state_validator.validate_invariants(context)
+        invariant_state = self._state_validator.validate_invariants(context)
+        if on_state_evaluated is not None:
+            on_state_evaluated(invariant_state.to_snapshot())
         evaluated = self._state_validator.assert_preconditions(context, self._required_states)
         return evaluated.to_snapshot()

@@ -169,9 +169,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
     @final
     def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
-        context = self._resolve_context(input_dto)
+        context = WorkflowContext()
         self._state_snapshot = self._initial_state.to_snapshot()
         try:
+            context = self._resolve_context(input_dto)
             return self._execute_action(input_dto, context)
         except Exception as exc:
             return self._handle_error(exc, context)
@@ -182,7 +183,11 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         input_dto: TInput,
         context: WorkflowContext,
     ) -> ExecutionResult[TOutput]:
-        self._state_snapshot = self._state_precondition_validator(context, action=self.action)
+        self._state_snapshot = self._state_precondition_validator(
+            context,
+            action=self.action,
+            on_state_evaluated=self._update_state_snapshot,
+        )
         output = self._execute(input_dto)
         next_action = self._build_and_validate_next_action(output)
         return ExecutionResultFactory.ok(
@@ -193,6 +198,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             context=context,
             state=self._state_snapshot,
         )
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/16_bugfix_use_case_lifecycle/TASK.md
+    def _update_state_snapshot(self, snapshot: StateSnapshot) -> None:
+        self._state_snapshot = snapshot
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
     def _build_and_validate_next_action(self, output: TOutput) -> NextAction | None:
