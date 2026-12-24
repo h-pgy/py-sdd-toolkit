@@ -1,6 +1,6 @@
 ---
 approved: true
-implemented: false
+implemented: true
 requires_ui_mock: false
 ---
 
@@ -12,11 +12,11 @@ requires_ui_mock: false
 - Interface visual (`requires_ui_mock`): `false`
 
 ## 2. Problema e Objetivo
-Revisar e calibrar o **padrão arquitetural universal, a nomenclatura das camadas e artefatos, as convenções de código/testes e as skills SDD exportáveis** (padronizados em `docs/sdd_references/` e `.agents/skills/sdd-*`) **antes** do empacotamento e distribuição pelo `sdd init` (`03_init_projeto`).
+Revisar e calibrar o **padrão arquitetural universal, a nomenclatura das camadas e artefatos, as convenções de código/testes e as skills SDD exportáveis** (padronizados em `guidelines/py_sdd_toolkit/`, `guidelines/project/` e `.agents/skills/sdd-*`) **antes** do empacotamento e distribuição pelo `sdd init` (`00_03_init_projeto`).
 
-O modelo atual protege bem contra *God Classes* e acoplamento entre camadas, mas apresenta dois problemas principais: (a) impõe regras literais e cerimoniais (ex.: `BaseOrchestrator` obrigatório, nomes ambíguos como `app/`, `container` e `ports.py`, pasta intermediária `services/`, mistura conceitual entre `Protocol`, `DTO` e `Model`, "1 classe por arquivo" confundido com SRP, operações triviais forçadas em classes com `__call__`, `utils/` obrigado a usar DTOs e `Protocol`, `# sdd-task:` repetido em toda `class`/`def`, "alvo ~5 testes" induzindo testes inchados, e falta de critérios objetivos na hierarquia SDD ↔ código para fatiamento de specs e tasks); e (b) mantém acoplamentos específicos do bootstrap do `py-sdd-toolkit` em ativos que precisam ser **100% agnósticos** (`testing.md` misturando padrão universal com contratos ACI/exit codes, 5 skills citando `sdd-notes-reference`, e divergência de caminho `docs/references/` vs `docs/sdd_references/`).
+O modelo atual protege bem contra *God Classes* e acoplamento entre camadas, mas apresenta dois problemas principais: (a) impõe regras literais e cerimoniais (ex.: `BaseOrchestrator` obrigatório, nomes ambíguos como `app/`, `container` e `ports.py`, pasta intermediária `services/`, mistura conceitual entre `Protocol`, `DTO` e `Model`, "1 classe por arquivo" confundido com SRP, operações triviais forçadas em classes com `__call__`, `utils/` obrigado a usar DTOs e `Protocol`, `# sdd-task:` repetido em toda `class`/`def`, "alvo ~5 testes" induzindo testes inchados, e falta de critérios objetivos na hierarquia SDD ↔ código para fatiamento de specs e tasks); e (b) mistura ativos do toolkit e do projeto sob `docs/references/` além de manter acoplamentos específicos do bootstrap do `py-sdd-toolkit` em ativos que precisam ser **100% agnósticos** (`testing.md` misturando padrão universal com contratos locais, 5 skills citando `sdd-notes-reference`, e redação presa à Fase 0 do bootstrap).
 
-**Objetivo:** consolidar um padrão **opinativo, fortemente tipado, raso, 100% agnóstico de domínio e com fronteiras rígidas** (`<interface>/` → `application/` → `domain/` / `integrations/` → `utils/`), fundamentado em **SRP e OCP** com contrapesos explícitos de simplicidade e **anti-overengineering**, separação clara entre `protocols.py`, `dtos.py`, `models.py` e `constants.py`, testes atômicos, alinhamento objetivo 1:1 entre a hierarquia SDD e a arquitetura do código e caminho canônico `docs/sdd_references/`.
+**Objetivo:** consolidar um padrão **opinativo, fortemente tipado, raso, 100% agnóstico de domínio e com fronteiras rígidas** (`<interface>/` → `application/` → `domain/` / `integrations/` → `utils/`), fundamentado em **SRP e OCP** com contrapesos explícitos de simplicidade e **anti-overengineering**, separação clara entre `protocols.py`, `dtos.py`, `models.py` e `constants.py`, testes atômicos, alinhamento objetivo 1:1 entre a hierarquia SDD e a arquitetura do código e estrutura canônica `guidelines/{project,py_sdd_toolkit}/`.
 
 ## 3. Decisões Fechadas e Escopo (O que Entra)
 
@@ -53,11 +53,11 @@ src/<pacote>/
   - `constants.py` (enums e constantes globais estritamente **imutáveis**);
   - `exceptions.py` (exceções locais herdando da stdlib Python ou da hierarquia de `application/`).
 - **Direção de dependências preservada:**
-  - `<interface>/` → importa apenas `application/` (nunca `domain/` ou `integrations/`).
+  - `<interface>/` → importa `application/`, `utils/`, stdlib e bibliotecas da interface (nunca `domain/` ou `integrations/`).
   - `application/` → importa `domain/`, `integrations/` e `utils/` (nunca `<interface>/`).
   - `domain/<grupo>/<operacao>/` → importa apenas `utils/`, `domain/<grupo>/{models,constants}.py` (dados/constantes puros do próprio grupo), stdlib e tipos puros — nunca outro serviço de `domain/`, `integrations/`, `application/` ou `<interface>/`.
   - `integrations/` → importa apenas `utils/` e bibliotecas externas (nunca `domain/`, `application/` ou `<interface>/`).
-  - `utils/` → importa stdlib e libs técnicas básicas (nunca `integrations/`, `domain/`, `application/` ou `<interface>/`).
+  - `utils/` → importa stdlib e libs técnicas básicas (nunca `integrations/`, `domain/`, `application/` ou `<interface>/`). Todas as demais camadas podem consumir `utils/`.
 
 ### 3.2 Camada `application/` (`architecture_standard/application_layer.md`)
 - Manter `SharedContext` (`application/context.py`) para configuração tipada e recursos compartilhados.
@@ -81,7 +81,7 @@ Calibrar o rigor de acordo com o papel real de cada camada:
   - Não restringe exclusivamente a funções puras (permite função ou classe com `__call__`), mas dispensa `protocols.py`, `dtos.py` e fachada dupla.
   - Deve utilizar ao máximo **tipos básicos do Python** (ou tipos técnicos consolidados da stack do projeto, como `Path`, `pandas`, `geopandas`, etc.) diretamente nos argumentos e retornos; `constants.py` opcional para constantes imutáveis/enums.
 
-### 3.4 Convenções de Código (`docs/references/code_conventions/`)
+### 3.4 Convenções de Código (`guidelines/py_sdd_toolkit/code_conventions/`)
 - **Distinção explícita entre `Protocol`, `DTO`, `Model` e `Constants`:**
   - **`protocols.py` (`Protocol`):** contrato de **comportamento** — usado *apenas* em fronteira de I/O do `domain/` ou quando existem ≥ 2 implementações concretas reais (polimorfismo genuíno). Nunca em `utils/`, nunca em `integrations/` para embrulhar o próprio `client.py`, nunca para classe interna com implementação única sem I/O.
   - **`dtos.py` (`DTO`):** envelope de **fronteira** (`Input` / `Output`, `pydantic.BaseModel(frozen=True)`) nas bordas de `application/`, `domain/` e `integrations/`.
@@ -108,8 +108,8 @@ Calibrar o rigor de acordo com o papel real de cada camada:
 
 ### 3.5 Convenções de Testes (`testing_standard.md` + `testing.md` e `sdd-tdd`)
 - **Separação Universal vs. Especialização (mesmo modelo de `architecture_standard/` vs. `architecture.md`):**
-  - Criar **`docs/sdd_references/testing_standard.md`** 100% agnóstico e pronto para exportação (sem qualquer menção a `py-sdd-toolkit`, `state_machine`, `BlockedActionError`, ACI ou `uv run` hardcoded).
-  - Enxugar **`docs/sdd_references/testing.md`** para atuar apenas como especialização local deste repositório estendendo `testing_standard.md` (guardando apenas os contratos específicos do toolkit, como sandboxes Git em `tmp_path` e contratos ACI/exit codes).
+  - Criar **`guidelines/py_sdd_toolkit/testing_standard.md`** 100% agnóstico e pronto para exportação (focado exclusivamente em regras universais, sem acoplamento a contratos locais ou comandos hardcoded).
+  - Enxugar **`guidelines/project/testing.md`** para atuar apenas como especialização local deste repositório estendendo `../py_sdd_toolkit/testing_standard.md` (guardando apenas os contratos específicos do toolkit, como sandboxes Git em `tmp_path` e contratos ACI/exit codes).
 - **Espelhamento atualizado:** `tests/` espelha `src/<pacote>/` (`tests/<interface>/`, `tests/application/`, `tests/domain/`, `tests/integrations/`, `tests/utils/`).
 - **Testes atômicos (1 comportamento / 1 `assert` por teste):** cada teste valida um único comportamento observável, usando **1 `assert` por teste** como regra padrão — admitindo mais de 1 `assert` apenas quando estritamente relacionados à verificação do mesmo estado/contrato resultante (ou preferindo comparação direta do DTO/objeto esperado).
 - **Substituir o "alvo ~5 testes" por anti-bloat real:**
@@ -122,7 +122,7 @@ Calibrar o rigor de acordo com o papel real de cada camada:
   - **Épico:** `specs/<EE>_<nome_epico>/` (com a branch Git seguindo o mesmo identificador `<EE>_<nome_epico>`, ex.: `01_meu_epico/`);
   - **Spec:** `specs/<EE>_<nome_epico>/<EE>_<SS>_<nome_spec>/` (ex.: `01_01_minha_spec/`);
   - **Task:** `specs/<EE>_<nome_epico>/<EE>_<SS>_<nome_spec>/tasks/<EE>_<SS>_<TT>_<nome_task>/` (ex.: `01_01_01_minha_task/TASK.md` e `TESTS.md`).
-  - Aplicável a novos épicos, specs e tasks (sem renomear retroativamente o épico/branch atual `proj_bootstrap` nem o histórico fechado de `01_contratos_cli`).
+  - Aplicável a todos os épicos, specs e tasks, **incluindo migração retroativa do épico atual com prefixo `00`** (`specs/proj_bootstrap/` → `specs/00_proj_bootstrap/`, specs `00_01_*`..`00_04_*` e tasks `00_01_01_*`..`00_01_20_*`) executada como **Task 01 bloqueante**, seguida imediatamente pelo checkpoint humano `git branch -m proj_bootstrap 00_proj_bootstrap` antes das demais tasks.
 - **Mapeamento 1:1 da hierarquia SDD com a arquitetura (critérios puramente conceituais, sem contagem de linhas):**
   - **Épico (`specs/<EE>_<nome_epico>/`):** 1 iniciativa / módulo amplo do produto (1 branch Git de mesmo nome `<EE>_<nome_epico>`).
   - **Spec (`<EE>_<SS>_<nome_spec>/`) — Regra da Âncora Arquitetural Única (`sdd-ideation` / `sdd-planning`):** toda Spec deve ter **exatamente 1 Âncora Arquitetural**, escolhida entre **4 tipos objetivos** refletidos diretamente no código (nunca misturando > 1 âncora na mesma Spec):
@@ -142,25 +142,27 @@ Calibrar o rigor de acordo com o papel real de cada camada:
 - **Mapa Arquitetural e DI explícito na `TASK.md`:** tasks de código (`task_type: task`) passam a declarar um bloco enxuto e adaptado à camada alvo — explicitando, quando for caso de uso, qual é o `UseCase` (`Input` → `Output`), o que o `Composer` consome de `SharedContext`, quais clients/serviços instancia e qual o mapa de DI (`Protocol` ← `Client` → `DomainService` → `UseCase`); e nas demais camadas, os contratos de entrada/saída, protocolos e consumidor/recurso correspondente.
 - **Mapa de componentes por camada na `SPEC.md` (`sdd-planning`):** a seção de *Arquitetura e Componentes* da `SPEC.md` declara explicitamente o tipo de Âncora da Spec e lista os Casos de Uso (`application/use_cases/`), Serviços de Domínio (`domain/`), Clients de Integração (`integrations/`), Utilitários (`utils/`) ou Páginas/Componentes (`<interface>/`) envolvidos, permitindo que o `sdd-breakdown` traduza o desenho diretamente em um DAG limpo de unidades naturais.
 
-### 3.7 Agnosticismo do Bundle, Caminho Canônico `docs/sdd_references/` e Alinhamento das Skills
+### 3.7 Agnosticismo do Bundle, Estrutura Canônica `guidelines/` e Alinhamento das Skills
 - **Agnosticismo total de todos os ativos exportáveis:**
-  - Remover todas as menções a `sdd-notes-reference`, `py-sdd-toolkit`, `py_sdd_toolkit` e ao bootstrap específico deste repositório de todas as skills universais (`sdd-*`) e documentos universais (`architecture_standard/`, `code_conventions/`, `testing_standard.md`). A orientação para consultar `sdd-notes-reference` permanece exclusivamente no `AGENTS.md` local deste repositório.
-  - Adotar redação neutra para o modo manual nas skills de etapa (evitando frases presas ao bootstrap como *"a CLI determinística sdd ainda não existe"*).
-- **Padronização do caminho canônico `docs/sdd_references/` (já neste repositório):**
-  - Migrar `docs/references/` → `docs/sdd_references/` neste repositório, padronizando todas as referências internas entre os documentos universais e nas skills `.agents/skills/sdd-*` para `docs/sdd_references/` (ou consulta via `AGENTS.md` / `CLAUDE.md`), eliminando a necessidade de reescrita cirúrgica de paths durante o empacotamento em `03_init_projeto`.
-  - Atualizar os ponteiros de caminho em `AGENTS.md` (e `CLAUDE.md`) e apenas o ponteiro de caminho em `toolkit-create-command/SKILL.md` (sem alterar o conteúdo técnico da `01_contratos_cli`).
-- **Checklist de Auditoria:** atualizar `docs/sdd_references/architecture_standard/checklist.md` refletindo a nova topologia (`application/`, `domain/`, `integrations/`, `utils/`), `BaseComposer`/`BaseUseCase`, `client.py`, separação `dtos.py`/`models.py`/`protocols.py`/`constants.py`, fachada em 1 nível, SRP/OCP, função vs `__call__` e incluindo uma seção objetiva de **"Simplicidade e Anti-Overengineering"** para equilibrar a auditoria do `sdd-architecture-check` / `sdd-review`.
+  - Os ativos em `guidelines/py_sdd_toolkit/` e as skills universais `.agents/skills/sdd-*` focam estritamente em regras universais, sem acoplar-se ao que já está implementado neste repositório nem a linguagem de bootstrap (adotando redação neutra para o modo manual).
+  - Renomear `.agents/skills/sdd-notes-reference/` → `.agents/skills/bootstrap-notes-reference/` (perdendo o prefixo `sdd-` por não compor o bundle exportável), mantendo nesta primeira etapa a referência a `bootstrap-notes-reference` exclusivamente em `AGENTS.md` e `.agents/skills/sdd-ideation/SKILL.md` (removendo-a de todas as demais skills `sdd-*`).
+- **Padronização da estrutura canônica `guidelines/` (substituindo `docs/references/` e removendo `docs/` vazio):**
+  - **`guidelines/project/`:** diretrizes autorais do projeto (nunca sobrescritas pelo toolkit): `architecture.md`, `testing.md` (opcional) e `design_system.md` (opcional).
+  - **`guidelines/py_sdd_toolkit/`:** padrões universais gerenciados pelo toolkit (`architecture_standard/`, `code_conventions/`, `testing_standard.md`).
+  - Calibrar **`guidelines/project/architecture.md`** e **`.agents/skills/toolkit-create-command/SKILL.md`** para refletir a arquitetura-alvo do `py-sdd-toolkit` (`application/`, `domain/`, `integrations/`, `utils/`, `BaseComposer`/`BaseUseCase` *stateless* sem `BaseContainer`/`BaseOrchestrator`, `StateValidatorProtocol`, `ActionDescriptor.use_case_factory`) como documento-alvo para a spec posterior de refatoração de código (sem alterar nenhum arquivo em `src/` ou `tests/` nesta spec).
+  - Atualizar `AGENTS.md` (preservando o symlink `CLAUDE.md`) para a estrutura `guidelines/`, nova numeração de `specs/` e branch, descrição das camadas e `bootstrap-notes-reference`.
+- **Checklist de Auditoria:** atualizar `guidelines/py_sdd_toolkit/architecture_standard/checklist.md` refletindo a nova topologia (`application/`, `domain/`, `integrations/`, `utils/`), `BaseComposer`/`BaseUseCase`, `client.py`, separação `dtos.py`/`models.py`/`protocols.py`/`constants.py`, fachada em 1 nível, SRP/OCP, função vs `__call__`, extensão obrigatória de `guidelines/project/{architecture,testing}.md` e incluindo uma seção objetiva de **"Simplicidade e Anti-Overengineering"** para equilibrar a auditoria do `sdd-architecture-check` / `sdd-review`.
 
 ### 3.8 Inventário Explícito de Documentos e Skills Impactados
 
-#### Documentos em `docs/sdd_references/` (migrados de `docs/references/`) e Raiz
-- **`docs/sdd_references/architecture_standard/` (4 arquivos — todos 100% agnósticos):**
-  - `README.md` — nova topologia (`<interface>/`, `application/`, `domain/`, `integrations/`, `utils/`), direção de dependências, tabela de arquivos por papel e remoção de menção a `py-sdd-toolkit`.
+#### Documentos em `guidelines/` (migrados de `docs/references/`) e Raiz
+- **`guidelines/py_sdd_toolkit/architecture_standard/` (4 arquivos — todos 100% agnósticos):**
+  - `README.md` — nova topologia (`<interface>/`, `application/`, `domain/`, `integrations/`, `utils/`), direção de dependências (com `utils/` acessível a todas as camadas), tabela de arquivos por papel e foco universal.
   - `app_layer.md` → **renomear para `application_layer.md`** — `SharedContext`, `BaseComposer` (`composer.py`), `BaseUseCase` *stateless* (remoção de `BaseOrchestrator`), fluxo de exceções e múltiplos fronts.
   - `services_modules.md` → **renomear para `modules_and_layers.md`** — regras calibradas por camada (`domain/` com `models.py`/`constants.py` de grupo, `integrations/` com `client.py`/`dtos.py`, `utils/` com tipos básicos), fachada em 1 nível e arquivos canônicos por papel.
-  - `checklist.md` — atualizar seções 1–6 para a nova topologia/nomenclatura + adicionar seção **"Simplicidade e Anti-Overengineering"**.
-- **`docs/sdd_references/code_conventions/` (8 arquivos — todos 100% agnósticos):**
-  - `README.md` — atualizar índice de Progressive Disclosure (`dtos.py`, `models.py`, `protocols.py`, `constants.py`) e ponteiros `docs/sdd_references/`.
+  - `checklist.md` — atualizar seções 1–6 para a nova topologia/nomenclatura + adicionar Seção 7 **"Simplicidade e Anti-Overengineering"**.
+- **`guidelines/py_sdd_toolkit/code_conventions/` (8 arquivos — todos 100% agnósticos):**
+  - `README.md` — atualizar índice de Progressive Disclosure (`dtos.py`, `models.py`, `protocols.py`, `constants.py`) e ponteiros `guidelines/py_sdd_toolkit/`.
   - `granularity.md` — SRP + OCP como critério primário, tamanho apenas como alerta, desambiguação entre micro-fragmentação proibida e arquivos canônicos curtos por papel.
   - `classes.md` — adicionar bloco de **Proibições Anti-Overengineering**.
   - `functions_and_methods.md` — regra **`__call__` como roteiro semântico vs função nomeada** para operações simples e curtas.
@@ -169,36 +171,35 @@ Calibrar o rigor de acordo com o papel real de cada camada:
   - `exceptions.md` — atualizar `BaseOrchestrator` → `BaseUseCase` (`application/`) e reforçar `exceptions.py` opcional.
   - `task_isolation.md` — `# sdd-task:` empilhado no topo do arquivo, formato `specs/<EE>_<epico>/<EE>_<SS>_<spec>/tasks/<EE>_<SS>_<TT>_<nome_task>/`, e isolamento por escopo explícito mantendo `allowed_wiring_files` + `allowed_existing_files`.
 - **Testes (2 arquivos):**
-  - **`docs/sdd_references/testing_standard.md` (novo, 100% agnóstico):** espelhamento genérico (`application/`, `domain/`, `integrations/`, `utils/`), testes atômicos (1 comportamento / 1 `assert`), remoção do "alvo ~5 testes", anti-bloat real + `@pytest.mark.parametrize`, alerta de escopo em ~15 testes, isolamento por camada e ciclo TDD com SHA-256.
-  - **`docs/sdd_references/testing.md` (especialização enxuta do repo):** referencia e estende `testing_standard.md` mantendo apenas especificidades locais do `py-sdd-toolkit` (sandboxes `tmp_path` com Git e contratos ACI/exit codes).
-- **Apenas realocação/ponteiro de caminho (sem alteração de regras da `01_contratos_cli`):**
-  - `docs/references/architecture.md` → `docs/sdd_references/architecture.md` (conteúdo técnico da `01_contratos_cli` preservado intacto).
-  - `AGENTS.md` (e `CLAUDE.md`) — atualizar apenas os links `docs/references/` → `docs/sdd_references/` e incluir referência a `testing_standard.md`.
+  - **`guidelines/py_sdd_toolkit/testing_standard.md` (novo, 100% agnóstico):** espelhamento genérico (`application/`, `domain/`, `integrations/`, `utils/`), testes atômicos (1 comportamento / 1 `assert`), remoção do "alvo ~5 testes", anti-bloat real + `@pytest.mark.parametrize`, alerta de escopo em ~15 testes, isolamento por camada e ciclo TDD com SHA-256.
+  - **`guidelines/project/testing.md` (especialização enxuta do repo):** referencia e estende obrigatoriamente `../py_sdd_toolkit/testing_standard.md` mantendo apenas especificidades locais do `py-sdd-toolkit` (sandboxes `tmp_path` com Git e contratos ACI/exit codes).
+- **Especialização arquitetural do projeto e Raiz:**
+  - **`guidelines/project/architecture.md`** (migrado de `docs/references/architecture.md`) — calibrado como documento-alvo para a nova topologia do `py-sdd-toolkit` (`application/`, `domain/`, `integrations/`, `utils/`, `BaseComposer`/`BaseUseCase` *stateless*, `StateValidatorProtocol`, `ActionDescriptor.use_case_factory`), estendendo `../py_sdd_toolkit/architecture_standard/README.md` sem alterar código Python nesta spec.
+  - **`AGENTS.md`** (preservando symlink `CLAUDE.md`) — atualizar seção 2 (`specs/<EE>_<epico>/<EE>_<SS>_<spec>/tasks/<EE>_<SS>_<TT>_<task>/` e branch `<EE>_<epico>`), links `guidelines/project/` e `guidelines/py_sdd_toolkit/` (incluindo `testing_standard.md`), descrição das camadas na tabela e `bootstrap-notes-reference`.
 
-#### Skills em `.agents/skills/` (11 skills universais alteradas + 1 ponteiro em skill interna; 2 intocadas)
-- **Skills universais alteradas e desacopladas (11 skills):**
-  1. `sdd-workflow/SKILL.md` — estrutura hierárquica `specs/<EE>_<epico>/<EE>_<SS>_<spec>/tasks/<EE>_<SS>_<TT>_<nome_task>/`, `docs/sdd_references/`, redação neutra do modo manual e remoção de `sdd-notes-reference`/`py-sdd-toolkit`.
-  2. `sdd-ideation/SKILL.md` — estrutura `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`, **Regra da Âncora Arquitetural Única** (4 tipos objetivos: Vertical, Interface/Front-end, Fundação, Transversal), `docs/sdd_references/` e remoção de `sdd-notes-reference`.
-  3. `sdd-ui-mock/SKILL.md` — atualizar caminho `docs/references/design-system.md` → `docs/sdd_references/` (via `AGENTS.md`) e redação neutra do modo manual.
-  4. `sdd-planning/SKILL.md` — estrutura `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`, atualizar termos (`application/`, `BaseUseCase`/`BaseComposer`), declarar **Âncora Arquitetural** e mapa de componentes por camada na seção 3 da `SPEC.md`, `docs/sdd_references/` e remoção de `sdd-notes-reference`.
-  5. `sdd-breakdown/SKILL.md` — `tasks/<EE>_<SS>_<TT>_<nome_task>/`, **Regra da Unidade Arquitetural Natural Única** (no máximo 1 das 5 unidades; teto rígido de 1 caso de uso; anti-micro-task / anti-macro-task), bloco **"Mapa Arquitetural e DI"** na `TASK.md`, remoção de "5 a 10 testes", `docs/sdd_references/` e remoção de `sdd-notes-reference`.
-  6. `sdd-create-use-case/SKILL.md` — nova anatomia `application/use_cases/<caso_de_uso>/` (`__init__.py`, `dtos.py`, `composer.py`, `use_case.py`; sem `orchestrator.py`), referências a `docs/sdd_references/architecture_standard/application_layer.md`, `domain/`, `integrations/` e `protocols.py`.
-  7. `sdd-tdd/SKILL.md` — testes atômicos (1 comportamento / 1 `assert`), remoção do "alvo 5", anti-bloat real + `@pytest.mark.parametrize`, alerta em ~15 testes, `# sdd-task:` no topo do arquivo, escopo explícito e `docs/sdd_references/`.
-  8. `sdd-implementation/SKILL.md` — `# sdd-task:` empilhado no cabeçalho, `tasks/<EE>_<SS>_<TT>_<nome_task>/`, `protocols` no lugar de `ports`, escopo explícito (`allowed_wiring_files` / `allowed_existing_files`), `docs/sdd_references/` e remoção de `sdd-notes-reference`.
-  9. `sdd-architecture-check/SKILL.md` — novos nomes dos subguias (`application_layer.md`, `modules_and_layers.md`), `BaseUseCase`/`BaseComposer` (remover `BaseOrchestrator`), `docs/sdd_references/` e auditoria da nova seção **"Simplicidade e Anti-Overengineering"** do `checklist.md`.
-  10. `sdd-review/SKILL.md` — alinhar consolidação de achados anti-overengineering vindos do `sdd-architecture-check`, `docs/sdd_references/` e redação neutra.
-  11. `sdd-refactor/SKILL.md` — alinhar terminologia (`protocol` no lugar de `port`), `docs/sdd_references/` e redação neutra.
-- **Apenas atualização de ponteiro de caminho (1 skill interna):**
-  - `toolkit-create-command/SKILL.md` — atualizar somente links `docs/references/` → `docs/sdd_references/` sem alterar o conteúdo técnico da `01_contratos_cli`.
-- **Intocadas nesta spec (2 skills):**
-  - `sdd-code-discovery/SKILL.md` (já 100% agnóstica e sem paths fixos de `docs/references/`);
-  - `sdd-notes-reference/SKILL.md` (temporária/histórica do bootstrap deste repositório).
+#### Skills em `.agents/skills/` (12 skills universais alteradas + 2 skills internas)
+- **Skills universais alteradas e desacopladas (12 skills):**
+  1. `sdd-workflow/SKILL.md` — estrutura hierárquica `specs/<EE>_<epico>/<EE>_<SS>_<spec>/tasks/<EE>_<SS>_<TT>_<nome_task>/`, `guidelines/project/` e `guidelines/py_sdd_toolkit/`, redação neutra do modo manual e remoção de `sdd-notes-reference`.
+  2. `sdd-ideation/SKILL.md` — estrutura `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`, **Regra da Âncora Arquitetural Única** (4 tipos objetivos: Vertical, Interface/Front-end, Fundação, Transversal), `guidelines/` e atualização de `sdd-notes-reference` → `bootstrap-notes-reference` (única skill `sdd-*` que mantém essa referência temporariamente).
+  3. `sdd-ui-mock/SKILL.md` — atualizar caminho `guidelines/project/design_system.md` (via `AGENTS.md`) e redação neutra do modo manual.
+  4. `sdd-planning/SKILL.md` — estrutura `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`, atualizar termos (`application/`, `BaseUseCase`/`BaseComposer`), declarar **Âncora Arquitetural** e mapa de componentes por camada na seção 3 da `SPEC.md`, `guidelines/` e remoção de `sdd-notes-reference`.
+  5. `sdd-code-discovery/SKILL.md` — remover do template de `CODIGO_RELACIONADO.md` a imposição de formato de nomeação de pastas (`<epico>/<NN_nome_spec>`), pois não é responsabilidade dessa skill.
+  6. `sdd-breakdown/SKILL.md` — `tasks/<EE>_<SS>_<TT>_<nome_task>/`, **Regra da Unidade Arquitetural Natural Única** (no máximo 1 das 5 unidades; teto rígido de 1 caso de uso; anti-micro-task / anti-macro-task), bloco **"Mapa Arquitetural e DI"** na `TASK.md`, remoção de "5 a 10 testes", `guidelines/` e remoção de `sdd-notes-reference`.
+  7. `sdd-create-use-case/SKILL.md` — nova anatomia `application/use_cases/<caso_de_uso>/` (`__init__.py`, `dtos.py`, `composer.py`, `use_case.py`; sem `orchestrator.py`), referências a `guidelines/py_sdd_toolkit/architecture_standard/application_layer.md`, `domain/`, `integrations/` e `protocols.py`.
+  8. `sdd-tdd/SKILL.md` — testes atômicos (1 comportamento / 1 `assert`), remoção do "alvo 5", anti-bloat real + `@pytest.mark.parametrize`, alerta em ~15 testes, `# sdd-task:` no topo do arquivo, escopo explícito e `guidelines/`.
+  9. `sdd-implementation/SKILL.md` — `# sdd-task:` empilhado no cabeçalho, `tasks/<EE>_<SS>_<TT>_<nome_task>/`, `protocols` no lugar de `ports`, escopo explícito (`allowed_wiring_files` / `allowed_existing_files`), `guidelines/` e remoção de `sdd-notes-reference`.
+  10. `sdd-architecture-check/SKILL.md` — novos nomes dos subguias (`application_layer.md`, `modules_and_layers.md`), `BaseUseCase`/`BaseComposer` (remover `BaseOrchestrator`), `guidelines/` e auditoria da nova Seção 7 **"Simplicidade e Anti-Overengineering"** do `checklist.md`.
+  11. `sdd-review/SKILL.md` — alinhar consolidação de achados anti-overengineering vindos do `sdd-architecture-check`, `guidelines/` e redação neutra.
+  12. `sdd-refactor/SKILL.md` — alinhar terminologia (`protocol` no lugar de `port`), `guidelines/` e redação neutra.
+- **Skills internas (2 skills):**
+  - `toolkit-create-command/SKILL.md` — calibrada em total coerência com `guidelines/project/architecture.md` e `sdd-create-use-case` (`application/`, `domain/`/`integrations/`, `dtos.py`, `composer.py`, `BaseComposer`/`BaseUseCase` *stateless*, `StateValidatorProtocol`, `use_case_factory` e ponteiros `guidelines/`).
+  - `sdd-notes-reference/` → **`bootstrap-notes-reference/`** — renomeação da pasta e dos metadados internos (`SKILL.md:2,12,16`), preservando intactas as 20 notas em `references/`.
 
 ## 4. Fora de Escopo
-- Refatoração do código Python concreto atual do `py-sdd-toolkit` em `src/` e `tests/` (será tratada em spec/refactor posterior dedicado, que alinhará o toolkit ao padrão calibrado aqui).
-- Alterações na especificação interna do código atual do toolkit em `docs/references/architecture.md` que entrem em conflito com o código já implementado na `01_contratos_cli`.
-- Renomeação retroativa do épico/branch atual (`proj_bootstrap`), das specs já criadas nele e das tasks já fechadas em `specs/proj_bootstrap/01_contratos_cli/tasks/`.
-- Empacotamento do bundle `src/py_sdd_toolkit/resources/` e implementação do comando `sdd init` (escopo de `03_init_projeto`, que já passará a empacotar o padrão calibrado por esta spec).
+- Refatoração do código Python concreto atual do `py-sdd-toolkit` em `src/` e `tests/` (será tratada em spec dedicada imediatamente posterior, usando `guidelines/project/architecture.md` já calibrado como alvo).
+- Execução automatizada de `git branch -m` (ou qualquer escrita Git) pela IA — a troca da branch `proj_bootstrap` → `00_proj_bootstrap` é ação exclusiva do usuário humano.
+- Alterações no conteúdo das 20 notas históricas dentro de `bootstrap-notes-reference/references/`.
+- Empacotamento do bundle `src/py_sdd_toolkit/resources/` e implementação do comando `sdd init` (escopo de `00_03_init_projeto`, que já passará a empacotar o padrão calibrado por esta spec).
 
 ## 5. Restrições e Riscos
 - **Risco de afrouxar demais e voltar a gerar God Classes:** mitigado mantendo intactas as fronteiras entre camadas (`<interface>` / `application` / `domain` / `integrations` / `utils`), `mypy --strict`, DTOs `frozen=True` nas bordas de `application`/`domain`/`integrations`, SRP/OCP explícito e alertas objetivos no `checklist.md`.
