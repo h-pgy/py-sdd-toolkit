@@ -50,7 +50,7 @@ Entregar a primeira ação executável registrada na CLI dual do `py-sdd-toolkit
 
 ## 2. Código Existente Relacionado
 
-Levantamento completo registrado em [CODIGO_RELACIONADO.md](file:///home/hpougy/projects/py-sdd-toolkit/specs/proj_bootstrap/02_init_projeto/CODIGO_RELACIONADO.md). Principais ponteiros reutilizados ou impactados:
+Levantamento completo registrado em [CODIGO_RELACIONADO.md](file:///home/hpougy/projects/py-sdd-toolkit/specs/proj_bootstrap/03_init_projeto/CODIGO_RELACIONADO.md). Principais ponteiros reutilizados ou impactados:
 
 - `pyproject.toml:1-3`, `pyproject.toml:15-22`, `pyproject.toml:32-51`: `hatchling`, Python `>=3.11`, `pydantic>=2.0`, `pyyaml>=6.0`, entrypoints `sdd`/`sdd_agent` e qualidade (`pytest`, `ruff`, `mypy --strict`).
 - `src/py_sdd_toolkit/main.py:10-18`: entrypoint mínimo imutável delegando para `CliRunnerFactory`.

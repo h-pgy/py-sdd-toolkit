@@ -1,5 +1,5 @@
 ---
-spec: proj_bootstrap/02_init_projeto
+spec: proj_bootstrap/03_init_projeto
 updated_at: 2026-12-23
 ---
 

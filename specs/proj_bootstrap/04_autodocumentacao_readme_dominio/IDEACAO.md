@@ -8,7 +8,7 @@ requires_ui_mock: false
 
 ## 1. Epico e Identificador
 - Epico: `proj_bootstrap`
-- Spec: `specs/proj_bootstrap/03_autodocumentacao_readme_dominio/`
+- Spec: `specs/proj_bootstrap/04_autodocumentacao_readme_dominio/`
 - Interface visual (`requires_ui_mock`): `false`
 
 ## 2. Problema e Objetivo
