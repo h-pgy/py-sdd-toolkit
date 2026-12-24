@@ -1,14 +1,19 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/cli/test_cli_bugfixes.py"
-test_hash: "2e6d2764434655756e55eadcb5f333bb79f281b4b5096f621bb7bd731f19f12c"
+test_files:
+  - path: "tests/cli/router/emitters/test_emitters.py"
+    hash: "8bb91aeda47022ef73cec49035961e853fb9514898478eecf095c620bb96d937"
+  - path: "tests/cli/router/test_router.py"
+    hash: "f96b924c2365bfeca6e9695635a342ad665c67c55fc7dfd225d6f7ce326c22f5"
+  - path: "tests/cli/formatters/test_formatters.py"
+    hash: "4a9f30587f993120409a9a85f84781f12c46b19a7cbc2cdb23468dd8d70b29db"
 ---
 
 # Plano de Testes — Task 17: Bugfix de Emissão de Erros na CLI Humana e Quoting de Comandos Agente (`B1`, `B4`)
 
 - **Baseline da suíte antes da task:** 130 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/cli/test_cli_bugfixes.py`
+- **Arquivo de teste alvo:** `tests/cli/test_cli_bugfixes.py` *(consolidado na Task 20: `B1` migrado para `tests/cli/router/emitters/test_emitters.py` e `tests/cli/router/test_router.py`; `B4` migrado para `tests/cli/formatters/test_formatters.py`)*
 - **Total planejado:** 6 testes unitários e de integração/contrato focados (dentro do alvo de 5–7 testes da task e do teto padrão de 15).
 - **Integridade preservada:** `tests/cli/test_router.py` (Task 12) e `tests/cli/test_models_and_formatters.py` (Task 11) permanecem intocados.
 

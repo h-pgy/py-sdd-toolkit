@@ -1,10 +1,6 @@
-import ast
 import json
 import shlex
-from collections.abc import Mapping, Sequence
-from dataclasses import FrozenInstanceError
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any, ClassVar
 
 import pytest
@@ -12,8 +8,6 @@ from pydantic import BaseModel, ValidationError
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.formatters as formatters_pkg
-import py_sdd_toolkit.cli.parser as parser_pkg
-import py_sdd_toolkit.cli.utils as utils_pkg
 from py_sdd_toolkit.app.error_handling.codes import ErrorCode
 from py_sdd_toolkit.app.error_handling.models import ErrorViolation, ExecutionError
 from py_sdd_toolkit.app.registry.skills.models import SkillDescriptor
@@ -35,12 +29,7 @@ from py_sdd_toolkit.cli.formatters.models import (
     ResultFormatterProtocol,
 )
 from py_sdd_toolkit.cli.formatters.next_action import NextActionFormatter
-from py_sdd_toolkit.cli.models import STATUS_TO_EXIT_CODE, CliMode
-from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
-from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
-from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
-from py_sdd_toolkit.cli.utils.exit_code import resolve_exit_code
-from py_sdd_toolkit.cli.utils.flags import params_to_cli_flags
+from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.utils.json import serialize_json
 
 _EXPECTED_ENVELOPE_KEYS = {
@@ -137,97 +126,6 @@ class _SpyNextActionFormatter(NextActionFormatter):
         return self._response
 
 
-def test_cli_mode_and_status_to_exit_code_are_immutable_and_exhaustive() -> None:
-    assert CliMode.HUMAN.value == "human"
-    assert CliMode.AGENT.value == "agent"
-    assert str(CliMode.HUMAN) == "human"
-    assert str(CliMode.AGENT) == "agent"
-    assert isinstance(STATUS_TO_EXIT_CODE, MappingProxyType)
-    assert set(STATUS_TO_EXIT_CODE.keys()) == set(ResultStatus)
-    assert STATUS_TO_EXIT_CODE[ResultStatus.OK] == 0
-    assert STATUS_TO_EXIT_CODE[ResultStatus.BLOCKED] == 1
-    assert STATUS_TO_EXIT_CODE[ResultStatus.CORRUPTED] == 2
-    assert STATUS_TO_EXIT_CODE[ResultStatus.ERROR] == 3
-
-    mutable_mapping: Any = STATUS_TO_EXIT_CODE
-    with pytest.raises(TypeError):
-        mutable_mapping[ResultStatus.OK] = 99
-
-
-def test_resolve_exit_code_maps_all_result_statuses() -> None:
-    assert resolve_exit_code(ResultStatus.OK) == 0
-    assert resolve_exit_code(ResultStatus.BLOCKED) == 1
-    assert resolve_exit_code(ResultStatus.CORRUPTED) == 2
-    assert resolve_exit_code(ResultStatus.ERROR) == 3
-
-
-def test_params_to_cli_flags_formats_sorted_flags_booleans_and_none() -> None:
-    assert params_to_cli_flags({}) == ""
-
-    formatted = params_to_cli_flags(
-        {
-            "task_count": 3,
-            "dry_run": True,
-            "skip_check": False,
-            "empty_field": None,
-            "action_name": "gate",
-        }
-    )
-    assert formatted == "--action-name gate --dry-run --task-count 3"
-
-
-def test_params_to_cli_flags_repeats_sequences_and_quotes_special_values() -> None:
-    formatted = params_to_cli_flags(
-        {
-            "tag_list": ["alpha", "beta gamma"],
-            "ids": (1, 2),
-            "message": "olá 'mundo'",
-            "raw_data": b"abc",
-        }
-    )
-
-    assert shlex.quote("beta gamma") in formatted
-    assert shlex.quote("olá 'mundo'") in formatted
-    assert shlex.split(formatted) == [
-        "--ids",
-        "1",
-        "--ids",
-        "2",
-        "--message",
-        "olá 'mundo'",
-        "--raw-data",
-        "b'abc'",
-        "--tag-list",
-        "alpha",
-        "--tag-list",
-        "beta gamma",
-    ]
-
-
-def test_serialize_json_normalizes_pydantic_models_preserves_utf8_and_sorts_keys() -> None:
-    payload = _SamplePayload(
-        title="Especificação",
-        root_path=Path("/tmp/sdd"),
-        status=ResultStatus.OK,
-    )
-    serialized_model = serialize_json(payload)
-    assert "Especificação" in serialized_model
-    assert json.loads(serialized_model) == {
-        "title": "Especificação",
-        "root_path": "/tmp/sdd",
-        "status": "ok",
-    }
-
-    raw_dict = {"z_campo": "ação", "a_campo": "revisão"}
-    unsorted_json = serialize_json(raw_dict)
-    sorted_json = serialize_json(raw_dict, sort_keys=True)
-
-    assert "ação" in unsorted_json
-    assert unsorted_json.index('"z_campo"') < unsorted_json.index('"a_campo"')
-    assert "revisão" in sorted_json
-    assert sorted_json.index('"a_campo"') < sorted_json.index('"z_campo"')
-
-
 def test_next_action_formatter_formats_human_mode_with_and_without_params_and_skill() -> None:
     formatter = NextActionFormatter()
 
@@ -301,6 +199,76 @@ def test_next_action_formatter_preserves_literal_command_for_external_actions() 
     )
     assert formatter(external_action, CliMode.HUMAN) == expected
     assert formatter(external_action, CliMode.AGENT) == expected
+
+
+def test_next_action_formatter_agent_command_quotes_single_quote_safely() -> None:
+    formatter = NextActionFormatter()
+    params = {
+        "branch": "feat/o'connor",
+        "note": "a'b''c",
+    }
+    next_action = NextAction(
+        actor=ActionActor.AGENT,
+        action="plan",
+        params=params,
+    )
+
+    formatted = formatter(next_action, CliMode.AGENT)
+    tokens = shlex.split(formatted.command)
+
+    assert len(tokens) == 4
+    assert tokens[:3] == ["sdd_agent", "plan", "--input"]
+    assert json.loads(tokens[3]) == params
+
+
+def test_next_action_formatter_agent_command_neutralizes_shell_metacharacters() -> None:
+    formatter = NextActionFormatter()
+    params = {
+        "cmd": "'; rm -rf /; echo '$(whoami)' `id` | cat > /tmp/pwn",
+        "env": "$HOME/${USER}",
+    }
+    next_action = NextAction(
+        actor=ActionActor.AGENT,
+        action="verify",
+        params=params,
+    )
+
+    formatted = formatter(next_action, CliMode.AGENT)
+    expected_payload = serialize_json(params, sort_keys=True)
+
+    assert formatted.command == f"sdd_agent verify --input {shlex.quote(expected_payload)}"
+    tokens = shlex.split(formatted.command)
+    assert len(tokens) == 4
+    assert tokens[:3] == ["sdd_agent", "verify", "--input"]
+    assert json.loads(tokens[3]) == params
+
+
+def test_next_action_formatter_agent_command_preserves_canonical_format_for_plain_payloads() -> (
+    None
+):
+    formatter = NextActionFormatter()
+    plain_params = {"step": 2, "spec": "01_contratos_cli"}
+    with_params = NextAction(
+        actor=ActionActor.AGENT,
+        action="plan",
+        params=plain_params,
+    )
+    without_params = NextAction(
+        actor=ActionActor.AGENT,
+        action="status",
+    )
+
+    formatted_with_params = formatter(with_params, CliMode.AGENT)
+    formatted_without_params = formatter(without_params, CliMode.AGENT)
+
+    assert (
+        formatted_with_params.command
+        == """sdd_agent plan --input '{"spec": "01_contratos_cli", "step": 2}'"""
+    )
+    tokens = shlex.split(formatted_with_params.command)
+    assert tokens[:3] == ["sdd_agent", "plan", "--input"]
+    assert json.loads(tokens[3]) == plain_params
+    assert formatted_without_params.command == "sdd_agent status"
 
 
 def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> None:
@@ -524,77 +492,7 @@ def test_human_result_formatter_omits_skill_suffix_when_absent_and_uses_injected
     assert "[skill:" not in rendered
 
 
-def test_cli_human_command_binding_defaults_custom_callables_and_immutability() -> None:
-    binding_a: CliCommandBindingProtocol[Sequence[str]] = CliHumanCommandBinding(action="status")
-    binding_b = CliHumanCommandBinding(action="status")
-
-    assert binding_a.action == "status"
-    assert binding_a.parse_args(["--qualquer", "valor"]) == {}
-    assert isinstance(binding_a.render, HumanResultFormatter)
-    assert binding_a.render is not binding_b.render
-    assert binding_a.render(ExecutionResultFactory.ok(action="status")) == "[OK] status"
-
-    def _custom_parse(args: Sequence[str]) -> Mapping[str, Any]:
-        return {"args": list(args)}
-
-    def _custom_render(result: ResultProtocol[Any]) -> str:
-        return f"CUSTOM:{result.action}"
-
-    custom_binding = CliHumanCommandBinding(
-        action="init",
-        parse_args=_custom_parse,
-        render=_custom_render,
-    )
-    assert custom_binding.parse_args(["--force"]) == {"args": ["--force"]}
-    assert custom_binding.render(ExecutionResultFactory.ok(action="init")) == "CUSTOM:init"
-
-    mutable_binding: Any = binding_a
-    with pytest.raises(FrozenInstanceError):
-        mutable_binding.action = "mutado"
-
-
-def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() -> None:
-    binding_a: CliCommandBindingProtocol[str] = CliAgentCommandBinding(action="status")
-    binding_b = CliAgentCommandBinding(action="status")
-
-    assert binding_a.action == "status"
-    assert binding_a.parse_args('{"x": 1}') == '{"x": 1}'
-    assert isinstance(binding_a.render, JsonResultFormatter)
-    assert binding_a.render is not binding_b.render
-
-    result = ExecutionResultFactory.ok(
-        action="status",
-        next_action=NextAction(actor=ActionActor.AGENT, action="gate"),
-    )
-    parsed = json.loads(binding_a.render(result))
-    assert parsed["command"] == "status"
-    assert parsed["next_action"]["command"] == "sdd_agent gate"
-
-    def _custom_parse(raw: str) -> Mapping[str, Any]:
-        return {"raw_len": len(raw)}
-
-    def _custom_render(result: ResultProtocol[Any]) -> str:
-        return f"AGENT_CUSTOM:{result.action}"
-
-    custom_binding = CliAgentCommandBinding(
-        action="init",
-        parse_args=_custom_parse,
-        render=_custom_render,
-    )
-    assert custom_binding.parse_args("{}") == {"raw_len": 2}
-    assert custom_binding.render(ExecutionResultFactory.ok(action="init")) == "AGENT_CUSTOM:init"
-
-    mutable_binding: Any = binding_a
-    with pytest.raises(FrozenInstanceError):
-        mutable_binding.action = "mutado"
-
-
-def test_cli_public_facades_export_all_contracts_and_respect_layer_boundaries() -> None:
-    expected_utils: dict[str, object] = {
-        "params_to_cli_flags": params_to_cli_flags,
-        "resolve_exit_code": resolve_exit_code,
-        "serialize_json": serialize_json,
-    }
+def test_cli_formatters_public_facade_exports_all_contracts() -> None:
     expected_formatters: dict[str, object] = {
         "SCHEMA_VERSION": SCHEMA_VERSION,
         "FormattedNextAction": FormattedNextAction,
@@ -604,38 +502,7 @@ def test_cli_public_facades_export_all_contracts_and_respect_layer_boundaries() 
         "NextActionFormatter": NextActionFormatter,
         "ResultFormatterProtocol": ResultFormatterProtocol,
     }
-    expected_parser: dict[str, object] = {
-        "CliAgentCommandBinding": CliAgentCommandBinding,
-        "CliCommandBindingProtocol": CliCommandBindingProtocol,
-        "CliHumanCommandBinding": CliHumanCommandBinding,
-    }
-    expected_cli: dict[str, object] = {
-        "CliMode": CliMode,
-        "STATUS_TO_EXIT_CODE": STATUS_TO_EXIT_CODE,
-        **expected_utils,
-        **expected_formatters,
-        **expected_parser,
-    }
-
-    facade_checks = [
-        (utils_pkg, expected_utils),
-        (formatters_pkg, expected_formatters),
-        (parser_pkg, expected_parser),
-        (cli_pkg, expected_cli),
-    ]
-    for pkg, expected_exports in facade_checks:
-        assert set(expected_exports.keys()).issubset(set(pkg.__all__))
-        for name, expected_obj in expected_exports.items():
+    for pkg in (formatters_pkg, cli_pkg):
+        assert set(expected_formatters.keys()).issubset(set(pkg.__all__))
+        for name, expected_obj in expected_formatters.items():
             assert getattr(pkg, name, None) is expected_obj
-
-    cli_dir = Path(cli_pkg.__file__ or "").parent
-    py_files = sorted(cli_dir.rglob("*.py"))
-    assert py_files
-    for py_file in py_files:
-        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    assert not alias.name.startswith("py_sdd_toolkit.services")
-            elif isinstance(node, ast.ImportFrom) and node.module is not None:
-                assert not node.module.startswith("py_sdd_toolkit.services")

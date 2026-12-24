@@ -1,14 +1,17 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/state/test_state_models.py"
-test_hash: "f5bee0a6b71eec0fdb8f23fe325e06ef404e54681fca2cbecf5cbbebef664e89"
+test_files:
+  - path: "tests/app/state/test_base.py"
+    hash: "6eb2ea38aeb12bed103a9a21a65b6785fd38480db8548d06eea9ff7b58afb286"
+  - path: "tests/app/state/models/test_state_models.py"
+    hash: "e70685065116d5e69357a8770bf7466de2c520876143bda7a6394ace514c57ed"
 ---
 
 # Plano de Testes — Task 03: Hierarquia Abstrata de Estados, Contexto e `StateSnapshot` (`app/state/`)
 
 - **Baseline da suíte antes da task:** 12 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/app/state/test_state_models.py`
+- **Arquivo de teste alvo:** `tests/app/state/test_state_models.py` *(reorganizado na Task 20: dividido em `tests/app/state/test_base.py` e `tests/app/state/models/test_state_models.py`)*
 - **Total planejado:** 7 testes unitários/contrato (dentro da faixa de 6 a 8 testes definida na `TASK.md` e do teto de 10 da política anti-bloat).
 
 ---

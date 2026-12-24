@@ -1,4 +1,3 @@
-from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
@@ -39,18 +38,6 @@ def test_warning_item_defaults_optional_target_and_enforces_immutability() -> No
     mutable_warning: Any = targeted_warning
     with pytest.raises(ValidationError):
         mutable_warning.message = "Alterado"
-
-
-def test_action_actor_exposes_exact_canonical_members() -> None:
-    assert issubclass(ActionActor, StrEnum)
-    assert {member.name: member.value for member in ActionActor} == {
-        "AGENT": "agent",
-        "HUMAN": "human",
-    }
-    agent_str: str = ActionActor.AGENT
-    human_str: str = ActionActor.HUMAN
-    assert agent_str == "agent"
-    assert human_str == "human"
 
 
 def test_next_action_defaults_and_immutability_of_fields_and_params() -> None:

@@ -1,8 +1,9 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/results/test_execution_result.py"
-test_hash: "f595e1cecf79a6ccc66314efd89d377acc6a571d7633f54859a9e0b5d347d125"
+test_files:
+  - path: "tests/app/results/test_execution_result.py"
+    hash: "f595e1cecf79a6ccc66314efd89d377acc6a571d7633f54859a9e0b5d347d125"
 ---
 
 # Plano de Testes — Task 06: Protocolo de Resultado, `ExecutionResult` e `ExecutionResultFactory` (`app/results/`)

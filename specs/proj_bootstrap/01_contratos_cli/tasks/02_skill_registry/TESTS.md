@@ -1,8 +1,9 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/registry/skills/test_skill_registry.py"
-test_hash: "1efe12374434fc4e90423bbe9e9cd61c96ac8be9dd6324339f08eb52697df1c4"
+test_files:
+  - path: "tests/app/registry/skills/test_skill_registry.py"
+    hash: "1efe12374434fc4e90423bbe9e9cd61c96ac8be9dd6324339f08eb52697df1c4"
 ---
 
 # Plano de Testes — Task 02: Submódulo de Registro de Skills (`app/registry/skills/`)

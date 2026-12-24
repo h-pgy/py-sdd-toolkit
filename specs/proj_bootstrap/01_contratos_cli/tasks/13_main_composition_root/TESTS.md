@@ -1,14 +1,19 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/test_main.py"
-test_hash: "af178f7e77126d39719564923da3f51e7117023877449dfa11da95f6ae0e5118"
+test_files:
+  - path: "tests/app/test_bootstrap.py"
+    hash: "7d1f00989f89762a3ee3fb07b2d08546ab494721c049ccb71b78835666b3e051"
+  - path: "tests/cli/runner/test_runner.py"
+    hash: "f5f4193bbc25755fbb42c0756c03e4a80f19c7ba295ea77da668951c7cc71e00"
+  - path: "tests/test_main.py"
+    hash: "33f908b5b6511687a3277be589cbc1c1773d5762dfccbf8c8b1f1263a4a47f1e"
 ---
 
 # Plano de Testes — Task 13: Bootstrap de Aplicação (`app/bootstrap.py`), Runner CLI (`cli/runner/`) e Entrypoint Mínimo (`main.py`)
 
 - **Baseline da suíte antes da task:** 107 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/test_main.py`
+- **Arquivo de teste alvo:** `tests/test_main.py` *(reorganizado na Task 20 / `R3`: dividido em `tests/app/test_bootstrap.py`, `tests/cli/runner/test_runner.py` e `tests/test_main.py`)*
 - **Total planejado:** 16 testes unitários/integração/contrato/arquitetura (teto padrão de 15 ampliado para 16 mediante autorização explícita do usuário para evitar testes inchados).
 
 ---

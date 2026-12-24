@@ -1,14 +1,21 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/cli/test_models_and_formatters.py"
-test_hash: "4a34b494464ce5ed749027033f2b3cb99b52436fd65af10991406c83cdd61714"
+test_files:
+  - path: "tests/cli/test_models.py"
+    hash: "7dbf8f29ee87fd940584b3bbdeacf74620f3174ad8d917cbc53980e4a4463b3d"
+  - path: "tests/cli/utils/test_utils.py"
+    hash: "a6e2ac51decd074e191891bf4c7f472a57509044cd5fbfdcf08af82fcb571d66"
+  - path: "tests/cli/formatters/test_formatters.py"
+    hash: "4a9f30587f993120409a9a85f84781f12c46b19a7cbc2cdb23468dd8d70b29db"
+  - path: "tests/cli/parser/test_parser.py"
+    hash: "8211ec4e7a4fcd635260913cbed1302770aa3278b30e1a964f0b38209cdbd6ae"
 ---
 
 # Plano de Testes — Task 11: Modelos (`cli/models.py`), Utilitários (`cli/utils/`), Formatadores (`cli/formatters/`) e Bindings (`cli/parser/`)
 
 - **Baseline da suíte antes da task:** 74 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/cli/test_models_and_formatters.py`
+- **Arquivo de teste alvo:** `tests/cli/test_models_and_formatters.py` *(reorganizado na Task 20: dividido em `tests/cli/test_models.py`, `tests/cli/utils/test_utils.py`, `tests/cli/formatters/test_formatters.py` — consolidando também `B4` da Task 17 — e `tests/cli/parser/test_parser.py`)*
 - **Total planejado:** 16 testes unitários/contrato (teto de 10 testes ampliado mediante autorização explícita do usuário em razão da amplitude dos 4 submódulos da task).
 
 ---

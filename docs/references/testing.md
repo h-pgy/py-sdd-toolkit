@@ -59,6 +59,6 @@ tests/
 1. **Pre-condicao (`sdd-tdd`):** rodar `SDD_TEST_CMD` (`uv run pytest -q --tb=short --no-header`) confirmando baseline 100% verde (ou exit code `5` de "nenhum teste coletado" apenas na primeira task greenfield).
 2. **Plano declarativo (`TESTS.md`):** aprovado pelo usuario **sem blocos de codigo** antes de escrever testes ou stubs.
 3. **Stubs minimos (Red limpo):** criar assinaturas com `# sdd-task:` lancando `NotImplementedError` para que os testes coletem e falhem apenas nas assercoes/stubs pendentes (nunca por `ImportError` ou `SyntaxError`).
-4. **Trava SHA-256 (`test_hash`):** ao finalizar `sdd-tdd`, registrar `test_file` e `test_hash` (`sha256sum`) em `TESTS.md`.
+4. **Trava SHA-256 (`test_files`):** ao finalizar `sdd-tdd`, registrar no frontmatter de `TESTS.md` a lista uniforme `test_files` (itens `- path` / `hash` com o `sha256sum` exato de cada arquivo de teste da task, mesmo quando houver apenas 1 arquivo).
    - Em `sdd-implementation`: proibido alterar testes sem autorizacao explicita do usuario para corrigir bug genuino no teste.
    - Em `sdd-refactor`: proibicao absoluta de alterar qualquer arquivo de teste.

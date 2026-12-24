@@ -7,7 +7,6 @@ import pytest
 import py_sdd_toolkit.app as app_pkg
 import py_sdd_toolkit.app.base as base_pkg
 import py_sdd_toolkit.app.base.use_case as use_case_pkg
-from py_sdd_toolkit.app.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.app.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.app.base.use_case.command_executor import CommandExecutor
 from py_sdd_toolkit.app.base.use_case.error_handler import UseCaseErrorHandler
@@ -33,7 +32,12 @@ from py_sdd_toolkit.app.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.app.results.models.warning import WarningItem
 from py_sdd_toolkit.app.results.status import ResultStatus
-from py_sdd_toolkit.app.state.base import AbstractSpecState, AbstractState, NeutralState
+from py_sdd_toolkit.app.state.base import (
+    AbstractSpecState,
+    AbstractState,
+    AbstractTaskState,
+    NeutralState,
+)
 from py_sdd_toolkit.app.state.models.context import WorkflowContext
 from py_sdd_toolkit.app.state.models.snapshot import StateSnapshot
 
@@ -79,6 +83,23 @@ class _SpecReadyState(AbstractSpecState):
         return StateSnapshot(state=self, spec_state=self)
 
 
+class _SpecInProgressState(AbstractSpecState):
+    name: ClassVar[str] = "SPEC_IN_PROGRESS"
+
+    def to_snapshot(self) -> StateSnapshot:
+        return StateSnapshot(state=self, spec_state=self)
+
+
+class _TaskReadyState(AbstractTaskState):
+    name: ClassVar[str] = "TASK_READY"
+
+    def __init__(self, spec_state: AbstractSpecState) -> None:
+        self._spec_state = spec_state
+
+    def to_snapshot(self) -> StateSnapshot:
+        return StateSnapshot(state=self, spec_state=self._spec_state, task_state=self)
+
+
 class _FakeStateValidator:
     def __init__(
         self,
@@ -86,17 +107,20 @@ class _FakeStateValidator:
         invariants_error: Exception | None = None,
         preconditions_error: Exception | None = None,
         evaluated_state: AbstractState | None = None,
+        invariants_state: AbstractState | None = None,
+        preconditions_state: AbstractState | None = None,
     ) -> None:
         self._invariants_error = invariants_error
         self._preconditions_error = preconditions_error
-        self._evaluated_state = evaluated_state or _SpecReadyState()
+        self._invariants_state = invariants_state or evaluated_state or _SpecReadyState()
+        self._preconditions_state = preconditions_state or self._invariants_state
         self.calls: list[str] = []
 
     def validate_invariants(self, context: WorkflowContext) -> AbstractState:
         self.calls.append(f"invariants:{context.branch}")
         if self._invariants_error is not None:
             raise self._invariants_error
-        return self._evaluated_state
+        return self._invariants_state
 
     def assert_preconditions(
         self,
@@ -107,7 +131,7 @@ class _FakeStateValidator:
         self.calls.append(f"preconditions:{context.branch}:{names}")
         if self._preconditions_error is not None:
             raise self._preconditions_error
-        return self._evaluated_state
+        return self._preconditions_state
 
 
 class _RecordingReversibleCommand(ReversibleCommand[str, str]):
@@ -146,7 +170,7 @@ class _RecordingIrreversibleCommand(IrreversibleCommand[str, str]):
         return f"irreversible:{self._name}:{input_dto}"
 
 
-def test_base_use_case_and_orchestrator_enforce_abstract_contract() -> None:
+def test_base_use_case_enforces_abstract_contract() -> None:
     class _UseCaseMissingAction(BaseUseCase[str, str]):
         def _execute(self, input_dto: str) -> str:
             return input_dto
@@ -156,66 +180,14 @@ def test_base_use_case_and_orchestrator_enforce_abstract_contract() -> None:
         def action(self) -> str:
             return "sample"
 
-    class _OrchestratorMissingFactory(BaseOrchestrator[str, str]):
-        pass
-
     for abstract_cls in (
         BaseUseCase,
-        BaseOrchestrator,
         _UseCaseMissingAction,
         _UseCaseMissingExecute,
-        _OrchestratorMissingFactory,
     ):
         cls_ref: Any = abstract_cls
         with pytest.raises(TypeError):
             cls_ref()
-
-
-def test_orchestrator_creates_fresh_use_case_per_execution_without_residual_state() -> None:
-    events: list[str] = []
-    created_instances: list[BaseUseCase[bool, str]] = []
-
-    class _StatefulFlowUseCase(BaseUseCase[bool, str]):
-        @property
-        def action(self) -> str:
-            return "orchestrated"
-
-        def _execute(self, input_dto: bool) -> str:
-            if input_dto:
-                self._run_command(_RecordingIrreversibleCommand("audit", events), "fail-run")
-                raise BlockedActionError(
-                    code=ErrorCode.GATE_PRECONDITION_FAILED,
-                    message="Falha intencional na primeira execução.",
-                )
-            return "second-run-ok"
-
-    class _SampleOrchestrator(BaseOrchestrator[bool, str]):
-        def __init__(self, logger: LoggerPort) -> None:
-            self._logger = logger
-
-        def create_use_case(self) -> BaseUseCase[bool, str]:
-            use_case = _StatefulFlowUseCase(logger=self._logger)
-            created_instances.append(use_case)
-            return use_case
-
-    logger = _FakeLogger()
-    orchestrator = _SampleOrchestrator(logger=logger)
-
-    first_result = orchestrator.execute(True)
-    second_result = orchestrator.execute(False)
-
-    assert len(created_instances) == 2
-    assert created_instances[0] is not created_instances[1]
-
-    assert first_result.status is ResultStatus.BLOCKED
-    assert first_result.has_warnings is True
-    assert len(first_result.warnings) == 1
-    assert first_result.warnings[0].code == "ROLLBACK_IRREVERSIBLE"
-
-    assert second_result.status is ResultStatus.OK
-    assert second_result.data == "second-run-ok"
-    assert second_result.warnings == ()
-    assert second_result.error is None
 
 
 def test_use_case_call_delegates_to_run() -> None:
@@ -809,7 +781,7 @@ def test_next_action_validation_runs_on_application_error_next_action() -> None:
         ).run(invalid_next)
 
 
-def test_base_and_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
+def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
     expected_use_case_exports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
         "CommandExecutor": CommandExecutor,
@@ -827,17 +799,12 @@ def test_base_and_use_case_public_facades_export_all_contracts_and_preserve_app_
     for symbol_name, expected_obj in expected_use_case_exports.items():
         assert getattr(use_case_pkg, symbol_name, None) is expected_obj
 
-    expected_base_exports: dict[str, object] = {
-        **expected_use_case_exports,
-        "BaseOrchestrator": BaseOrchestrator,
-    }
-    assert set(expected_base_exports.keys()).issubset(set(base_pkg.__all__))
-    for symbol_name, expected_obj in expected_base_exports.items():
+    assert set(expected_use_case_exports.keys()).issubset(set(base_pkg.__all__))
+    for symbol_name, expected_obj in expected_use_case_exports.items():
         assert getattr(base_pkg, symbol_name, None) is expected_obj
 
     expected_app_reexports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
-        "BaseOrchestrator": BaseOrchestrator,
         "LoggerPort": LoggerPort,
         "NextActionValidatorPort": NextActionValidatorPort,
         "SkillValidatorPort": SkillValidatorPort,
@@ -856,3 +823,318 @@ def test_base_and_use_case_public_facades_export_all_contracts_and_preserve_app_
         "ReversibleCommand",
         "SkillRegistry",
     }.issubset(set(app_pkg.__all__))
+
+
+def test_resolve_context_application_errors_are_translated_to_execution_result() -> None:
+    violation = ErrorViolation(
+        rule="R_BRANCH",
+        target="git",
+        detail="Branch não corresponde ao épico.",
+    )
+    suggested = NextAction(
+        actor=ActionActor.HUMAN,
+        action="git checkout proj_bootstrap",
+        is_external=True,
+    )
+    executed = False
+
+    class _BlockedContextUseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
+
+        @property
+        def action(self) -> str:
+            return "blocked_context_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            raise BlockedActionError(
+                code=ErrorCode.BRANCH_MISMATCH,
+                message="Branch divergente.",
+                violations=(violation,),
+                log_path="/tmp/branch.log",
+                next_action=suggested,
+            )
+
+        def _execute(self, input_dto: str) -> str:
+            nonlocal executed
+            executed = True
+            return input_dto
+
+    class _CorruptedContextUseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
+
+        @property
+        def action(self) -> str:
+            return "corrupted_context_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            raise CorruptedStateError(
+                message="Metadados de contexto corrompidos.",
+                violations=(violation,),
+            )
+
+        def _execute(self, input_dto: str) -> str:
+            nonlocal executed
+            executed = True
+            return input_dto
+
+    logger = _FakeLogger()
+    validator = _FakeStateValidator()
+
+    blocked_result = _BlockedContextUseCase(
+        logger=logger,
+        state_validator=validator,
+    ).run("payload-1")
+
+    assert executed is False
+    assert validator.calls == []
+    assert logger.exceptions == []
+    assert blocked_result.status is ResultStatus.BLOCKED
+    assert blocked_result.data is None
+    assert blocked_result.error is not None
+    assert blocked_result.error.code is ErrorCode.BRANCH_MISMATCH
+    assert blocked_result.error.message == "Branch divergente."
+    assert blocked_result.error.violations == (violation,)
+    assert blocked_result.error.log_path == "/tmp/branch.log"
+    assert blocked_result.next_action == suggested
+    assert blocked_result.context == WorkflowContext()
+    assert blocked_result.state == NeutralState().to_snapshot()
+
+    custom_initial = _CustomInitialState()
+    corrupted_result = _CorruptedContextUseCase(
+        logger=logger,
+        state_validator=validator,
+        initial_state=custom_initial,
+    ).run("payload-2")
+
+    assert executed is False
+    assert validator.calls == []
+    assert logger.exceptions == []
+    assert corrupted_result.status is ResultStatus.CORRUPTED
+    assert corrupted_result.data is None
+    assert corrupted_result.error is not None
+    assert corrupted_result.error.code is ErrorCode.INVARIANT_VIOLATION
+    assert corrupted_result.error.message == "Metadados de contexto corrompidos."
+    assert corrupted_result.error.violations == (violation,)
+    assert corrupted_result.context == WorkflowContext()
+    assert corrupted_result.state == custom_initial.to_snapshot()
+
+
+def test_resolve_context_unexpected_exception_returns_internal_error_with_logging() -> None:
+    executed = False
+    custom_initial = _CustomInitialState()
+
+    class _CrashingContextUseCase(BaseUseCase[str, str]):
+        @property
+        def action(self) -> str:
+            return "crashing_context_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            raise RuntimeError("falha ao resolver branch")
+
+        def _execute(self, input_dto: str) -> str:
+            nonlocal executed
+            executed = True
+            return input_dto
+
+    logger = _FakeLogger()
+    result = _CrashingContextUseCase(
+        logger=logger,
+        initial_state=custom_initial,
+    ).run("payload")
+
+    assert executed is False
+    assert len(logger.exceptions) == 1
+    assert result.status is ResultStatus.ERROR
+    assert result.data is None
+    assert result.error is not None
+    assert result.error.code is ErrorCode.INTERNAL_ERROR
+    assert result.error.message == "falha ao resolver branch"
+    assert result.context == WorkflowContext()
+    assert result.state == custom_initial.to_snapshot()
+
+
+def test_phase2_blocked_error_preserves_phase1_evaluated_state_snapshot() -> None:
+    executed = False
+    phase1_state = _SpecInProgressState()
+    resolved_context = WorkflowContext(branch="proj_bootstrap", epic="proj_bootstrap")
+
+    class _ProtectedUseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_TaskReadyState,)
+
+        @property
+        def action(self) -> str:
+            return "phase2_blocked_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            return resolved_context
+
+        def _execute(self, input_dto: str) -> str:
+            nonlocal executed
+            executed = True
+            return input_dto
+
+    validator = _FakeStateValidator(
+        invariants_state=phase1_state,
+        preconditions_error=BlockedActionError(
+            code=ErrorCode.GATE_PRECONDITION_FAILED,
+            message="Pré-condição da Fase 2 não atendida.",
+        ),
+    )
+    logger = _FakeLogger()
+
+    result = _ProtectedUseCase(logger=logger, state_validator=validator).run("payload")
+
+    assert executed is False
+    assert validator.calls == [
+        "invariants:proj_bootstrap",
+        "preconditions:proj_bootstrap:_TaskReadyState",
+    ]
+    assert result.status is ResultStatus.BLOCKED
+    assert result.data is None
+    assert result.error is not None
+    assert result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert result.context == resolved_context
+    assert result.state == phase1_state.to_snapshot()
+    assert result.state.is_neutral is False
+    assert result.state.name == "SPEC_IN_PROGRESS"
+
+
+def test_phase1_corrupted_error_keeps_initial_state_snapshot_and_skips_callback() -> None:
+    recorded_snapshots: list[StateSnapshot] = []
+    direct_validator = _FakeStateValidator(
+        invariants_error=CorruptedStateError(message="Invariante quebrada na Fase 1.")
+    )
+    precondition_validator = StatePreconditionValidator(
+        required_states=(_SpecInProgressState,),
+        state_validator=direct_validator,
+    )
+
+    with pytest.raises(CorruptedStateError):
+        precondition_validator(
+            WorkflowContext(branch="proj_bootstrap"),
+            action="check_phase1",
+            on_state_evaluated=recorded_snapshots.append,
+        )
+
+    assert recorded_snapshots == []
+    assert direct_validator.calls == ["invariants:proj_bootstrap"]
+
+    executed = False
+
+    class _CorruptedPhase1UseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
+
+        @property
+        def action(self) -> str:
+            return "phase1_corrupted_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            return WorkflowContext(branch="proj_bootstrap")
+
+        def _execute(self, input_dto: str) -> str:
+            nonlocal executed
+            executed = True
+            return input_dto
+
+    logger = _FakeLogger()
+    default_result = _CorruptedPhase1UseCase(
+        logger=logger,
+        state_validator=_FakeStateValidator(
+            invariants_error=CorruptedStateError(message="Estado corrompido.")
+        ),
+    ).run("case-default")
+
+    assert executed is False
+    assert default_result.status is ResultStatus.CORRUPTED
+    assert default_result.state == NeutralState().to_snapshot()
+
+    custom_initial = _CustomInitialState()
+    custom_result = _CorruptedPhase1UseCase(
+        logger=logger,
+        state_validator=_FakeStateValidator(
+            invariants_error=CorruptedStateError(message="Estado corrompido.")
+        ),
+        initial_state=custom_initial,
+    ).run("case-custom")
+
+    assert executed is False
+    assert custom_result.status is ResultStatus.CORRUPTED
+    assert custom_result.state == custom_initial.to_snapshot()
+
+
+def test_state_precondition_validator_preserves_backward_compatibility_without_callback() -> None:
+    neutral_validator = StatePreconditionValidator(
+        required_states=(NeutralState,),
+        state_validator=None,
+    )
+    assert neutral_validator(WorkflowContext(), action="neutral_op") == NeutralState().to_snapshot()
+
+    evaluated = _SpecInProgressState()
+    fake_validator = _FakeStateValidator(
+        invariants_state=evaluated,
+        preconditions_state=evaluated,
+    )
+    strict_validator = StatePreconditionValidator(
+        required_states=(_SpecInProgressState,),
+        state_validator=fake_validator,
+    )
+
+    snapshot = strict_validator(WorkflowContext(branch="proj_bootstrap"), action="strict_op")
+
+    assert snapshot == evaluated.to_snapshot()
+    assert fake_validator.calls == [
+        "invariants:proj_bootstrap",
+        "preconditions:proj_bootstrap:_SpecInProgressState",
+    ]
+
+
+def test_phase2_refined_state_overrides_phase1_snapshot_on_success() -> None:
+    phase1_state = _SpecInProgressState()
+    phase2_state = _TaskReadyState(spec_state=phase1_state)
+
+    recorded_snapshots: list[StateSnapshot] = []
+    direct_validator = _FakeStateValidator(
+        invariants_state=phase1_state,
+        preconditions_state=phase2_state,
+    )
+    precondition_validator = StatePreconditionValidator(
+        required_states=(_TaskReadyState,),
+        state_validator=direct_validator,
+    )
+
+    final_snapshot = precondition_validator(
+        WorkflowContext(branch="proj_bootstrap"),
+        action="refined_op",
+        on_state_evaluated=recorded_snapshots.append,
+    )
+
+    assert recorded_snapshots == [phase1_state.to_snapshot()]
+    assert final_snapshot == phase2_state.to_snapshot()
+
+    class _RefinedStateUseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_TaskReadyState,)
+
+        @property
+        def action(self) -> str:
+            return "refined_use_case"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            return WorkflowContext(branch="proj_bootstrap")
+
+        def _execute(self, input_dto: str) -> str:
+            return f"ok:{input_dto}"
+
+    uc_validator = _FakeStateValidator(
+        invariants_state=phase1_state,
+        preconditions_state=phase2_state,
+    )
+    result = _RefinedStateUseCase(
+        logger=_FakeLogger(),
+        state_validator=uc_validator,
+    ).run("payload")
+
+    assert result.status is ResultStatus.OK
+    assert result.data == "ok:payload"
+    assert result.state == phase2_state.to_snapshot()
+    assert result.state.spec_state == phase1_state
+    assert result.state.task_state == phase2_state

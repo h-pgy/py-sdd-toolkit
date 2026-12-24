@@ -1,14 +1,17 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/results/models/test_result_models.py"
-test_hash: "92e6cfa8036e20de8639d961d78844a06b5d48fe9c88d2c95e018399a59b2523"
+test_files:
+  - path: "tests/app/results/models/test_result_models.py"
+    hash: "4fbb6ae8a71a0c7a9c05bcb34f7bd4d18f58e3d4e9b1d1ddaf40d0aa23764c79"
+  - path: "tests/app/test_enums.py"
+    hash: "869bc6c95b5cdb5f7f3fd77d165f413cf0d659f5a9b5075d37e1112fe794f6f4"
 ---
 
 # Plano de Testes — Task 05: Submódulo de Modelos de Resultado (`app/results/models/`)
 
 - **Baseline da suíte antes da task:** 24 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/app/results/models/test_result_models.py`
+- **Arquivo de teste alvo:** `tests/app/results/models/test_result_models.py` *(reorganizado na Task 20: teste de `ActionActor` extraído para `tests/app/test_enums.py` após `R1` da Task 18)*
 - **Total planejado:** 6 testes unitários/contrato (dentro da faixa de 5 a 7 testes definida na `TASK.md` e do teto de 10 da política anti-bloat).
 
 ---

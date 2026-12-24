@@ -1,14 +1,15 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/base/test_use_case_lifecycle_bugfixes.py"
-test_hash: "62ad91e8b6b1c086ff9418ee05598c285fe9316cb60685193c9320103c41407d"
+test_files:
+  - path: "tests/app/base/use_case/test_use_case.py"
+    hash: "2a22f4fa68156644c6cc230096e61bed192788479fcba0aaf1ef35fde9a3e063"
 ---
 
 # Plano de Testes — Task 16: Bugfix no Ciclo de Vida de `BaseUseCase` e Propagação de Estado (`B2`, `B3`)
 
 - **Baseline da suíte antes da task:** 124 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/app/base/test_use_case_lifecycle_bugfixes.py`
+- **Arquivo de teste alvo:** `tests/app/base/test_use_case_lifecycle_bugfixes.py` *(consolidado na Task 20 em `tests/app/base/use_case/test_use_case.py`)*
 - **Total planejado:** 6 testes unitários/contrato focados (dentro do alvo de 5–7 testes da task e do teto padrão de 15).
 - **Integridade preservada:** `tests/app/base/test_use_case_and_orchestrator.py` (Task 08) permanece intocado.
 

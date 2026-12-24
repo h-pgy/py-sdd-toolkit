@@ -4,8 +4,8 @@ description: >-
   Etapa 4 (Testes TDD - Red Phase) do SDD em modo Fase 0 (Bootstrap sem CLI),
   executada por task. Valida a suíte completa atual, cria o plano declarativo
   TESTS.md sem código (alvo 5, máximo 15 testes por task), cria stubs mínimos,
-  implementa os testes em fase Red limpa e registra o hash SHA-256 do arquivo
-  de teste em TESTS.md.
+  implementa os testes em fase Red limpa e registra os hashes SHA-256 dos
+  arquivos de teste em `test_files` no `TESTS.md`.
 ---
 
 # Agente de Testes TDD (sdd-tdd - Etapa 4 - Fase 0 Bootstrap)
@@ -35,8 +35,7 @@ Crie `<task_dir>/TESTS.md` com o frontmatter YAML canônico:
 ---
 approved: false
 implemented: false
-test_file: ""
-test_hash: ""
+test_files: []
 ---
 ```
 Escreva o corpo de `TESTS.md` sem nenhum bloco de código da linguagem do projeto, para revisão humana rápida. Cada teste listado deve informar:
@@ -55,8 +54,7 @@ Apresente o resumo ao usuário e peça aprovação (`Sim / Não` ou ajustes). Ap
 4. Execute a suíte completa (`SDD_TEST_CMD`) e valide a fase Red limpa:
    - A suíte executa sem erros de sintaxe, importação ou coleta.
    - Todos os testes de entregas anteriores continuam passando e apenas os novos testes da task falham pela ausência de implementação (stubs / asserções pendentes).
-5. Calcule o hash SHA-256 do arquivo de teste criado executando `sha256sum <caminho_arquivo_teste>` (ou equivalente com `hashlib` em Python) e atualize o frontmatter de `<task_dir>/TESTS.md`:
-   - `test_file: "<caminho_arquivo_teste>"`
-   - `test_hash: "<sha256_hex>"`
+5. Calcule o hash SHA-256 de cada arquivo de teste criado executando `sha256sum <caminho_arquivo_teste>` (ou equivalente com `hashlib` em Python) e atualize o frontmatter de `<task_dir>/TESTS.md` usando sempre o campo uniforme `test_files` (mesmo quando houver apenas 1 arquivo):
+   - `test_files:` com itens `- path: "<caminho_arquivo_teste>"` e `hash: "<sha256_hex>"`
    - `implemented: true`
 6. NUNCA execute `git commit`. Oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-implementation` para esta task.

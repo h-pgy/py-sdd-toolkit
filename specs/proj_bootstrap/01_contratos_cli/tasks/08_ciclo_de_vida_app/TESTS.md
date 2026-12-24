@@ -1,14 +1,17 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/base/test_use_case_and_orchestrator.py"
-test_hash: "086a1e7b78e56eaaf28e76e89ef93efcaff708b754f59d05a44006fc780d28da"
+test_files:
+  - path: "tests/app/base/test_orchestrator.py"
+    hash: "4ebe9b5fec6e7e9d9e1e39ab23d32c743de6734298222226eb565e4523285c90"
+  - path: "tests/app/base/use_case/test_use_case.py"
+    hash: "2a22f4fa68156644c6cc230096e61bed192788479fcba0aaf1ef35fde9a3e063"
 ---
 
 # Plano de Testes — Task 08: Ciclo de Vida de Casos de Uso (`BaseUseCase` e `BaseOrchestrator`)
 
 - **Baseline da suíte antes da task:** 41 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/app/base/test_use_case_and_orchestrator.py`
+- **Arquivo de teste alvo:** `tests/app/base/test_use_case_and_orchestrator.py` *(reorganizado na Task 20: dividido em `tests/app/base/test_orchestrator.py` e `tests/app/base/use_case/test_use_case.py`, este último consolidando também os testes `B2`/`B3` da Task 16)*
 - **Total planejado:** 17 testes unitários/contrato focados (exceção ao teto padrão de 10 testes autorizada explicitamente pelo usuário pela densidade dos colaboradores em `app/base/use_case/` e `BaseOrchestrator`, mantendo cada teste atômico e com único motivo de falha).
 
 ---

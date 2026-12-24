@@ -17,18 +17,8 @@ from py_sdd_toolkit.app.error_handling.models import ErrorViolation, ExecutionEr
 from py_sdd_toolkit.app.results.status import ResultStatus
 
 
-def test_result_status_and_error_code_catalog_are_exact() -> None:
-    assert issubclass(ResultStatus, StrEnum)
+def test_error_code_catalog_is_exact() -> None:
     assert issubclass(ErrorCode, StrEnum)
-
-    expected_statuses = {
-        ("OK", "ok"),
-        ("BLOCKED", "blocked"),
-        ("CORRUPTED", "corrupted"),
-        ("ERROR", "error"),
-    }
-    assert {(member.name, member.value) for member in ResultStatus} == expected_statuses
-    assert all(isinstance(member, str) for member in ResultStatus)
 
     expected_error_codes = {
         "PROTECTED_BRANCH",

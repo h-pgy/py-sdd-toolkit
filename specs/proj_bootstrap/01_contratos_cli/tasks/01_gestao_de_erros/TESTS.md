@@ -1,14 +1,17 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/error_handling/test_error_handling.py"
-test_hash: "1dd90fd42327fee5be3cc51948c660e743a11a09d93bfa553330d7d2ae60b777"
+test_files:
+  - path: "tests/app/error_handling/test_error_handling.py"
+    hash: "14cab4d87da04fbb0840454051fa5fb2d0663e6f21f98af53a910e42eb07f6d7"
+  - path: "tests/app/test_enums.py"
+    hash: "869bc6c95b5cdb5f7f3fd77d165f413cf0d659f5a9b5075d37e1112fe794f6f4"
 ---
 
 # Plano de Testes — Task 01: Gestão Central de Erros (`app/error_handling/`) e `ResultStatus`
 
 - **Baseline da suíte antes da task:** baseline inicial sem testes prévios (`uv run pytest -q --tb=short --no-header` retornou exit code `5`).
-- **Arquivo de teste alvo:** `tests/app/error_handling/test_error_handling.py`
+- **Arquivo de teste alvo:** `tests/app/error_handling/test_error_handling.py` *(reorganizado na Task 20: asserções de `ResultStatus` extraídas para `tests/app/test_enums.py` após `R1` da Task 18)*
 - **Total planejado:** 6 testes unitários/contrato (dentro da faixa de 5 a 8 testes definida na `TASK.md` e do teto de 10 da política anti-bloat).
 
 ---

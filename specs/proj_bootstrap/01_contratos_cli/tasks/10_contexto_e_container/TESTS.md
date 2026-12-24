@@ -1,14 +1,17 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/app/test_context_and_container.py"
-test_hash: "5214d46b841238b2c73b935f57aedfbdad24addf2ee7f8de7456e5b10e57e659"
+test_files:
+  - path: "tests/app/test_context.py"
+    hash: "b45a62d31c3a489f53791a7b3ddb40408e6bf33caec9a26cc91f4952652080c9"
+  - path: "tests/app/base/test_container.py"
+    hash: "fb972b044142466084e6e8f07c019340020ce73696491f030497087f7fb8d2ce"
 ---
 
 # Plano de Testes — Task 10: Contexto Compartilhado (`SharedContext`) e Container Base (`BaseContainer`)
 
 - **Baseline da suíte antes da task:** 68 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/app/test_context_and_container.py`
+- **Arquivo de teste alvo:** `tests/app/test_context_and_container.py` *(reorganizado na Task 20 / `R4`: dividido em `tests/app/test_context.py` e `tests/app/base/test_container.py`)*
 - **Total planejado:** 6 testes unitários/contrato (dentro da faixa de 5 a 7 testes prevista na task e do teto máximo de 10 testes da política anti-bloat).
 
 ---

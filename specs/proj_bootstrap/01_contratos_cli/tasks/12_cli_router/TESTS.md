@@ -1,14 +1,23 @@
 ---
 approved: true
 implemented: true
-test_file: "tests/cli/test_router.py"
-test_hash: "fa4e7e8e190e5d5fd5841cacda6b672bccfa9505f02ec9df746d7c9642332f8a"
+test_files:
+  - path: "tests/cli/router/streams/test_streams.py"
+    hash: "f43ee375c5ada8b8fb8b2cba7ba37b7af60e007c32118df8451350b6cd48f6ea"
+  - path: "tests/cli/router/parsers/test_parsers.py"
+    hash: "0b65821c4c58f26633c8a90dbb8aef158fa4e80e06c810921d0c2b4ac0805ceb"
+  - path: "tests/cli/router/emitters/test_emitters.py"
+    hash: "8bb91aeda47022ef73cec49035961e853fb9514898478eecf095c620bb96d937"
+  - path: "tests/cli/router/dispatchers/test_dispatchers.py"
+    hash: "3190c02ea7b7037b64355bf95a6ade810358abcae4d542b8fadfc08fd622c3ab"
+  - path: "tests/cli/router/test_router.py"
+    hash: "f96b924c2365bfeca6e9695635a342ad665c67c55fc7dfd225d6f7ce326c22f5"
 ---
 
 # Plano de Testes — Task 12: Roteador CLI Dual por Composição (`cli/router/`)
 
 - **Baseline da suíte antes da task:** 90 testes passando (`uv run pytest -q --tb=short --no-header` retornou exit code `0`, 100% verde).
-- **Arquivo de teste alvo:** `tests/cli/test_router.py`
+- **Arquivo de teste alvo:** `tests/cli/test_router.py` *(reorganizado na Task 20: dividido em `tests/cli/router/streams/test_streams.py`, `tests/cli/router/parsers/test_parsers.py`, `tests/cli/router/emitters/test_emitters.py`, `tests/cli/router/dispatchers/test_dispatchers.py` e `tests/cli/router/test_router.py`, com `emitters` e `router` consolidando também `B1` da Task 17)*
 - **Total planejado:** 17 testes unitários/contrato/arquitetura (teto de 10 testes ampliado mediante autorização explícita do usuário em razão da abrangência dos submódulos de `cli/router/`).
 
 ---

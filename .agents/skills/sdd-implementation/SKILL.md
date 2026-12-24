@@ -22,7 +22,7 @@ NUNCA escreva código antes de validar todos os itens abaixo:
 4. `AGENTS.md` (ou `CLAUDE.md`) na raiz declara `SDD_TEST_CMD` (e `SDD_CHECK_CMD` quando configurado) no bloco `<!-- SDD-CONFIG-START -->`.
 5. Validação conforme `requires_tests` efetivo (`true` para `task`/`bugfix` ou `docs`/`config`/`deploy` com `requires_tests: true`; `false` para `docs`/`config`/`deploy` com `requires_tests: false` ou omitido):
    - **Se `requires_tests: true` (trilha TDD):**
-     - `<task_dir>/TESTS.md` tem `approved: true`, `implemented: true`, `test_file` existente no disco e `test_hash` preenchido e igual ao `sha256sum` atual do arquivo de teste.
+     - `<task_dir>/TESTS.md` tem `approved: true`, `implemented: true` e `test_files` não vazio, com todos os `path` existentes no disco e cada `hash` preenchido e igual ao `sha256sum` atual do respectivo arquivo de teste.
      - Fase Red ativa: execute `SDD_TEST_CMD` e confirme que a suíte executa sem erro de sintaxe ou importação e falha apenas nas asserções pendentes da task atual.
    - **Se `requires_tests: false` (apenas `docs | config | deploy`):**
      - `<task_dir>/TESTS.md` NÃO existe no disco (se existir, PARE e reporte estado corrompido).
@@ -38,16 +38,16 @@ Se qualquer check falhar, PARE imediatamente e reporte o erro exato ao usuário.
 3. Se a task envolver UI (`requires_ui_mock: true`), respeite integralmente os tokens e componentes promovidos ao Design System após a aprovação da `SPEC.md`.
 4. Proteção de integridade dos testes (hash SHA-256):
    - Quando `requires_tests: true`: NÃO altere, apague ou afrouxe os testes TDD escritos na etapa `sdd-tdd`.
-     - Exceção controlada (bug no próprio teste): se durante a implementação você identificar um erro genuíno no código do teste (que o faria falhar mesmo com a implementação correta), PARE, explique a causa raiz ao usuário e peça autorização explícita. Somente após aprovação humana, corrija o teste, recalcule `sha256sum <test_file>`, atualize `test_hash` em `TESTS.md` e registre no resumo final que houve alteração autorizada no teste.
-   - Quando `requires_tests: false`: NÃO crie, edite, apague ou enfraqueça nenhum arquivo de teste existente; todos os `test_hash` registrados nos `TESTS.md` das demais tasks da spec devem permanecer intactos.
+     - Exceção controlada (bug no próprio teste): se durante a implementação você identificar um erro genuíno no código do teste (que o faria falhar mesmo com a implementação correta), PARE, explique a causa raiz ao usuário e peça autorização explícita. Somente após aprovação humana, corrija o teste, recalcule `sha256sum <caminho_arquivo_teste>`, atualize o `hash` correspondente em `test_files` no `TESTS.md` e registre no resumo final que houve alteração autorizada no teste.
+   - Quando `requires_tests: false`: NÃO crie, edite, apague ou enfraqueça nenhum arquivo de teste existente; todos os hashes registrados em `test_files` nos `TESTS.md` das demais tasks da spec devem permanecer intactos.
 
 ## 3. Validação, Condição de Parada e Fechamento
 1. Execute a suíte completa usando `SDD_TEST_CMD` (prefira flags enxutas já presentes no comando para não poluir o contexto) iterativamente até que 100% dos testes (antigos + task atual) passem.
 2. Condição de parada obrigatória (anti-loop): se após 3 tentativas consecutivas de correção não houver avanço real (o mesmo teste continua falhando pela mesma causa ou novas regressões surgem em ciclo), PARE imediatamente. Não faça gambiarras nem continue alterando código às cegas: apresente ao usuário o diagnóstico, o que foi tentado, o recorte do erro e peça orientação humana.
 3. Execute o linter / análise estática configurado em `SDD_CHECK_CMD` (se definido em `AGENTS.md`) e corrija todos os apontamentos até retornar saída limpa (exit code `0`).
 4. Verifique todos os critérios de conclusão listados em `TASK.md` e confirme a integridade dos testes:
-   - Quando `requires_tests: true`: confirme com `sha256sum <test_file>` que o hash do arquivo de teste bate com `test_hash` em `TESTS.md`.
-   - Quando `requires_tests: false`: confirme que `<task_dir>/TESTS.md` continua ausente e que nenhum arquivo de teste existente (nem os `test_hash` das demais tasks da spec) foi modificado.
+   - Quando `requires_tests: true`: confirme com `sha256sum` que cada item `{path, hash}` em `test_files` no `TESTS.md` bate com o arquivo no disco.
+   - Quando `requires_tests: false`: confirme que `<task_dir>/TESTS.md` continua ausente e que nenhum arquivo de teste existente (nem os hashes em `test_files` das demais tasks da spec) foi modificado.
 5. Somente com suíte 100% verde, linter limpo, critérios da `TASK.md` verificados e integridade de testes confirmada:
    - Atualize `implemented: true` no frontmatter de `<task_dir>/TASK.md`.
    - Sincronize o status da task na tabela entre `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->` em `<spec_dir>/SPEC.md`.

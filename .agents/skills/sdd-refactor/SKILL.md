@@ -16,7 +16,7 @@ description: >-
    - `git branch --show-current` corresponde ao nome exato do `<epico>` e não é `main`/`master`.
    - `<task_dir>/TASK.md` tem `approved: true`, `implemented: false`, `task_type: refactor` e `spec_version` compatível com `<spec_dir>/SPEC.md`.
    - `AGENTS.md` (ou `CLAUDE.md`) declara `SDD_TEST_CMD` (e `SDD_CHECK_CMD` quando configurado).
-   - Execute `SDD_TEST_CMD` (suíte completa deve estar 100% verde) e verifique via `sha256sum` que todos os `test_file` registrados nos `TESTS.md` da spec correspondem aos respectivos `test_hash`.
+   - Execute `SDD_TEST_CMD` (suíte completa deve estar 100% verde) e verifique via `sha256sum` que todos os itens `{path, hash}` listados em `test_files` nos `TESTS.md` da spec correspondem aos arquivos no disco.
 2. Se qualquer verificação falhar, PARE imediatamente e reporte o bloqueio ao usuário.
 
 ## 2. Regra Inviolável: Zero Alteração em Testes
@@ -33,7 +33,7 @@ description: >-
 
 ## 4. Fechamento da Task de Refactor (Direto em Markdown/YAML)
 1. Antes de marcar como concluída, revalide:
-   - Todos os hashes SHA-256 (`sha256sum`) dos `test_file` registrados nos `TESTS.md` da `SPEC.md` permanecem idênticos (e `git diff -- tests/` vazio).
+   - Todos os hashes SHA-256 (`sha256sum`) dos itens de `test_files` registrados nos `TESTS.md` da `SPEC.md` permanecem idênticos (e `git diff -- tests/` vazio).
    - `SDD_TEST_CMD` retornou 100% verde e `SDD_CHECK_CMD` retornou limpo.
 2. Atualize `implemented: true` no frontmatter de `<task_dir>/TASK.md` e sincronize o status da task na tabela entre `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->` em `<spec_dir>/SPEC.md`.
 3. Política de Git: NUNCA execute `git commit` ou `git push`. Sugira ao usuário revisar o diff, realizar seu commit humano da task de refactor e limpar o contexto (`/clear`) antes da próxima task ou do fechamento da `SPEC.md`.
