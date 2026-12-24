@@ -50,7 +50,7 @@ tests/
 - **Testes de `services/integrations/` (integracao controlada):**
   - Sempre operam em diretorios temporarios isolados via `tmp_path` (ex.: `git init` em `tmp_path` para testar o adapter Git, nunca o repositorio real do projeto).
 - **Testes de `app/` e `cli/` (contrato):**
-  - Validam orquestracao, `required_states`, mapeamento de excecoes (`InvalidWorkflowStateError` -> exit code `1`, `CorruptedWorkflowStateError` -> exit code `2`) e o envelope JSON ACI de 8 chaves.
+  - Validam orquestracao, `required_states`, mapeamento de excecoes (`BlockedActionError` -> exit code `1`, `CorruptedStateError` -> exit code `2`, `InternalApplicationError` -> exit code `3`) e o envelope JSON ACI de 10 chaves.
 
 ---
 
