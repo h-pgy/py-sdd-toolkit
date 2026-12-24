@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from py_sdd_toolkit.app.context import SharedContext
 from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
+from py_sdd_toolkit.app.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.app.results.protocol import ResultProtocol
 from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
@@ -36,30 +37,38 @@ class CliActionExecutor:
         raw_input: TInput,
         binding: CliCommandBindingProtocol[TInput],
     ) -> ResultProtocol[Any]:
-        input_dto = self._build_input_dto(action_name, raw_input, binding)
-        return self._execute_action(action_name, input_dto)
+        return self._execute(action_name, raw_input, binding)
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     def input_schema(self, action_name: str) -> dict[str, Any]:
         return self._action_registry.input_schema(action_name)
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
-    def _build_input_dto(
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/18_refactor_arquitetura_e_simplicidade/TASK.md  # noqa: E501
+    def _execute(
         self,
         action_name: str,
         raw_input: TInput,
         binding: CliCommandBindingProtocol[TInput],
+    ) -> ResultProtocol[Any]:
+        descriptor = self._action_registry.get(action_name)
+        input_dto = self._build_input_dto(descriptor, raw_input, binding)
+        return self._execute_action(descriptor, input_dto)
+
+    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
+    def _build_input_dto(
+        self,
+        descriptor: ActionDescriptor,
+        raw_input: TInput,
+        binding: CliCommandBindingProtocol[TInput],
     ) -> BaseModel:
-        action = self._action_registry.get(action_name)
         parsed_payload = binding.parse_args(raw_input)
-        return self._input_validator(action, parsed_payload)
+        return self._input_validator(descriptor, parsed_payload)
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     def _execute_action(
         self,
-        action_name: str,
+        descriptor: ActionDescriptor,
         input_dto: BaseModel,
     ) -> ResultProtocol[Any]:
-        action = self._action_registry.get(action_name)
-        orchestrator = action.orchestrator_factory(self._context)
+        orchestrator = descriptor.orchestrator_factory(self._context)
         return orchestrator.execute(input_dto)

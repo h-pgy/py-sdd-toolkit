@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from py_sdd_toolkit.app.enums import ResultStatus
 from py_sdd_toolkit.app.error_handling.codes import ErrorCode
 from py_sdd_toolkit.app.error_handling.models import ErrorViolation
-from py_sdd_toolkit.app.results.status import ResultStatus
 
 if TYPE_CHECKING:
     from py_sdd_toolkit.app.results.models.next_action import NextAction

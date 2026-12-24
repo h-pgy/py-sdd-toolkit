@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
@@ -16,20 +15,15 @@ from pydantic import (
     model_validator,
 )
 
+from py_sdd_toolkit.app.enums import ActionActor
 from py_sdd_toolkit.app.registry.skills.models import SkillDescriptor
+
+__all__ = ["ActionActor", "NextAction"]
 
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/05_modelos_resultado/TASK.md
 def _empty_params() -> Mapping[str, Any]:
     return MappingProxyType({})
-
-
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/05_modelos_resultado/TASK.md
-class ActionActor(StrEnum):
-    """Ator responsavel por executar a proxima acao sugerida."""
-
-    AGENT = "agent"
-    HUMAN = "human"
 
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/05_modelos_resultado/TASK.md

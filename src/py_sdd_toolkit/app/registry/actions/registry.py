@@ -1,7 +1,10 @@
 """Catálogo de ações registradas e validação de NextAction."""
 
-from typing import Any
+from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
+from py_sdd_toolkit.app.enums import ActionActor
 from py_sdd_toolkit.app.error_handling.codes import ErrorCode
 from py_sdd_toolkit.app.error_handling.exceptions import BlockedActionError
 from py_sdd_toolkit.app.registry.actions.exceptions import (
@@ -9,7 +12,9 @@ from py_sdd_toolkit.app.registry.actions.exceptions import (
     DuplicateActionError,
 )
 from py_sdd_toolkit.app.registry.actions.models import ActionDescriptor
-from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
+
+if TYPE_CHECKING:
+    from py_sdd_toolkit.app.results.models.next_action import NextAction
 
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/09_action_registry/TASK.md

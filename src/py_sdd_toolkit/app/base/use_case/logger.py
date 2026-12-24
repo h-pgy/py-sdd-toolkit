@@ -28,7 +28,7 @@ class UseCaseLoggerFactory:
         name: str,
         logger_type: LoggerType = LoggerType.STDERR,
     ) -> logging.Logger:
-        builders: dict[LoggerType, Callable[[logging.Logger, LoggerType], logging.Logger]] = {
+        builders: dict[LoggerType, Callable[[logging.Logger], logging.Logger]] = {
             LoggerType.STDERR: cls._configure_stderr,
             LoggerType.NULL: cls._configure_null,
             LoggerType.PROPAGATE: cls._configure_propagate,
@@ -38,24 +38,11 @@ class UseCaseLoggerFactory:
             raise InternalApplicationError(f"Tipo de logger não suportado: '{logger_type}'.")
         logger = logging.getLogger(name)
         logger.handlers.clear()
-        return builder(logger, logger_type)
+        return builder(logger)
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
     @staticmethod
-    def _assert_logger_type(actual: LoggerType, expected: LoggerType) -> None:
-        if actual is not expected:
-            raise InternalApplicationError(
-                f"Tipo de logger incompatível: esperado '{expected}', recebido '{actual}'."
-            )
-
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
-    @classmethod
-    def _configure_stderr(
-        cls,
-        logger: logging.Logger,
-        logger_type: LoggerType,
-    ) -> logging.Logger:
-        cls._assert_logger_type(logger_type, LoggerType.STDERR)
+    def _configure_stderr(logger: logging.Logger) -> logging.Logger:
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
         logger.addHandler(handler)
@@ -63,24 +50,14 @@ class UseCaseLoggerFactory:
         return logger
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
-    @classmethod
-    def _configure_null(
-        cls,
-        logger: logging.Logger,
-        logger_type: LoggerType,
-    ) -> logging.Logger:
-        cls._assert_logger_type(logger_type, LoggerType.NULL)
+    @staticmethod
+    def _configure_null(logger: logging.Logger) -> logging.Logger:
         logger.addHandler(logging.NullHandler())
         logger.propagate = False
         return logger
 
     # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/08_ciclo_de_vida_app/TASK.md
-    @classmethod
-    def _configure_propagate(
-        cls,
-        logger: logging.Logger,
-        logger_type: LoggerType,
-    ) -> logging.Logger:
-        cls._assert_logger_type(logger_type, LoggerType.PROPAGATE)
+    @staticmethod
+    def _configure_propagate(logger: logging.Logger) -> logging.Logger:
         logger.propagate = True
         return logger

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from py_sdd_toolkit.app.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.app.state.base import AbstractState, NeutralState
+
+if TYPE_CHECKING:
+    from py_sdd_toolkit.app.base.orchestrator import BaseOrchestrator
+    from py_sdd_toolkit.app.context import SharedContext
 
 
 # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/09_action_registry/TASK.md
@@ -20,5 +23,5 @@ class ActionDescriptor:
     action: str
     description: str
     input_model: type[BaseModel]
-    orchestrator_factory: Callable[[Any], BaseOrchestrator[Any, Any]]
+    orchestrator_factory: Callable[[SharedContext], BaseOrchestrator[Any, Any]]
     required_states: tuple[type[AbstractState], ...] = (NeutralState,)
