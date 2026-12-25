@@ -294,7 +294,7 @@ Matriz rígida de dependências permitidas e proibidas:
 | Task | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|
 | [00_02_01_migracao_numeracao_specs](tasks/00_02_01_migracao_numeracao_specs/TASK.md) | `docs` | `1` | `-` | `implemented` |
-| [00_02_02_padrao_arquitetural_universal](tasks/00_02_02_padrao_arquitetural_universal/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs` | `pending` |
+| [00_02_02_padrao_arquitetural_universal](tasks/00_02_02_padrao_arquitetural_universal/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs` | `implemented` |
 | [00_02_03_convencoes_codigo_universais](tasks/00_02_03_convencoes_codigo_universais/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal` | `pending` |
 | [00_02_04_padrao_testes_e_especializacao_local](tasks/00_02_04_padrao_testes_e_especializacao_local/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais` | `pending` |
 | [00_02_05_arquitetura_projeto_agents_e_skills_internas](tasks/00_02_05_arquitetura_projeto_agents_e_skills_internas/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais`, `00_02_04_padrao_testes_e_especializacao_local` | `pending` |

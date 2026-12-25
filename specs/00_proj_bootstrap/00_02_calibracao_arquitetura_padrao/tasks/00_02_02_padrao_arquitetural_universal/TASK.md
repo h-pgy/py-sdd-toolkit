@@ -1,6 +1,6 @@
 ---
-approved: false
-implemented: false
+approved: true
+implemented: true
 task_type: docs
 requires_tests: false
 spec_version: 1
@@ -51,7 +51,7 @@ Os 4 arquivos legados em `docs/references/architecture_standard/` (`README.md`, 
 ## 5. Contratos e Snippets de Referência
 
 ### Matriz de Dependências (`guidelines/py_sdd_toolkit/architecture_standard/README.md`)
-```markdown
+
 | Camada | Pode Importar | Proibido Importar |
 |---|---|---|
 | `<interface>/` | `application/`, `utils/`, stdlib e bibliotecas da interface | `domain/`, `integrations/` |
@@ -59,7 +59,6 @@ Os 4 arquivos legados em `docs/references/architecture_standard/` (`README.md`, 
 | `domain/<grupo>/<operacao>/` | `utils/`, `domain/<grupo>/{models,constants}.py`, stdlib e tipos puros | Outros serviços/operações de `domain/`, `integrations/`, `application/`, `<interface>/` |
 | `integrations/` | `utils/`, bibliotecas externas | `domain/`, `application/`, `<interface>/` |
 | `utils/` | stdlib, bibliotecas técnicas básicas | `integrations/`, `domain/`, `application/`, `<interface>/` |
-```
 
 ### Anatomia da Camada `application/` (`application_layer.md`)
 ```text
