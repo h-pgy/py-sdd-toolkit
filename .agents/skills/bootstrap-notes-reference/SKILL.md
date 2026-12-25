@@ -1,5 +1,5 @@
 ---
-name: sdd-notes-reference
+name: bootstrap-notes-reference
 description: >-
   Skill temporária de consulta às 20 notas arquiteturais e de especificação do
   py-sdd-toolkit exportadas do Second Brain. Acione sempre que precisar
@@ -9,11 +9,11 @@ description: >-
   durante a construção do toolkit.
 ---
 
-# Guia Temporário de Consulta às Notas de Arquitetura (sdd-notes-reference)
+# Guia Temporário de Consulta às Notas de Arquitetura (bootstrap-notes-reference)
 
 ## 1. Propósito e Ciclo de Vida
 - Esta skill é um índice temporário de apoio ao desenvolvimento do `py-sdd-toolkit`, reunindo em `references/` todas as 20 notas autorais registradas no caderno `[SB] Engenharia de Software Assistida por IA`.
-- Após a conclusão da construção e integração do toolkit, esta pasta inteira (`.agents/skills/sdd-notes-reference/`) pode ser removida do repositório sem deixar dependências ou arquivos órfãos.
+- Após a conclusão da construção e integração do toolkit, esta pasta inteira (`.agents/skills/bootstrap-notes-reference/`) pode ser removida do repositório sem deixar dependências ou arquivos órfãos.
 
 ## 2. Regra de Progressive Disclosure (Como Consultar)
 - NUNCA carregue todas as 20 notas de uma vez na janela de contexto.
@@ -27,7 +27,7 @@ description: >-
 | Arquivo em `references/` | Data | Conteúdo Principal | Quando Consultar |
 |---|---|---|---|
 | [NOTA_20261209_arquitetura_sdd_v2_tasks_e_scripts.md](./references/NOTA_20261209_arquitetura_sdd_v2_tasks_e_scripts.md) | 2026-12-09 | Visão consolidada do SDD v2: fronteira toolkit vs. projeto alvo, estrutura `specs/<epico>/<spec>/tasks/`, política de 1 branch por épico, versionamento `SPEC_v<N>.md`, Atomic Design, lista de comandos `sdd`, backpressure e política Git. | Ao validar regras gerais do fluxo SDD, ciclo de vida de specs/tasks, Atomic Design ou fronteiras entre o pacote e o repositório alvo. |
-| [NOTA_20261209_padrao_agents_md_sdd.md](./references/NOTA_20261209_padrao_agents_md_sdd.md) | 2026-12-09 | Contrato do `AGENTS.md` / `CLAUDE.md` raiz: bloco `<!-- SDD-CONFIG-START -->` (`SDD_TEST_CMD`, `SDD_CHECK_CMD`), orçamento de 60-120 linhas, proibição de regras de estilo no prompt e tabela de Progressive Disclosure (`docs/references/`). | Ao implementar F01 (parser de configuração), F03 (`sdd init`), templates `AGENTS.md.template`/`CLAUDE.md.template` ou revisar guardrails de Git. |
+| [NOTA_20261209_padrao_agents_md_sdd.md](./references/NOTA_20261209_padrao_agents_md_sdd.md) | 2026-12-09 | Contrato do `AGENTS.md` / `CLAUDE.md` raiz: bloco `<!-- SDD-CONFIG-START -->` (`SDD_TEST_CMD`, `SDD_CHECK_CMD`), orçamento de 60-120 linhas, proibição de regras de estilo no prompt e tabela de Progressive Disclosure (referências sob demanda, migrado para `guidelines/`). | Ao implementar F01 (parser de configuração), F03 (`sdd init`), templates `AGENTS.md.template`/`CLAUDE.md.template` ou revisar guardrails de Git. |
 | [NOTA_20261210_empacotamento_shipping_cli_pypi.md](./references/NOTA_20261210_empacotamento_shipping_cli_pypi.md) | 2026-12-10 | Estrutura de pastas completa do `py-sdd-toolkit` (`src/py_sdd_toolkit/` e `tests/`), arquitetura Ports & Adapters + camada `app/`, direção de dependências entre camadas, `resources/` empacotados e `pyproject.toml` base com `hatchling`. | Ao criar diretórios, configurar `pyproject.toml`, estruturar `cli/`, `app/`, `services/domain/`, `services/integrations/`, `services/utils/` e `resources/`. |
 | [NOTA_20261210_padroes_arquitetura_python_e_comandos_cli_sdd.md](./references/NOTA_20261210_padroes_arquitetura_python_e_comandos_cli_sdd.md) | 2026-12-10 | Padrões universais Python (`architecture.md.template`): submódulos granulares, classes callable (`__call__`), fachadas em dois níveis (`__init__.py` + `__all__` + instâncias `snake_case`), isolamento 1 task = arquivos `.py` novos, `allowed_wiring_files`, `# sdd-task:` e especificação dos 9 comandos de observabilidade/auditoria (`report`, `current`, `next`, `loose-ends`, `check-arch`, `trace`, `check-refs`, `graph`, `changelog`). | Ao escrever qualquer submódulo de domínio, implementar `check-arch` (F17), `trace` (F18), `check-refs` (F19), `graph` (F22), `report` (F24), `changelog` (F25) ou ajustar templates `SPEC.md`/`TASK.md`. |
 | [NOTA_20261210_roteamento_cli_sdd_agent_e_skills.md](./references/NOTA_20261210_roteamento_cli_sdd_agent_e_skills.md) | 2026-12-10 | Estratégia de escopo estritamente por repositório, roteamento dual `sdd` (humano) vs. `sdd_agent` (JSON sem prompts) sobre os mesmos orquestradores, e papel da futura skill dedicada `sdd-cli`. | Ao implementar F02 (entrypoints `sdd` e `sdd_agent`) ou integrar comandos `sdd_agent` nas skills na Fase 2. |
