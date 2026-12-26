@@ -1,0 +1,187 @@
+---
+approved: true
+implemented: false
+needs_review: false
+spec_version: 1
+base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
+---
+
+# Especificação Macro: Correção do Fluxo SDD
+
+## 1. Objetivo e Escopo
+
+### Problema
+A avaliação do workflow (25/12/2026, commit `459693d`) mostrou que o fluxo trava em alguns estados, fecha spec sem revisão, tem 14 contradições entre documentos e carrega até 237 itens de regra em uma sessão.
+
+### O que entra
+- Skills `sdd-*`, com o estado dos artefatos em um campo `status`.
+- Correção das contradições nas guidelines e na arquitetura-alvo.
+- Skill nova `sdd-fast-track` e remoção de `sdd-create-use-case`.
+- Ruff, bloqueio de Git no Claude Code e `AGENTS.md`.
+- Pasta da spec de refatoração do código, só com a ideação em rascunho.
+- Uma revisão final do número e da clareza das instruções.
+
+### O que fica fora
+- Qualquer arquivo em `src/` e `tests/`.
+- Regras de front-end, de mock e de teste de UI.
+- Gates, hashes e medição em código, que entram com a CLI.
+- Conteúdo das notas históricas.
+
+---
+
+## 2. Código Existente Relacionado
+
+Levantamento em [CODIGO_RELACIONADO.md](CODIGO_RELACIONADO.md). Pontos de partida: a máquina de estados (`.agents/skills/sdd-workflow/SKILL.md:34-45`), a trava de testes (`guidelines/py_sdd_toolkit/testing_standard.md:63-71`) e a arquitetura-alvo (`guidelines/project/architecture.md`).
+
+---
+
+## 3. Arquitetura e Componentes
+
+**Âncora:** Transversal (Governança / Docs / Infra). Nenhuma camada de `src/` é tocada.
+
+| Task | Entrega | Itens da avaliação |
+|---|---|---|
+| 01 | Skills do fluxo e estado em `status` | Contrato coberto por teste (5.1), review que reabre (5.2), rota da task não aprovada (5.3), `base_commit` (5.4), review grande e de documentação (5.5), linter antes do hash (5.7), C8, C11, C14, snippets (8.1), fast-track (8.2), contrato visível de fora (8.3), tipos e flags (8.4) e lacunas do fluxo |
+| 02 | Configuração e arquivos da raiz | Marcador no ruff (5.6), bloqueio de Git, C6, C7, C12 |
+| 03 | Padrão de código sem contradição | C1, C3, C4, C5, C9, C10, C13 |
+| 04 | Arquitetura-alvo enxuta e spec de refatoração | C2, aviso de que o documento é o alvo, `sdd-create-use-case` |
+| 05 | Revisão final das instruções | Número, repetição, contradição e clareza |
+
+Os números entre parênteses são os da avaliação. Os códigos C1 a C14 são as contradições, com a regra que fica para cada uma na task 05, seção 5.3.
+
+**Por que a task 01 troca tudo de uma vez:** skills e artefatos precisam falar o mesmo formato. Trocar em partes deixaria sessões lendo `approved` em um arquivo e `status` em outro. As tasks 02 a 05 já rodam no fluxo novo.
+
+**Rascunhos:** arquivos reescritos por inteiro estão prontos em `tasks/<task>/rascunhos/`, já medidos juntos. A task move o rascunho para o lugar, sem deixar cópia. Você pode editar o rascunho antes de aprovar.
+
+---
+
+## 4. Contratos
+
+### 4.1 Estado dos artefatos
+
+| Artefato | `status` | Quando muda |
+|---|---|---|
+| `IDEACAO.md`, `MOCK.md` | `draft`, `approved` | "Sim" do usuário |
+| `SPEC.md` | `draft`, `approved`, `needs_review`, `done` | "Sim" aprova. Outra spec que afeta o contrato põe em `needs_review`. Fecha em `done` com review aprovado e comandos passando. Volta para `approved` se ganhar task nova e para `draft` se o contrato mudar |
+| `TASK.md` | `draft`, `approved`, `done` | "Sim" aprova; critérios cumpridos fecham |
+| `TESTS.md` | `draft`, `approved`, `locked` | "Sim" aprova; fase Red concluída trava |
+| `REVIEW.md` | `draft`, `approved` | A escolha dos itens aprova; task nova na spec volta para `draft` |
+
+- Saem `approved`, `implemented`, `needs_review`, `requires_tests` e `allowed_wiring_files`.
+- `allowed_existing_files` vira a lista única de arquivos existentes que a task altera. O motivo vai na árvore de arquivos da `TASK.md`.
+- `REVIEW.md` ganha `reviewed_commit`, de onde parte a rodada seguinte.
+- `fast_track: true` só aparece em task criada por `sdd-fast-track`.
+
+### 4.2 Tipos de task
+
+| `task_type` | Uso | TDD |
+|---|---|---|
+| `task` | Comportamento novo ou contrato que muda | Sim |
+| `bugfix` | Comportamento previsto que falha | Sim |
+| `refactor` | A estrutura muda, o comportamento não | Usa os testes que existem |
+| `chore` | Documentação, configuração ou deploy sem lógica testável | Não |
+
+### 4.3 Testes travados
+- Os hashes ficam em `<spec_dir>/tests.sha256`, no formato do `sha256sum`, e `sha256sum -c` confere.
+- Teste travado só muda em quatro casos, com aprovação: teste errado, teste que falta, contrato trocado por uma `task` e arquivo movido por um `refactor`.
+- As specs já fechadas mantêm `test_files` nos `TESTS.md`, como histórico.
+
+### 4.4 Onde cada regra mora
+Cada regra tem um dono. Os outros documentos apontam para ele, sem repetir.
+
+| Assunto | Dono |
+|---|---|
+| Rota, condições comuns, commit e `/clear` | `sdd-workflow` |
+| Passo a passo e leitura obrigatória da etapa | Skill da etapa |
+| Como é um bom teste e quando um teste travado muda | `testing_standard.md` |
+| Arquivo existente e marcador `# sdd-task:` | `task_isolation.md` |
+| Camadas, dependências e fachada | `architecture_standard/` |
+| Forma de cada elemento (classe, função, DTO, `Protocol`, exceção, constante) | O guia dele em `code_conventions/` |
+| O que é próprio do projeto | `guidelines/project/` |
+| Proibições que valem fora do fluxo (Git, dependências) | `AGENTS.md` |
+
+### 4.5 Teto de instruções
+Cada célula traz a leitura obrigatória da etapa / o pior caso, com todos os guias sob demanda.
+
+| Etapa | Itens hoje | Itens com os rascunhos | Frases hoje | Frases com os rascunhos | Palavras hoje | Palavras com os rascunhos |
+|---|---:|---:|---:|---:|---:|---:|
+| ideation | 53 / 53 | 54 / 54 | 92 / 92 | 92 / 92 | 1.990 / 1.990 | 1.510 / 1.510 |
+| planning | 137 / 172 | 100 / 142 | 223 / 273 | 180 / 248 | 4.619 / 5.734 | 3.144 / 4.453 |
+| breakdown | 192 / 237 | 103 / 196 | 298 / 364 | 192 / 342 | 5.952 / 7.456 | 3.029 / 5.967 |
+| tdd | 161 / 176 | 89 / 144 | 251 / 274 | 149 / 237 | 5.028 / 5.536 | 2.493 / 4.280 |
+| implementation | 136 / 225 | 62 / 186 | 220 / 355 | 124 / 327 | 4.485 / 7.420 | 1.705 / 5.627 |
+| review | 160 / 160 | 115 / 115 | 243 / 243 | 199 / 199 | 4.951 / 4.951 | 3.268 / 3.268 |
+| refactor | 123 / 202 | 57 / 181 | 194 / 314 | 117 / 320 | 3.880 / 6.315 | 1.620 / 5.542 |
+| fast-track | - | 44 / 183 | - | 81 / 326 | - | 1.208 / 5.588 |
+
+Item é cada item de lista ou linha de tabela. A frase também conta, porque juntar duas regras em um item baixa os itens sem tirar instrução. É o que se vê no pior caso de breakdown, implementation e refactor: com os rascunhos, os itens caem, mas as frases quase não mudam. O volume ali está nos guias, que repetem as mesmas regras. A task 05 corta essa repetição para chegar aos tetos:
+
+- até 120 itens na leitura obrigatória e até 180 no pior caso;
+- até 320 frases no pior caso;
+- nenhuma etapa com mais frases ou palavras do que hoje;
+- skills `sdd-*` e guidelines com até 11.500 palavras no total (hoje, 16.993);
+- nenhum item com mais de 60 palavras, porque item longo esconde várias instruções.
+
+### 4.6 Regras que saem das skills
+Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que a avaliação já pedia para mudar, saem estas oito. O resto que saiu é detalhe de formatação e de apresentação. Para manter alguma, diga qual ou edite o rascunho antes de aprovar.
+
+| # | Regra que sai | Onde está hoje | O que fica no lugar |
+|---|---|---|---|
+| 1 | Task de `docs`, `config` ou `deploy` pode passar por TDD, com `requires_tests: true` | `sdd-breakdown:42,52`, `sdd-tdd:20` | As três viram `chore`, sem TDD. Se há lógica para testar, a task é do tipo `task` |
+| 2 | Toda `TASK.md` traz o "Mapa Arquitetural e DI", ou "Não se aplica" com o motivo | `sdd-breakdown:59-62` | O mapa continua em caso de uso. Nas outras camadas, os contratos do snippet mostram entrada, saída e `Protocol` |
+| 3 | A `TASK.md` tem uma seção "Dependências prévias" | `sdd-breakdown:57` | A mesma lista em `depends_on`, no frontmatter |
+| 4 | `IDEACAO.md` e `MOCK.md` são marcados como consumidos quando a `SPEC.md` é aprovada | `sdd-planning:60,69` | Ficam em `approved`. Nenhuma etapa lê essa marca hoje |
+| 5 | O agente para ao achar um estado corrompido: `task` ou `bugfix` com `requires_tests: false`, ou `TESTS.md` em task sem TDD | `sdd-workflow:39,42-43`, `sdd-tdd:19`, `sdd-implementation:20,28,50` | Sem a flag, o primeiro caso deixa de existir. No segundo, o arquivo é ignorado |
+| 6 | O `REVIEW.md` repete `spec_version` e `base_commit` | `sdd-review:38-39` | `reviewed_commit`, até onde o review já foi. Os outros dois continuam na `SPEC.md` |
+| 7 | Leitura obrigatória de `testing_standard.md` no breakdown, de `project/architecture.md` e `task_isolation.md` no TDD e de `architecture_standard/README.md` na implementação e no refactor | `sdd-breakdown:22`, `sdd-tdd:52`, `sdd-implementation:34`, `sdd-refactor:26` | Cada etapa lê só os guias do que vai escrever. `task_isolation.md` é aberto quando falta um arquivo na lista autorizada |
+| 8 | A `TASK.md` de `refactor` cita o código do achado (`R1`) | `sdd-breakdown:73` | O vínculo fica no `REVIEW.md`, com a task anotada ao lado do item |
+
+---
+
+## 5. Restrições Não-Funcionais
+- As skills `sdd-*` e `guidelines/py_sdd_toolkit/` continuam universais: não citam este projeto.
+- Nenhuma dependência nova. Os scripts desta spec usam só a stdlib, rodam uma vez e não entram no repositório.
+- Os links `CLAUDE.md -> AGENTS.md` e `.claude/skills -> ../.agents/skills` continuam intactos.
+- `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam ao fim de cada task.
+- Para mover arquivo, use `mv`. Commit continua sendo do usuário, um por task.
+
+---
+
+## 6. Critérios de Aceite Macro
+
+- [ ] 1. Toda combinação de estado tem próximo passo na tabela de `sdd-workflow` ou cai no "pare e descreva o estado".
+- [ ] 2. Nenhum frontmatter em `specs/` e nenhuma skill ou guideline usa os campos que saíram (4.1).
+- [ ] 3. Há caminho escrito e aprovado para mudar teste travado nos quatro casos de 4.3, em `sdd-breakdown`, `sdd-tdd`, `sdd-implementation` e `sdd-refactor`.
+- [ ] 4. Task criada depois do review leva a um novo review, que parte de `reviewed_commit`.
+- [ ] 5. Bugfix que não muda contrato cabe em uma sessão, com uma aprovação.
+- [ ] 6. As contradições C1 a C14 têm uma regra só, conferida uma a uma na task 05.
+- [ ] 7. O ruff aceita o marcador `# sdd-task:` acima de 100 colunas e continua recusando outras linhas longas.
+- [ ] 8. O Claude Code recusa os sete comandos de Git listados na task 02.
+- [ ] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 05.
+- [ ] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
+- [ ] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
+- [ ] 12. `src/` e `tests/` não mudaram, e os dois comandos do projeto passam.
+
+---
+
+## 7. Painel de Tasks
+
+<!-- SDD-TASKS-START -->
+| Task | Tipo | Spec Version | Depende de | Status |
+|---|---|---|---|---|
+| [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `docs` | `1` | `-` | aguardando aprovação |
+| [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `config` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
+| [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `docs` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
+| [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `docs` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | aguardando aprovação |
+| [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `docs` | `1` | todas as anteriores | aguardando aprovação |
+<!-- SDD-TASKS-END -->
+
+---
+
+## 8. Registro de Versões
+
+<!-- SDD-VERSIONS-START -->
+| Versão | Data | Alterações |
+|---|---|---|
+| `1` | `2026-12-25` | Versão inicial da especificação. |
+<!-- SDD-VERSIONS-END -->

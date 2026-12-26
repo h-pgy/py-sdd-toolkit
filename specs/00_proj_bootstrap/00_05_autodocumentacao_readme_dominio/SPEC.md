@@ -114,7 +114,7 @@ cli/ (parse de JSON de entrada + impressao de JSON simples de saida)
 - **Validacao estrita de tipos e fronteiras:** `mypy` strict limpo, `ruff check .` limpo e `pytest` 100% verde (`AGENTS.md`).
 - **Isolamento de dominio:** `gerar_readme_servico` e `validar_readme_servico` nao importam `services/integrations/`, `app/`, `cli/` nem submodulos irmaos; comunicam-se com filesystem exclusivamente via `ports.py` (`typing.Protocol`).
 - **Orcamento e pureza dos `README.md`:** alvo ~15–30 linhas (Nivel 1) e ~18–30 linhas (Nivel 2); proibido incluir blocos de codigo, assinaturas, campos de DTO ou links para `specs/`.
-- **Rastreabilidade:** toda `class` e `def` nova em Python carrega `# sdd-task: specs/00_proj_bootstrap/00_04_autodocumentacao_readme_dominio/tasks/<task>/TASK.md`.
+- **Rastreabilidade:** toda `class` e `def` nova em Python carrega `# sdd-task: specs/00_proj_bootstrap/00_05_autodocumentacao_readme_dominio/tasks/<task>/TASK.md`.
 
 ---
 

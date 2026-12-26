@@ -1,5 +1,5 @@
 ---
-spec: 00_proj_bootstrap/00_04_autodocumentacao_readme_dominio
+spec: 00_proj_bootstrap/00_05_autodocumentacao_readme_dominio
 updated_at: 2026-12-15
 ---
 

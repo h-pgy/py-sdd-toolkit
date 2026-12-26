@@ -8,7 +8,7 @@ requires_ui_mock: false
 
 ## 1. Epico e Identificador
 - Epico: `00_proj_bootstrap`
-- Spec: `specs/00_proj_bootstrap/00_03_init_projeto/`
+- Spec: `specs/00_proj_bootstrap/00_04_init_projeto/`
 - Interface visual (`requires_ui_mock`): `false`
 
 ## 2. Problema e Objetivo
