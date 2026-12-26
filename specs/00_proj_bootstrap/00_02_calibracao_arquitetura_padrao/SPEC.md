@@ -300,7 +300,7 @@ Matriz rígida de dependências permitidas e proibidas:
 | [00_02_04_padrao_testes_e_especializacao_local](tasks/00_02_04_padrao_testes_e_especializacao_local/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais` | `implemented` |
 | [00_02_05_arquitetura_projeto_agents_e_skills_internas](tasks/00_02_05_arquitetura_projeto_agents_e_skills_internas/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais`, `00_02_04_padrao_testes_e_especializacao_local` | `implemented` |
 | [00_02_06_skills_sdd_fluxo_e_planejamento](tasks/00_02_06_skills_sdd_fluxo_e_planejamento/TASK.md) | `docs` | `2` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas` | `implemented` |
-| [00_02_07_skills_sdd_execucao_e_qualidade](tasks/00_02_07_skills_sdd_execucao_e_qualidade/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas`, `00_02_06_skills_sdd_fluxo_e_planejamento` | `pending` |
+| [00_02_07_skills_sdd_execucao_e_qualidade](tasks/00_02_07_skills_sdd_execucao_e_qualidade/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas`, `00_02_06_skills_sdd_fluxo_e_planejamento` | `implemented` |
 <!-- SDD-TASKS-END -->
 
 ---
