@@ -10,7 +10,7 @@ description: >-
 
 ## 1. Antes de começar
 1. Confira o gate comum (`sdd-workflow`, seção 3), `IDEACAO.md` em `approved` e, com `requires_ui_mock: true`, `MOCK.md` em `approved`.
-2. Leia `guidelines/project/architecture.md` e `guidelines/py_sdd_toolkit/architecture_standard/README.md`. Abra o guia da camada só para desenhar um componente dela.
+2. Leia `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para esta spec.
 3. Se `guidelines/project/architecture.md` não existir ou contradisser o padrão, avise o usuário antes de escrever a `SPEC.md`.
 4. Acione `sdd-code-discovery` para criar ou atualizar `CODIGO_RELACIONADO.md`.
 5. Se a `SPEC.md` já existe, parta dela: em `draft`, complete e reapresente; em `needs_review`, concilie os contratos com o que mudou no repositório e, se já houver task em `done`, suba `spec_version` e registre a mudança.
@@ -23,7 +23,7 @@ spec_version: 1
 base_commit: ""
 ---
 ```
-Escreva curto e direto. Todo bloco cercado declara a linguagem. Seções:
+Escreva curto e direto. Nos blocos de código, informe a linguagem na abertura (ex.: ```` ```python ````). Seções:
 1. Objetivo e escopo: o problema, o que entra e o que fica fora.
 2. Código relacionado: link para `CODIGO_RELACIONADO.md` e os principais ponteiros `arquivo:linha`.
 3. Arquitetura: o tipo de âncora da `IDEACAO.md` e os componentes por camada, dentro das fronteiras do projeto, com a responsabilidade de cada um em 1 linha.

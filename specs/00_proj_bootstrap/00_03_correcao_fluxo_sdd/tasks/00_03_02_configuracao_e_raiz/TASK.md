@@ -99,7 +99,7 @@ Cada skill `sdd-*` diz o que é leitura obrigatória na etapa dela. Fora do flux
 | Documento | Leia antes de |
 |---|---|
 | [guidelines/project/architecture.md](guidelines/project/architecture.md) | Desenhar, implementar ou revisar código deste projeto. |
-| [guidelines/py_sdd_toolkit/code_conventions/README.md](guidelines/py_sdd_toolkit/code_conventions/README.md) | Escrever ou revisar Python: índice dos guias por elemento (classe, função, DTO, exceção, configuração). |
+| [guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md](guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md) e [guidelines/py_sdd_toolkit/code_conventions/reading_guide.md](guidelines/py_sdd_toolkit/code_conventions/reading_guide.md) | Criar, mudar ou revisar código Python (dizem qual guia abrir). |
 | [guidelines/py_sdd_toolkit/testing_standard.md](guidelines/py_sdd_toolkit/testing_standard.md) | Escrever, alterar ou mover testes. |
 | [guidelines/project/testing.md](guidelines/project/testing.md) | Idem, para o que é próprio deste repositório (sandboxes Git, contratos ACI, exit codes). |
 | Skill `bootstrap-notes-reference` *(temporária)* | Conferir a origem de uma decisão de `F01`–`F25`, como histórico. |

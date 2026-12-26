@@ -10,7 +10,7 @@ description: >-
 
 Vale para `bugfix` ou `chore` que cabe em uma task e não contradiz o escopo, os contratos nem os critérios de aceite da `SPEC.md`. Se não couber, pare e use `sdd-breakdown`. Se a task já existe, retome do passo que falta.
 
-1. Confira a branch do épico e `SPEC.md` em `approved` ou `done`. Rode `SDD_TEST_CMD`: a suíte precisa estar verde. Leia só os guias do que vai mudar (tabela do `AGENTS.md`).
+1. Confira o gate comum (`sdd-workflow`, seção 3), com a `SPEC.md` em `approved` ou `done`. Rode `SDD_TEST_CMD`: a suíte precisa estar verde. Leia só os guias do que vai mudar (tabela do `AGENTS.md`).
 2. Crie a `TASK.md` em `draft`, com `fast_track: true` e, em poucas linhas:
    - o que acontece hoje e o que deveria acontecer;
    - a causa, com `arquivo:linha`;

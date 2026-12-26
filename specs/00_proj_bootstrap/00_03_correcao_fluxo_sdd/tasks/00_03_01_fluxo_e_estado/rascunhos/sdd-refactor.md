@@ -11,7 +11,7 @@ description: >-
 ## 1. Antes de começar
 1. Confira o gate comum (`sdd-workflow`, seção 3). Só `refactor` passa por aqui.
 2. `SDD_TEST_CMD` está verde e `sha256sum -c <spec_dir>/tests.sha256` passa, se o arquivo existir.
-3. Leia `guidelines/project/architecture.md`, o guia da camada da task (`application_layer.md` ou `modules_and_layers.md`, em `guidelines/py_sdd_toolkit/architecture_standard/`) e só os guias do que vai mudar (índice em `guidelines/py_sdd_toolkit/code_conventions/README.md`).
+3. Leia `guidelines/project/architecture.md` e só os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicarem para o que vai mudar.
 
 ## 2. Refatorar
 1. Aplique só as melhorias aprovadas na `TASK.md`. Se o comportamento ou um contrato público precisar mudar, pare: é `task` ou `bugfix`.

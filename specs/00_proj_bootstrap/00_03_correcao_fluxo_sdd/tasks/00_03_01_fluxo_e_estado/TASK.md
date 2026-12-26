@@ -22,6 +22,8 @@ allowed_wiring_files:
   - guidelines/py_sdd_toolkit/architecture_standard/checklist.md
   - guidelines/py_sdd_toolkit/code_conventions/README.md
   - guidelines/py_sdd_toolkit/code_conventions/task_isolation.md
+  - guidelines/project/architecture.md
+  - AGENTS.md
   - specs/**/*.md
 allowed_existing_files: []
 fast_track: false
@@ -44,6 +46,7 @@ As 11 skills `sdd-*` do fluxo, `testing_standard.md:63-71` e `task_isolation.md`
 
 ```text
 .agents/skills/
+├── sdd-define-state/SKILL.md        # [C] rascunho: lê o estado; temporária
 ├── sdd-fast-track/SKILL.md          # [C] mudança pequena em uma sessão
 ├── sdd-workflow/SKILL.md            # [A] rascunho
 ├── sdd-planning/SKILL.md            # [A] rascunho
@@ -57,17 +60,21 @@ As 11 skills `sdd-*` do fluxo, `testing_standard.md:63-71` e `task_isolation.md`
 ├── sdd-ui-mock/SKILL.md             # [A] só o campo de estado (5.4)
 └── sdd-code-discovery/SKILL.md      # [A] limites e campo de estado (5.4)
 guidelines/py_sdd_toolkit/
-├── testing_standard.md              # [A] seção 4 (5.3)
+├── testing_standard.md              # [A] links (5.4) e seção 4 (5.3)
 ├── architecture_standard/
-│   ├── README.md                    # [A] 1 trecho (5.4)
-│   └── checklist.md                 # [A] 1 trecho (5.4)
+│   ├── reading_guide.md             # [C] rascunho: quando ler cada guia
+│   ├── README.md                    # [A] trechos e seção 4 (5.4)
+│   └── checklist.md                 # [A] 2 trechos (5.4)
 └── code_conventions/
-    ├── README.md                    # [A] 1 trecho (5.4)
+    ├── reading_guide.md             # [C] rascunho: substitui o README.md
+    ├── README.md                    # sai
     └── task_isolation.md            # [A] rascunho
+guidelines/project/architecture.md   # [A] só o link (5.4)
+AGENTS.md                            # [A] só o link (5.4)
 specs/**/*.md                        # [A] só o frontmatter (5.5)
 ```
 
-"Rascunho" é o arquivo inteiro, pronto em `rascunhos/`, ao lado deste arquivo. Você pode editá-lo antes de aprovar.
+"Rascunho" é o arquivo inteiro, pronto em `rascunhos/`, ao lado deste arquivo. Os dois `reading_guide.md` estão em subpastas com o nome da pasta de destino. Você pode editá-lo antes de aprovar.
 
 ## 5. Contratos e Snippets
 
@@ -75,15 +82,17 @@ specs/**/*.md                        # [A] só o frontmatter (5.5)
 
 | Arquivo | O que muda no comportamento | Palavras |
 |---|---|---:|
-| `sdd-workflow` | Task em `draft` volta ao breakdown. Fast-track e item `[x]` sem task têm rota. As condições comuns às etapas ficam em um lugar só. Com mais de uma spec aberta, propõe a de menor número. Diz o que é versão compatível | 1.067 → 610 |
-| `sdd-fast-track` | Nova: `bugfix` ou `chore` em uma sessão, com uma aprovação | 279 |
-| `sdd-planning` | Grava `base_commit` só se vazio. Contrato é o que se vê de fora. Retoma `SPEC.md` em rascunho | 916 → 447 |
-| `sdd-breakdown` | Quatro tipos de task. Padrão de snippets e `detalhar`. Reabre o review ao criar task e anota a task ao lado do item convertido | 1.718 → 814 |
+| `sdd-workflow` | Task em `draft` volta ao breakdown. Fast-track e item `[x]` sem task têm rota. As condições comuns às etapas ficam em um lugar só. Com mais de uma spec aberta, propõe a de menor número. O estado vem do relatório de `sdd-define-state` | 1.067 → 593 |
+| `sdd-define-state` | Nova e temporária: comandos exatos para ler o estado, o que torna uma task liberada, o que é bloqueio e um relatório fixo. Roda em subagente, e só o relatório volta para a sessão: no Claude Code, por `context: fork`; no Antigravity, que não tem esse campo, pela instrução de `sdd-workflow`. Só a seção 3 de `sdd-workflow` a chama, então a troca por ferramenta acontece ali | 500 |
+| `sdd-fast-track` | Nova: `bugfix` ou `chore` em uma sessão, com uma aprovação | 282 |
+| `sdd-planning` | Grava `base_commit` só se vazio. Contrato é o que se vê de fora. Retoma `SPEC.md` em rascunho | 916 → 450 |
+| `sdd-breakdown` | Quatro tipos de task. Padrão de snippets e `detalhar`. Reabre o review ao criar task e anota a task ao lado do item convertido | 1.718 → 815 |
 | `sdd-tdd` | Testes saem dos critérios, não dos snippets. Aposenta teste de contrato trocado. Linter antes do hash. Retoma sessão interrompida | 1.003 → 363 |
-| `sdd-implementation` | Avisa se mudar a lógica que você aprovou. Tem regra para teste que falta | 1.104 → 318 |
-| `sdd-refactor` | Pode mover o teste que a `TASK.md` lista. Confere dependências e aprovação da spec | 499 → 233 |
+| `sdd-implementation` | Avisa se mudar a lógica que você aprovou. Tem regra para teste que falta | 1.104 → 310 |
+| `sdd-refactor` | Pode mover o teste que a `TASK.md` lista. Confere dependências e aprovação da spec | 499 → 225 |
 | `sdd-review` | Parte do último commit revisado. Divide diff acima de ~2.000 linhas. Traz evidência por critério de aceite e critério para documentação | 680 → 410 |
 | `sdd-architecture-check` | Informa o que foi coberto, não só as violações | 637 → 215 |
+| `reading_guide.md` (dois, novos) | Único lugar que diz quando abrir cada guia. As skills apontam para eles, sem repetir nomes de guia. O de `code_conventions/` substitui o `README.md`, que já era só esse índice | 166 → 81 + 111 |
 | `task_isolation.md` | Uma lista de arquivos no lugar de duas | 389 → 158 |
 
 ### 5.2 Regras que saem
@@ -124,9 +133,29 @@ Cada bloco mostra o trecho exato que sai (`-`) e o que entra (`+`), no arquivo e
 - o isolamento por task (incluindo `allowed_wiring_files`, eventuais `allowed_existing_files` explicitamente autorizados na `TASK.md` e marcadores `# sdd-task:` empilhados no topo do arquivo).
 + o isolamento por task (só arquivos novos ou listados em `allowed_existing_files`, com marcadores `# sdd-task:` no topo do arquivo).
 
-@@ guidelines/py_sdd_toolkit/code_conventions/README.md:15
-- (`allowed_wiring_files`, `allowed_existing_files`, `# sdd-task:`)
-+ (`allowed_existing_files`, `# sdd-task:`)
+@@ guidelines/py_sdd_toolkit/architecture_standard/README.md:7
+- `guidelines/py_sdd_toolkit/code_conventions/README.md`
++ `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md`
+
+@@ guidelines/py_sdd_toolkit/architecture_standard/README.md:40
+- (4 arquivos)
++ (5 arquivos)
+
+@@ guidelines/py_sdd_toolkit/architecture_standard/checklist.md:11
+- `guidelines/py_sdd_toolkit/code_conventions/README.md`
++ `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md`
+
+@@ guidelines/py_sdd_toolkit/testing_standard.md:3
+- [code_conventions/README.md](code_conventions/README.md)
++ [code_conventions/reading_guide.md](code_conventions/reading_guide.md)
+
+@@ guidelines/project/architecture.md:3
+- [../py_sdd_toolkit/code_conventions/README.md](../py_sdd_toolkit/code_conventions/README.md)
++ [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md)
+
+@@ AGENTS.md:28
+- [guidelines/py_sdd_toolkit/code_conventions/README.md](guidelines/py_sdd_toolkit/code_conventions/README.md)
++ [guidelines/py_sdd_toolkit/code_conventions/reading_guide.md](guidelines/py_sdd_toolkit/code_conventions/reading_guide.md)
 
 @@ .agents/skills/sdd-code-discovery/SKILL.md:5
 - atualizar specs/<epico>/<spec>/CODIGO_RELACIONADO.md com ponteiros
@@ -169,6 +198,14 @@ Cada bloco mostra o trecho exato que sai (`-`) e o que entra (`+`), no arquivo e
 @@ .agents/skills/sdd-ui-mock/SKILL.md:49
 - - Atualize `approved: true` no frontmatter
 + - Atualize para `status: approved` no frontmatter
+```
+
+Em `architecture_standard/README.md`, a tabela da seção 4 passa para o `reading_guide.md`. Substitui do título `## 4. Guias Detalhados` até o fim do arquivo:
+
+```markdown
+## 4. Guias Detalhados
+
+Quando ler cada guia: [reading_guide.md](reading_guide.md).
 ```
 
 ### 5.5 Conversão do estado
@@ -241,7 +278,7 @@ for arquivo in sorted(Path("specs").rglob("*.md")):
 
 ### 5.6 Ordem de execução
 
-1. Mova cada rascunho para o lugar com `mv` e apague a pasta `rascunhos/`.
+1. Mova cada rascunho para o lugar com `mv`, apague a pasta `rascunhos/` e o `code_conventions/README.md`.
 2. Aplique 5.3 e 5.4.
 3. Rode o script de 5.5.
 4. No painel da `SPEC.md`, troque o tipo das cinco tasks para `chore` e os status para os valores novos.
@@ -257,6 +294,7 @@ for arquivo in sorted(Path("specs").rglob("*.md")):
 3. `git diff --stat -- src tests pyproject.toml` sai vazio.
 4. A pasta `rascunhos/` não existe mais, e os links simbólicos continuam intactos.
 5. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
-6. Uma leitura da tabela de `sdd-workflow` com o estado real das specs aponta a task 02 como próxima.
+6. `grep -rn "code_conventions/README" AGENTS.md guidelines .agents/skills` não encontra nada, e nenhum link relativo em `guidelines/` está quebrado.
+7. `sdd-define-state`, rodada no repositório, devolve o relatório completo e sem bloqueio. Com ele, a tabela de `sdd-workflow` aponta a task 02 como próxima.
 
 **Mapa Arquitetural e DI:** não se aplica, porque a task só altera documentação.

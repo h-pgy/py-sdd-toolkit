@@ -12,7 +12,7 @@ description: >-
 1. Confira o gate comum (`sdd-workflow`, seção 3). `refactor` vai para `sdd-refactor`.
 2. Em `task` e `bugfix`, `TESTS.md` está em `locked`, `sha256sum -c <spec_dir>/tests.sha256` passa e `SDD_TEST_CMD` falha só nos testes novos da task.
 3. Em `chore`, `SDD_TEST_CMD` está verde.
-4. Leia a `TASK.md` e a `SPEC.md`. Para escrever código, leia também `guidelines/project/architecture.md`, o guia da camada da task (`application_layer.md` ou `modules_and_layers.md`, em `guidelines/py_sdd_toolkit/architecture_standard/`) e só os guias do que vai escrever (índice em `guidelines/py_sdd_toolkit/code_conventions/README.md`).
+4. Leia a `TASK.md` e a `SPEC.md`. Para escrever código, leia também `guidelines/project/architecture.md` e só os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicarem para o que vai escrever.
 
 ## 2. Implementar
 1. Faça só o que está na `TASK.md`, reutilizando o código que ela aponta. Melhoria fora do escopo vai para o resumo final.

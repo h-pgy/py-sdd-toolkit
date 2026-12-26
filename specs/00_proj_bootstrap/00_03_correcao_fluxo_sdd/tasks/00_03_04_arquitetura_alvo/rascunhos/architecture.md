@@ -2,7 +2,7 @@
 
 > Arquitetura-alvo. Até a spec de refatoração, `src/` ainda usa `app/`, `BaseContainer` e `BaseOrchestrator`.
 
-Estende [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/README.md](../py_sdd_toolkit/code_conventions/README.md). Aqui fica só o que é próprio deste projeto: invariantes, fronteiras e arquivos de wiring. O inventário de classes está no código.
+Estende [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md). Aqui fica só o que é próprio deste projeto: invariantes, fronteiras e arquivos de wiring. O inventário de classes está no código.
 
 ---
 

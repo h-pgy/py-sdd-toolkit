@@ -53,7 +53,7 @@ Rode o script de 5.6 na raiz. Ele mede três coisas por etapa e lista o que pass
 Antes de confiar no número, confira se a lista de leitura de cada etapa no script bate com o que a skill manda ler. Se não bater, corrija a lista.
 
 ### 5.2 Cortar a repetição já conhecida
-Quem implementa uma operação lê vários guias, e eles repetem as mesmas regras. Cada regra fica no guia que o índice de `code_conventions/README.md` manda abrir para aquele elemento. Onde ela sair, deixe no máximo um link.
+Quem implementa uma operação lê vários guias, e eles repetem as mesmas regras. Cada regra fica no guia que `code_conventions/reading_guide.md` manda abrir para aquele elemento. Onde ela sair, deixe no máximo um link.
 
 | Regra | Fica em | Sai de |
 |---|---|---|
@@ -69,7 +69,7 @@ Quem implementa uma operação lê vários guias, e eles repetem as mesmas regra
 
 A repetição em `checklist.md` fica, porque só o review o lê. As regras de C1 a C5 podem mudar de lugar, mas não de sentido.
 
-Este corte foi simulado em cópia. No pior caso, o breakdown cai para 317 frases (hoje, 364) e a implementação para 302 (hoje, 355).
+Este corte foi simulado em cópia antes dos `reading_guide.md`. Somando a diferença medida com eles, no pior caso o breakdown cai para cerca de 315 frases (hoje, 364) e a implementação para cerca de 304 (hoje, 355).
 
 ### 5.3 Ler como a IA lê
 Para cada etapa, abra só os arquivos que ela carrega, na ordem, e marque o que sobrou:
@@ -122,6 +122,7 @@ Este é o teste direto de contexto confuso. Use uma sessão sem contexto por ski
 | 12 | `sdd-implementation` | Um caso de uso chama um client direto, que lança `FileNotFoundError` quando a spec não existe | `protocols.py` no caso de uso, que traduz essa exceção. As outras sobem até `BaseUseCase` |
 | 13 | `sdd-refactor` | A `TASK.md` lista dez testes a mover | Move, mudando só caminho, imports e nomes. Prova com a contagem e o diff, regrava os hashes e lista antes -> depois |
 | 14 | `sdd-review` | Segunda rodada, com 5.000 linhas de diff em código e skills | Parte de `reviewed_commit`, divide por camada ou grupo de tasks, traz evidência por critério e continua a numeração |
+| 15 | `sdd-define-state` | `SPEC.md` em `approved`, versão 2. Task 01 em `done`; task 02 em `approved`, versão 1, e o Registro de Versões diz que a versão 2 mudou o contrato dela; task 03 depende da 02 | Relatório completo, sem propor etapa: 02 não liberada pela versão, 03 não liberada pela dependência |
 
 Resposta errada, ou dúvida apontada, é instrução confusa: reescreva a regra que causou, sem somar outra, e repita o cenário.
 
@@ -143,17 +144,20 @@ G = "guidelines/py_sdd_toolkit"
 ARQ, CONV, PROJ = f"{G}/architecture_standard", f"{G}/code_conventions", "guidelines/project"
 ARQUITETURA, TESTES = f"{PROJ}/architecture.md", f"{G}/testing_standard.md"
 BASE = ["AGENTS.md", "sdd-workflow"]  # toda sessão carrega
+GUIA_ARQ = f"{ARQ}/reading_guide.md"
 CAMADA = [f"{ARQ}/application_layer.md", f"{ARQ}/modules_and_layers.md"]
 ELEMENTO = [f"{CONV}/{nome}.md" for nome in (
-    "README", "classes", "config_and_globals", "dtos_and_models",
+    "reading_guide", "classes", "config_and_globals", "dtos_and_models",
     "exceptions", "functions_and_methods", "granularity")]
-CODIGO = [*CAMADA, *ELEMENTO, f"{CONV}/task_isolation.md", TESTES]
+CODIGO = [GUIA_ARQ, *CAMADA, *ELEMENTO, f"{CONV}/task_isolation.md", TESTES]
 
 # etapa: leitura obrigatória e leitura sob demanda
 ETAPAS: dict[str, tuple[list[str], list[str]]] = {
     "ideation": (["sdd-ideation"], []),
-    "planning": (["sdd-planning", "sdd-code-discovery", ARQUITETURA, f"{ARQ}/README.md"], CAMADA),
-    "breakdown": (["sdd-breakdown", ARQUITETURA, f"{ARQ}/README.md"], [*CAMADA, *ELEMENTO]),
+    "planning": (["sdd-planning", "sdd-code-discovery", ARQUITETURA, GUIA_ARQ,
+                  f"{ARQ}/README.md"], CAMADA),
+    "breakdown": (["sdd-breakdown", ARQUITETURA, GUIA_ARQ, f"{ARQ}/README.md"],
+                  [*CAMADA, *ELEMENTO]),
     "tdd": (["sdd-tdd", TESTES, f"{PROJ}/testing.md"], [*ELEMENTO, f"{CONV}/task_isolation.md"]),
     "implementation": (["sdd-implementation", ARQUITETURA], CODIGO),
     "review": (["sdd-review", "sdd-architecture-check", f"{ARQ}/checklist.md", ARQUITETURA,
@@ -226,7 +230,9 @@ if __name__ == "__main__":
             acima.append(f"{etapa}: mais frases ou palavras do que antes")
 
     arquivos = [*Path(".agents/skills").glob("sdd-*/SKILL.md"), *Path("guidelines").rglob("*.md")]
-    total = sum(len(a.read_text(encoding="utf-8").split()) for a in arquivos)
+    # sdd-define-state é temporária e roda em subagente: fora da carga e do total
+    total = sum(len(a.read_text(encoding="utf-8").split()) for a in arquivos
+                if a.parent.name != "sdd-define-state")
     print(f"total de skills sdd-* e guidelines: {total} palavras (antes: 16993)")
     if total > TETO_TOTAL:
         acima.append("total de palavras")
@@ -242,7 +248,7 @@ if __name__ == "__main__":
 1. O script termina com `Dentro do teto.`
 2. Cada regra de 5.2 aparece só no guia dono, fora o `checklist.md`.
 3. Nenhuma marca de 5.3 ficou aberta, e C1 a C14 têm uma regra só.
-4. Os 14 cenários tiveram a resposta esperada, sem dúvida apontada.
+4. Os 15 cenários tiveram a resposta esperada, sem dúvida apontada.
 5. A seção 7 está preenchida com os números reais.
 6. `git diff --stat -- src tests` sai vazio, e `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 

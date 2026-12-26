@@ -10,7 +10,6 @@ description: >-
 # Orquestrador SDD (`sdd-workflow`)
 
 ## 1. Regras gerais
-- O estado vive nos arquivos de `specs/`. Leia-o direto, com comandos de leitura (`git branch --show-current`, `git rev-parse HEAD`, `git diff`, `sha256sum`).
 - Só mude `status` com o "Sim" do usuário ou com todos os critérios da etapa cumpridos.
 - Cada épico vive na branch `<EE>_<epico>`. Commit e troca de branch são do usuário: nunca rode `git commit`, `push`, `checkout`, `switch`, `reset`, `merge` ou `rebase`.
 - Faça uma etapa ou uma task por sessão. Ao terminar, mostre o que mudou, sugira o commit (um por task) e o `/clear` e diga qual é a próxima etapa.
@@ -30,16 +29,16 @@ specs/<EE>_<epico>/<EE>_<SS>_<spec>/
 ```
 
 ## 3. Gate comum
-Confira antes de qualquer etapa, além das condições da própria skill:
-- a branch é `<EE>_<epico>`;
+Antes de qualquer etapa, acione `sdd-define-state`, com a spec se o usuário disse qual, espere o relatório e decida por ele, não pela conversa. Se a ferramenta não abre a skill em subagente sozinha (`context: fork`), não a leia: mande um subagente com terminal ler e seguir o `SKILL.md` dela. Se algum `status` mudar depois, acione-a de novo. Além das condições da própria skill, confira:
+- não há bloqueio;
 - do breakdown em diante, `SPEC.md` está em `approved` (ou em `done`, para abrir task nova);
-- a task está em `approved`, as de `depends_on` em `done`, e a `spec_version` é igual à da `SPEC.md`, ou menor se as mudanças registradas desde então não afetam a task;
-- se a etapa roda testes, `AGENTS.md` (ou `CLAUDE.md`) declara `SDD_TEST_CMD`. Nunca chute o runner. Repositório ainda sem testes (no pytest, código de saída 5) conta como suíte verde.
+- em TDD, implementação e refactor, a task está liberada;
+- se a etapa roda testes, `SDD_TEST_CMD` está declarado. Nunca chute o runner. Repositório ainda sem testes (no pytest, código de saída 5) conta como suíte verde.
 
 Se algo falhar, pare e diga o quê.
 
 ## 4. Próxima etapa
-Spec aberta é a que tem a `SPEC.md` ausente ou fora de `done`, ou alguma task fora de `done`. Se houver mais de uma e o usuário não disser qual, proponha a de menor número e confirme. Se não houver nenhuma, veja a seção 5. Depois siga a primeira linha que casar; task liberada é a que passa no gate comum.
+Se o relatório listar mais de uma spec aberta e o usuário não disser qual, proponha a de menor número e confirme. Se não houver nenhuma, veja a seção 5. Depois siga a primeira linha que casar.
 
 | Situação | Próximo passo |
 |---|---|

@@ -12,8 +12,8 @@ description: >-
 ## 1. Antes de começar
 - Confira o gate comum (`sdd-workflow`, seção 3).
 - Se já existir `TASK.md` em `draft`, não recrie nada: reapresente as que existem e vá para a seção 5.
-- Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `guidelines/project/architecture.md` e `guidelines/py_sdd_toolkit/architecture_standard/README.md`. Se faltar código relacionado, complemente com `sdd-code-discovery`.
-- Para escrever os snippets, abra o guia da camada e o do elemento (índice em `guidelines/py_sdd_toolkit/code_conventions/README.md`).
+- Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para estas tasks. Se faltar código relacionado, complemente com `sdd-code-discovery`.
+- Para escrever os snippets, abra também os que `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicar.
 
 ## 2. Fatiar
 Ordene de dentro para fora, sem ciclo, e escolha o tipo:

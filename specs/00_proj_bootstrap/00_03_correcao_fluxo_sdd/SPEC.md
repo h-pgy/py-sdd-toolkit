@@ -16,6 +16,8 @@ A avaliação do workflow (25/12/2026, commit `459693d`) mostrou que o fluxo tra
 ### O que entra
 - Skills `sdd-*`, com o estado dos artefatos em um campo `status`.
 - Correção das contradições nas guidelines e na arquitetura-alvo.
+- Um `reading_guide.md` por pasta de guias, que diz quando ler cada um.
+- Skill temporária `sdd-define-state`, que lê o estado e devolve um relatório fixo.
 - Skill nova `sdd-fast-track` e remoção de `sdd-create-use-case`.
 - Ruff, bloqueio de Git no Claude Code e `AGENTS.md`.
 - Pasta da spec de refatoração do código, só com a ideação em rascunho.
@@ -41,7 +43,7 @@ Levantamento em [CODIGO_RELACIONADO.md](CODIGO_RELACIONADO.md). Pontos de partid
 
 | Task | Entrega | Itens da avaliação |
 |---|---|---|
-| 01 | Skills do fluxo e estado em `status` | Contrato coberto por teste (5.1), review que reabre (5.2), rota da task não aprovada (5.3), `base_commit` (5.4), review grande e de documentação (5.5), linter antes do hash (5.7), C8, C11, C14, snippets (8.1), fast-track (8.2), contrato visível de fora (8.3), tipos e flags (8.4) e lacunas do fluxo |
+| 01 | Skills do fluxo, estado em `status`, leitura do estado (`sdd-define-state`) e guias de leitura (`reading_guide.md`) | Contrato coberto por teste (5.1), review que reabre (5.2), rota da task não aprovada (5.3), `base_commit` (5.4), review grande e de documentação (5.5), linter antes do hash (5.7), C8, C11, C14, snippets (8.1), fast-track (8.2), contrato visível de fora (8.3), tipos e flags (8.4) e lacunas do fluxo |
 | 02 | Configuração e arquivos da raiz | Marcador no ruff (5.6), bloqueio de Git, C6, C7, C12 |
 | 03 | Padrão de código sem contradição | C1, C3, C4, C5, C9, C10, C13 |
 | 04 | Arquitetura-alvo enxuta e spec de refatoração | C2, aviso de que o documento é o alvo, `sdd-create-use-case` |
@@ -91,10 +93,12 @@ Cada regra tem um dono. Os outros documentos apontam para ele, sem repetir.
 
 | Assunto | Dono |
 |---|---|
+| Leitura do estado, task liberada e bloqueio | `sdd-define-state`, até uma ferramenta da CLI devolver o mesmo relatório |
 | Rota, condições comuns, commit e `/clear` | `sdd-workflow` |
 | Passo a passo e leitura obrigatória da etapa | Skill da etapa |
 | Como é um bom teste e quando um teste travado muda | `testing_standard.md` |
 | Arquivo existente e marcador `# sdd-task:` | `task_isolation.md` |
+| Quando abrir cada guia | `reading_guide.md` de `architecture_standard/` e de `code_conventions/`. As skills só apontam para eles |
 | Camadas, dependências e fachada | `architecture_standard/` |
 | Forma de cada elemento (classe, função, DTO, `Protocol`, exceção, constante) | O guia dele em `code_conventions/` |
 | O que é próprio do projeto | `guidelines/project/` |
@@ -105,14 +109,16 @@ Cada célula traz a leitura obrigatória da etapa / o pior caso, com todos os gu
 
 | Etapa | Itens hoje | Itens com os rascunhos | Frases hoje | Frases com os rascunhos | Palavras hoje | Palavras com os rascunhos |
 |---|---:|---:|---:|---:|---:|---:|
-| ideation | 53 / 53 | 54 / 54 | 92 / 92 | 92 / 92 | 1.990 / 1.990 | 1.510 / 1.510 |
-| planning | 137 / 172 | 100 / 142 | 223 / 273 | 180 / 248 | 4.619 / 5.734 | 3.144 / 4.453 |
-| breakdown | 192 / 237 | 103 / 196 | 298 / 364 | 192 / 342 | 5.952 / 7.456 | 3.029 / 5.967 |
-| tdd | 161 / 176 | 89 / 144 | 251 / 274 | 149 / 237 | 5.028 / 5.536 | 2.493 / 4.280 |
-| implementation | 136 / 225 | 62 / 186 | 220 / 355 | 124 / 327 | 4.485 / 7.420 | 1.705 / 5.627 |
-| review | 160 / 160 | 115 / 115 | 243 / 243 | 199 / 199 | 4.951 / 4.951 | 3.268 / 3.268 |
-| refactor | 123 / 202 | 57 / 181 | 194 / 314 | 117 / 320 | 3.880 / 6.315 | 1.620 / 5.542 |
-| fast-track | - | 44 / 183 | - | 81 / 326 | - | 1.208 / 5.588 |
+| ideation | 53 / 53 | 53 / 53 | 92 / 92 | 91 / 91 | 1.990 / 1.990 | 1.491 / 1.491 |
+| planning | 137 / 172 | 98 / 140 | 223 / 273 | 179 / 247 | 4.619 / 5.734 | 3.109 / 4.418 |
+| breakdown | 192 / 237 | 101 / 194 | 298 / 364 | 192 / 340 | 5.952 / 7.456 | 2.992 / 5.876 |
+| tdd | 161 / 176 | 88 / 143 | 251 / 274 | 148 / 234 | 5.028 / 5.536 | 2.474 / 4.207 |
+| implementation | 136 / 225 | 61 / 189 | 220 / 355 | 123 / 329 | 4.485 / 7.420 | 1.678 / 5.627 |
+| review | 160 / 160 | 114 / 114 | 243 / 243 | 198 / 198 | 4.951 / 4.951 | 3.249 / 3.249 |
+| refactor | 123 / 202 | 56 / 184 | 194 / 314 | 116 / 322 | 3.880 / 6.315 | 1.593 / 5.542 |
+| fast-track | - | 43 / 186 | - | 80 / 328 | - | 1.192 / 5.599 |
+
+`sdd-define-state` fica fora desta conta e do total de palavras: roda em subagente, devolve só o relatório e sai quando a CLI existir. Em ferramenta sem subagente, ela soma à carga da sessão.
 
 Item é cada item de lista ou linha de tabela. A frase também conta, porque juntar duas regras em um item baixa os itens sem tirar instrução. É o que se vê no pior caso de breakdown, implementation e refactor: com os rascunhos, os itens caem, mas as frases quase não mudam. O volume ali está nos guias, que repetem as mesmas regras. A task 05 corta essa repetição para chegar aos tetos:
 
@@ -133,7 +139,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | 4 | `IDEACAO.md` e `MOCK.md` são marcados como consumidos quando a `SPEC.md` é aprovada | `sdd-planning:60,69` | Ficam em `approved`. Nenhuma etapa lê essa marca hoje |
 | 5 | O agente para ao achar um estado corrompido: `task` ou `bugfix` com `requires_tests: false`, ou `TESTS.md` em task sem TDD | `sdd-workflow:39,42-43`, `sdd-tdd:19`, `sdd-implementation:20,28,50` | Sem a flag, o primeiro caso deixa de existir. No segundo, o arquivo é ignorado |
 | 6 | O `REVIEW.md` repete `spec_version` e `base_commit` | `sdd-review:38-39` | `reviewed_commit`, até onde o review já foi. Os outros dois continuam na `SPEC.md` |
-| 7 | Leitura obrigatória de `testing_standard.md` no breakdown, de `project/architecture.md` e `task_isolation.md` no TDD e de `architecture_standard/README.md` na implementação e no refactor | `sdd-breakdown:22`, `sdd-tdd:52`, `sdd-implementation:34`, `sdd-refactor:26` | Cada etapa lê só os guias do que vai escrever. `task_isolation.md` é aberto quando falta um arquivo na lista autorizada |
+| 7 | Leitura obrigatória de `testing_standard.md` no breakdown, de `project/architecture.md` e `task_isolation.md` no TDD e de `architecture_standard/README.md` na implementação e no refactor | `sdd-breakdown:22`, `sdd-tdd:52`, `sdd-implementation:34`, `sdd-refactor:26` | Cada etapa lê só os guias que os `reading_guide.md` indicam para o que vai escrever. `task_isolation.md` é aberto quando falta um arquivo na lista autorizada |
 | 8 | A `TASK.md` de `refactor` cita o código do achado (`R1`) | `sdd-breakdown:73` | O vínculo fica no `REVIEW.md`, com a task anotada ao lado do item |
 
 ---
