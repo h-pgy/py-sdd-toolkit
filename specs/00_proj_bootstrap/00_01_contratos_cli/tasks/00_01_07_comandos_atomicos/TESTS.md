@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/commands/test_commands.py"
     hash: "255a132e6973e9496d25d8f692185d8681dafffcc286cfa688331e7b19ee97b4"

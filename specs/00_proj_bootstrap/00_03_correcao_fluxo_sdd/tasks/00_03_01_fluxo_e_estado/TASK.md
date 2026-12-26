@@ -1,11 +1,9 @@
 ---
-approved: true
-implemented: false
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on: []
-allowed_wiring_files:
+allowed_existing_files:
   - .agents/skills/sdd-workflow/SKILL.md
   - .agents/skills/sdd-ideation/SKILL.md
   - .agents/skills/sdd-ui-mock/SKILL.md
@@ -25,8 +23,6 @@ allowed_wiring_files:
   - guidelines/project/architecture.md
   - AGENTS.md
   - specs/**/*.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 01: Skills do Fluxo e Estado em `status`

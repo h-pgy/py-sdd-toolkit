@@ -1,7 +1,5 @@
 ---
-approved: false
-implemented: false
-needs_review: true
+status: needs_review
 spec_version: 1
 base_commit: ""
 ---

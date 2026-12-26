@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/registry/skills/test_skill_registry.py"
     hash: "1efe12374434fc4e90423bbe9e9cd61c96ac8be9dd6324339f08eb52697df1c4"

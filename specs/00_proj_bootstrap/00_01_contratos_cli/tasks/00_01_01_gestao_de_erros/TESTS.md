@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/error_handling/test_error_handling.py"
     hash: "14cab4d87da04fbb0840454051fa5fb2d0663e6f21f98af53a910e42eb07f6d7"

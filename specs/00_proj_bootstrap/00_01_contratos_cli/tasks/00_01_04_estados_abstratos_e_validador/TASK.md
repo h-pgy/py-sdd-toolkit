@@ -1,15 +1,13 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 2
 depends_on:
   - 00_01_01_gestao_de_erros
   - 00_01_03_modelos_e_contexto_estado
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/state/__init__.py
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 04: Port de Validação de Estado em Duas Fases (`app/state/ports.py`)

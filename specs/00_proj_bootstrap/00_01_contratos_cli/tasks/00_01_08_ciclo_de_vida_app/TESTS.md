@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/base/test_orchestrator.py"
     hash: "4ebe9b5fec6e7e9d9e1e39ab23d32c743de6734298222226eb565e4523285c90"

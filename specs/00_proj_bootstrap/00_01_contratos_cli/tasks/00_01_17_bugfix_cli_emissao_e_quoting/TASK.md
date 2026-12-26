@@ -1,16 +1,12 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: bugfix
-requires_tests: true
 spec_version: 9
 depends_on:
   - 00_01_15_skills_use_case_e_comandos
-allowed_wiring_files: []
 allowed_existing_files:
   - src/py_sdd_toolkit/cli/router/emitters/emitter.py
   - src/py_sdd_toolkit/cli/formatters/next_action.py
-fast_track: false
 ---
 
 # Task 17: Bugfix de Emissão de Erros na CLI Humana e Quoting de Comandos Agente (`B1`, `B4`)

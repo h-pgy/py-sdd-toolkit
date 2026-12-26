@@ -1,13 +1,11 @@
 ---
-approved: true
-implemented: true
-task_type: config
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 9
 depends_on:
   - 00_01_18_refactor_arquitetura_e_simplicidade
   - 00_01_19_docs_referencia_testes
-allowed_wiring_files:
+allowed_existing_files:
   - specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_01_gestao_de_erros/TESTS.md
   - specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_02_skill_registry/TESTS.md
   - specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_03_modelos_e_contexto_estado/TESTS.md
@@ -27,7 +25,6 @@ allowed_wiring_files:
   - .agents/skills/sdd-tdd/SKILL.md
   - .agents/skills/sdd-implementation/SKILL.md
   - .agents/skills/sdd-refactor/SKILL.md
-allowed_existing_files:
   - tests/test_main.py
   - tests/app/error_handling/test_error_handling.py
   - tests/app/results/models/test_result_models.py
@@ -38,7 +35,6 @@ allowed_existing_files:
   - tests/cli/test_models_and_formatters.py
   - tests/cli/test_router.py
   - tests/cli/test_cli_bugfixes.py
-fast_track: false
 ---
 
 # Task 20: Reorganização Completa do Espelhamento da Suíte `tests/` e Padronização de `test_files` (`R3`, `R4`)

@@ -1,12 +1,10 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 1
 depends_on: []
-allowed_wiring_files:
+allowed_existing_files:
   - pyproject.toml
-fast_track: false
 ---
 
 # Task 01: Gestão Central de Erros (`app/error_handling/`) e `ResultStatus`

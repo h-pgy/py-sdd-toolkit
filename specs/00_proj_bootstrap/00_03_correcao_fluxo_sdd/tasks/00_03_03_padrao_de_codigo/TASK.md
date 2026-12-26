@@ -1,12 +1,10 @@
 ---
-approved: false
-implemented: false
-task_type: docs
-requires_tests: false
+status: draft
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_03_01_fluxo_e_estado
-allowed_wiring_files:
+allowed_existing_files:
   - guidelines/py_sdd_toolkit/testing_standard.md
   - guidelines/py_sdd_toolkit/architecture_standard/README.md
   - guidelines/py_sdd_toolkit/architecture_standard/application_layer.md
@@ -16,8 +14,6 @@ allowed_wiring_files:
   - guidelines/py_sdd_toolkit/code_conventions/dtos_and_models.md
   - guidelines/py_sdd_toolkit/code_conventions/exceptions.md
   - guidelines/py_sdd_toolkit/code_conventions/functions_and_methods.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 03: Padrão de Código sem Contradição

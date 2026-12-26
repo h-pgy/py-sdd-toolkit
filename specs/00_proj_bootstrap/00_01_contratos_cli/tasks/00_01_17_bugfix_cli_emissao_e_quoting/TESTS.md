@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/cli/router/emitters/test_emitters.py"
     hash: "8bb91aeda47022ef73cec49035961e853fb9514898478eecf095c620bb96d937"

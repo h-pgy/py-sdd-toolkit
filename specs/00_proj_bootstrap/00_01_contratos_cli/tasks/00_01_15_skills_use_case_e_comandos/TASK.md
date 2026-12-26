@@ -1,13 +1,10 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 9
 depends_on:
   - 00_01_14_alinhamento_documentacao
-allowed_wiring_files: []
-fast_track: false
+allowed_existing_files: []
 ---
 
 # Task 15: Skills Utilitárias de Criação de Use Case (`sdd-create-use-case`) e Comandos (`toolkit-create-command`)

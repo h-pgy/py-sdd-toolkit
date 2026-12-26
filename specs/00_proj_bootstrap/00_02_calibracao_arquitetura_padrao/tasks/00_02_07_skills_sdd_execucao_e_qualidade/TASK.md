@@ -1,22 +1,18 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_05_arquitetura_projeto_agents_e_skills_internas
   - 00_02_06_skills_sdd_fluxo_e_planejamento
-allowed_wiring_files:
+allowed_existing_files:
   - .agents/skills/sdd-create-use-case/SKILL.md
   - .agents/skills/sdd-tdd/SKILL.md
   - .agents/skills/sdd-implementation/SKILL.md
   - .agents/skills/sdd-architecture-check/SKILL.md
   - .agents/skills/sdd-review/SKILL.md
   - .agents/skills/sdd-refactor/SKILL.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 07: Alinhamento das Skills SDD de Execução/Qualidade (6 skills) e Auditoria Final de Migração

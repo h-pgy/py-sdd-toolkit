@@ -1,17 +1,14 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 9
 depends_on:
   - 00_01_13_main_composition_root
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/architecture_standard/app_layer.md
   - docs/references/architecture.md
   - docs/references/architecture_standard/README.md
   - docs/references/architecture_standard/checklist.md
-fast_track: false
 ---
 
 # Task 14: Alinhamento Documental Normativo (`docs/references/`)

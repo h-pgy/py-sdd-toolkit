@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/test_bootstrap.py"
     hash: "7d1f00989f89762a3ee3fb07b2d08546ab494721c049ccb71b78835666b3e051"

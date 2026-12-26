@@ -1,12 +1,10 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 6
 depends_on:
   - 00_01_06_protocolo_e_execution_result
-allowed_wiring_files: []
-fast_track: false
+allowed_existing_files: []
 ---
 
 # Task 11: Modelos (`cli/models.py`), Utilitários (`cli/utils/`), Formatadores (`cli/formatters/`) e Bindings (`cli/parser/`)

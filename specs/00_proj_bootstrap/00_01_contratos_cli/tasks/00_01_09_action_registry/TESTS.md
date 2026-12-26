@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/registry/actions/test_action_registry.py"
     hash: "da403c31fe1a1d6d43a2f154106ca1b7e5c3bd248cdbc05b43f582b51bf0a65c"

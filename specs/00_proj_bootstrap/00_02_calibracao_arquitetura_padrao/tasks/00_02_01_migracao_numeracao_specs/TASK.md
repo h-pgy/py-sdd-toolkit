@@ -1,11 +1,9 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on: []
-allowed_wiring_files:
+allowed_existing_files:
   - specs/proj_bootstrap/01_contratos_cli/IDEACAO.md
   - specs/proj_bootstrap/01_contratos_cli/CODIGO_RELACIONADO.md
   - specs/proj_bootstrap/01_contratos_cli/SPEC.md
@@ -39,8 +37,6 @@ allowed_wiring_files:
   - specs/proj_bootstrap/04_autodocumentacao_readme_dominio/IDEACAO.md
   - specs/proj_bootstrap/04_autodocumentacao_readme_dominio/CODIGO_RELACIONADO.md
   - specs/proj_bootstrap/04_autodocumentacao_readme_dominio/SPEC.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 01: Migração Retroativa da Numeração Hierárquica em `specs/` (`00_proj_bootstrap`)

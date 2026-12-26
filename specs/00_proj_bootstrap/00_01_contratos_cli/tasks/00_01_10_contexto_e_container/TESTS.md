@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/test_context.py"
     hash: "b45a62d31c3a489f53791a7b3ddb40408e6bf33caec9a26cc91f4952652080c9"

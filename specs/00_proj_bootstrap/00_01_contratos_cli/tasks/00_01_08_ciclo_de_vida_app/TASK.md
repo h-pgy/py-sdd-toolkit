@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 4
 depends_on:
@@ -8,9 +7,8 @@ depends_on:
   - 00_01_04_estados_abstratos_e_validador
   - 00_01_06_protocolo_e_execution_result
   - 00_01_07_comandos_atomicos
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 08: Ciclo de Vida de Casos de Uso (`BaseUseCase` e `BaseOrchestrator`)

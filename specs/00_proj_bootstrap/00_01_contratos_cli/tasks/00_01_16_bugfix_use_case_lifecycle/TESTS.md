@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/base/use_case/test_use_case.py"
     hash: "2a22f4fa68156644c6cc230096e61bed192788479fcba0aaf1ef35fde9a3e063"

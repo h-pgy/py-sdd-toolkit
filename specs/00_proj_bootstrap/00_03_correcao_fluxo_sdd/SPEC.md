@@ -1,7 +1,5 @@
 ---
-approved: true
-implemented: false
-needs_review: false
+status: approved
 spec_version: 1
 base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
 ---
@@ -181,11 +179,11 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 <!-- SDD-TASKS-START -->
 | Task | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|
-| [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `docs` | `1` | `-` | aprovada |
-| [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `config` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
-| [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `docs` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
-| [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `docs` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | aguardando aprovação |
-| [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `docs` | `1` | todas as anteriores | aguardando aprovação |
+| [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `chore` | `1` | `-` | `done` |
+| [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `chore` | `1` | `00_03_01_fluxo_e_estado` | `draft` |
+| [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `chore` | `1` | `00_03_01_fluxo_e_estado` | `draft` |
+| [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `chore` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | `draft` |
+| [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `1` | todas as anteriores | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---

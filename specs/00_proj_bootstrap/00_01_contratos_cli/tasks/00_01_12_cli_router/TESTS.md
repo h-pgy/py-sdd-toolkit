@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/cli/router/streams/test_streams.py"
     hash: "f43ee375c5ada8b8fb8b2cba7ba37b7af60e007c32118df8451350b6cd48f6ea"

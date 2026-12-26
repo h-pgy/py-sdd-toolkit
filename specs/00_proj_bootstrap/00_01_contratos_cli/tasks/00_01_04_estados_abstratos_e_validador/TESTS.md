@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/app/state/test_state_validator_port.py"
     hash: "166e9d210cae8a07880d715c5082df8294b50eb31e6ca33facb1f331ecbe1471"

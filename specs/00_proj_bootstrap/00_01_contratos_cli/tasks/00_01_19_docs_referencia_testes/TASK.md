@@ -1,15 +1,11 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 9
 depends_on:
   - 00_01_15_skills_use_case_e_comandos
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/testing.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 19: Alinhamento da Referência de Testes com Contratos Atuais (`R5`)

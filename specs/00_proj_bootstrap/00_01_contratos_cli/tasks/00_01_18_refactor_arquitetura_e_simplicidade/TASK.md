@@ -1,16 +1,13 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: refactor
-requires_tests: false
 spec_version: 9
 depends_on:
   - 00_01_16_bugfix_use_case_lifecycle
   - 00_01_17_bugfix_cli_emissao_e_quoting
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/__init__.py
   - src/py_sdd_toolkit/app/registry/__init__.py
-allowed_existing_files:
   - src/py_sdd_toolkit/app/error_handling/exceptions.py
   - src/py_sdd_toolkit/app/results/status.py
   - src/py_sdd_toolkit/app/results/models/next_action.py
@@ -18,7 +15,6 @@ allowed_existing_files:
   - src/py_sdd_toolkit/app/registry/actions/registry.py
   - src/py_sdd_toolkit/app/base/use_case/logger.py
   - src/py_sdd_toolkit/cli/router/executor.py
-fast_track: false
 ---
 
 # Task 18: Refatoração Arquitetural e Simplificação em `app/` e `cli/` (`R1`, `R2`, `R6`, `R7`)

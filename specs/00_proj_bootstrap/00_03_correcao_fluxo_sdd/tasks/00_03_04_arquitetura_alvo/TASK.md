@@ -1,20 +1,16 @@
 ---
-approved: false
-implemented: false
-task_type: docs
-requires_tests: false
+status: draft
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_03_02_configuracao_e_raiz
   - 00_03_03_padrao_de_codigo
-allowed_wiring_files:
+allowed_existing_files:
   - guidelines/project/architecture.md
   - .agents/skills/toolkit-create-command/SKILL.md
   - .agents/skills/sdd-create-use-case/SKILL.md
   - specs/00_proj_bootstrap/00_04_init_projeto/*.md
   - specs/00_proj_bootstrap/00_05_autodocumentacao_readme_dominio/*.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 04: Arquitetura-Alvo Enxuta e Spec de Refatoração

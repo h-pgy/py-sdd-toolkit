@@ -1,7 +1,5 @@
 ---
-approved: true
-implemented: true
-needs_review: false
+status: done
 spec_version: 9
 base_commit: "4de75fbc4b97bd0fcacf337f960467f5ff83ecb9b44ab77c8d337a072e17f2a6"
 ---

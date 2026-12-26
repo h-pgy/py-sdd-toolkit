@@ -1,20 +1,16 @@
 ---
-approved: false
-implemented: false
-task_type: docs
-requires_tests: false
+status: draft
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_03_01_fluxo_e_estado
   - 00_03_02_configuracao_e_raiz
   - 00_03_03_padrao_de_codigo
   - 00_03_04_arquitetura_alvo
-allowed_wiring_files:
+allowed_existing_files:
   - AGENTS.md
   - .agents/skills/sdd-*/SKILL.md
   - guidelines/**/*.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 05: Revisão Final do Número e da Clareza das Instruções
@@ -81,6 +77,12 @@ Para cada etapa, abra só os arquivos que ela carrega, na ordem, e marque o que 
 | Vaga | Não dá para dizer se foi cumprida ("quando fizer sentido", "adequado") | Escreva o critério ou corte |
 | Sem efeito | O agente faria igual sem ela, ou ninguém confere | Corte |
 | Órfã | Cita arquivo, seção, campo ou skill que não existe | Corrija ou corte |
+
+Achado já conhecido, visto na execução da task 01:
+
+| Marca | Onde | Problema | Correção |
+|---|---|---|---|
+| Contraditória | `sdd-define-state`, seções 1 e 4 | A seção 1 manda escrever `ausente` quando falta o campo, mas o modelo do relatório pede `<sim ou não>` em `fast_track`, que só existe em task de fast-track. O relatório saiu com `ausente` | Na linha do modelo, trocar `<sim ou não>` por `<sim ou ausente>`. A regra da seção 1 fica como está |
 
 Confira também se cada contradição da avaliação ficou com uma regra só:
 

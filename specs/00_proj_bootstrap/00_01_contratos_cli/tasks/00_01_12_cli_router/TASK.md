@@ -1,15 +1,13 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 7
 depends_on:
   - 00_01_09_action_registry
   - 00_01_10_contexto_e_container
   - 00_01_11_cli_models_e_formatter
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/cli/__init__.py
-fast_track: false
 ---
 
 # Task 12: Roteador CLI Dual por Composição (`cli/router/`)

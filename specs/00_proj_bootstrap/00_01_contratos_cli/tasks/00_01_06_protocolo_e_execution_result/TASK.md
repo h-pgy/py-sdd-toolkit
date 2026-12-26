@@ -1,16 +1,14 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 3
 depends_on:
   - 00_01_01_gestao_de_erros
   - 00_01_03_modelos_e_contexto_estado
   - 00_01_05_modelos_resultado
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/results/__init__.py
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 06: Protocolo de Resultado, `ExecutionResult` e `ExecutionResultFactory` (`app/results/`)

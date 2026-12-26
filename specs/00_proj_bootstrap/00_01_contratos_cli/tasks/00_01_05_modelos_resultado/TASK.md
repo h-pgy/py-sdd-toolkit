@@ -1,15 +1,13 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 1
 depends_on:
   - 00_01_01_gestao_de_erros
   - 00_01_02_skill_registry
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/results/__init__.py
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 05: Submódulo de Modelos de Resultado (`app/results/models/`)

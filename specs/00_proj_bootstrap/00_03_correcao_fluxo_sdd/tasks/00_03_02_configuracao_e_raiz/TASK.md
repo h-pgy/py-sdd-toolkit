@@ -1,17 +1,13 @@
 ---
-approved: false
-implemented: false
-task_type: config
-requires_tests: false
+status: draft
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_03_01_fluxo_e_estado
-allowed_wiring_files:
+allowed_existing_files:
   - pyproject.toml
   - AGENTS.md
   - .agents/skills/bootstrap-notes-reference/SKILL.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 02: Configuração e Arquivos da Raiz

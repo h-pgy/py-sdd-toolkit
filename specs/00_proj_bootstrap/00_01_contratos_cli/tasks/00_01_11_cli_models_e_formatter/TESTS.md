@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: locked
 test_files:
   - path: "tests/cli/test_models.py"
     hash: "7dbf8f29ee87fd940584b3bbdeacf74620f3174ad8d917cbc53980e4a4463b3d"

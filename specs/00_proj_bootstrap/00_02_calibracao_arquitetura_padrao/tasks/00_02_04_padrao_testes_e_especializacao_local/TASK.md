@@ -1,17 +1,13 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_02_padrao_arquitetural_universal
   - 00_02_03_convencoes_codigo_universais
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/testing.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 04: Padrão Universal de Testes e Especialização Local (`testing_standard.md` + `guidelines/project/testing.md`)

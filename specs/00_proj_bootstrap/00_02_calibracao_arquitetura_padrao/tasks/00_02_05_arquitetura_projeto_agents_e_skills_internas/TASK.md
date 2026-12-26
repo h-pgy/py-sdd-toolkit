@@ -1,21 +1,17 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_02_padrao_arquitetural_universal
   - 00_02_03_convencoes_codigo_universais
   - 00_02_04_padrao_testes_e_especializacao_local
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/architecture.md
   - AGENTS.md
   - .agents/skills/toolkit-create-command/SKILL.md
   - .agents/skills/sdd-notes-reference/SKILL.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 05: Arquitetura Alvo do Projeto, `AGENTS.md` e Skills Internas (`toolkit-create-command` + `bootstrap-notes-reference`)

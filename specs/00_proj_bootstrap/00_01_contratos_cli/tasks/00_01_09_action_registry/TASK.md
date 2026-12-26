@@ -1,6 +1,5 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 5
 depends_on:
@@ -8,10 +7,9 @@ depends_on:
   - 00_01_04_estados_abstratos_e_validador
   - 00_01_05_modelos_resultado
   - 00_01_08_ciclo_de_vida_app
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/registry/__init__.py
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 09: Submódulo de Registro de Ações (`app/registry/actions/`)

@@ -1,21 +1,17 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 2
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_05_arquitetura_projeto_agents_e_skills_internas
-allowed_wiring_files:
+allowed_existing_files:
   - .agents/skills/sdd-workflow/SKILL.md
   - .agents/skills/sdd-ideation/SKILL.md
   - .agents/skills/sdd-ui-mock/SKILL.md
   - .agents/skills/sdd-planning/SKILL.md
   - .agents/skills/sdd-code-discovery/SKILL.md
   - .agents/skills/sdd-breakdown/SKILL.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 06: Alinhamento das Skills SDD de Fluxo, Ideação, Planning e Breakdown (6 skills)

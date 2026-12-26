@@ -1,16 +1,12 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: bugfix
-requires_tests: true
 spec_version: 9
 depends_on:
   - 00_01_15_skills_use_case_e_comandos
-allowed_wiring_files: []
 allowed_existing_files:
   - src/py_sdd_toolkit/app/base/use_case/base.py
   - src/py_sdd_toolkit/app/base/use_case/state_validator.py
-fast_track: false
 ---
 
 # Task 16: Bugfix no Ciclo de Vida de `BaseUseCase` e Propagação de Estado (`B2`, `B3`)

@@ -1,13 +1,11 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_02_padrao_arquitetural_universal
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/code_conventions/README.md
   - docs/references/code_conventions/granularity.md
   - docs/references/code_conventions/classes.md
@@ -16,8 +14,6 @@ allowed_wiring_files:
   - docs/references/code_conventions/config_and_globals.md
   - docs/references/code_conventions/exceptions.md
   - docs/references/code_conventions/task_isolation.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 03: Convenções de Código Universais e Anti-Overengineering (`guidelines/py_sdd_toolkit/code_conventions/`)

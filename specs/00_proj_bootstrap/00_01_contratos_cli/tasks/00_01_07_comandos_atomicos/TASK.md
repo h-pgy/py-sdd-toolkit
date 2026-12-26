@@ -1,13 +1,11 @@
 ---
-approved: true
-implemented: true
+status: done
 task_type: task
 spec_version: 1
 depends_on:
   - 00_01_01_gestao_de_erros
-allowed_wiring_files:
+allowed_existing_files:
   - src/py_sdd_toolkit/app/__init__.py
-fast_track: false
 ---
 
 # Task 07: Comandos Atômicos (`app/commands/`)

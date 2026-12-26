@@ -1,18 +1,14 @@
 ---
-approved: true
-implemented: true
-task_type: docs
-requires_tests: false
+status: done
+task_type: chore
 spec_version: 1
 depends_on:
   - 00_02_01_migracao_numeracao_specs
-allowed_wiring_files:
+allowed_existing_files:
   - docs/references/architecture_standard/README.md
   - docs/references/architecture_standard/app_layer.md
   - docs/references/architecture_standard/services_modules.md
   - docs/references/architecture_standard/checklist.md
-allowed_existing_files: []
-fast_track: false
 ---
 
 # Task 02: Padrão Arquitetural Universal Calibrado (`guidelines/py_sdd_toolkit/architecture_standard/`)
