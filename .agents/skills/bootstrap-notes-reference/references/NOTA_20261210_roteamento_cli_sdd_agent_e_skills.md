@@ -14,7 +14,7 @@ Definir a estrategia de exposicao e registro da CLI do pacote `py-sdd-toolkit` p
 ## Conteudo / Decisao / Regras
 
 - Escopo estritamente no nivel de projeto: toda materializacao de arquivos de instrucao e skills (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/`) ocorre exclusivamente dentro do repositorio alvo, sem configuracao global nos ambientes dos agentes.
-- Roteamento dual na camada CLI do pacote Python: o toolkit expoe dois entrypoints sobre os mesmos orquestradores internos:
+- Roteamento dual na camada CLI do pacote Python: o toolkit expoe dois entrypoints:
   - `sdd`: interface voltada ao desenvolvedor humano no terminal.
   - `sdd_agent`: interface projetada especificamente para agentes de IA (ACI), retornando JSON estruturado por padrao, sem prompts interativos e adaptada para consumo deterministico por LLM.
 - Skill dedicada da CLI (`sdd-cli`): centraliza a documentacao e o catalogo exclusivo dos comandos `sdd_agent`, assinaturas e contratos de retorno, aplicando Progressive Disclosure para detalhar flags e codigos de erro sob demanda.

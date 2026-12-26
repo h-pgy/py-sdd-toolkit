@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 1
+spec_version: 2
 base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
 ---
 
@@ -18,15 +18,15 @@ A avaliação do workflow (25/12/2026, commit `459693d`) mostrou que o fluxo tra
 - Skill temporária `sdd-define-state`, que lê o estado e devolve um relatório fixo.
 - Skill nova `sdd-fast-track` e remoção de `sdd-create-use-case`.
 - Aprovação em dois passos: a divisão das tasks em `sdd-breakdown` e cada task, uma a uma, na skill nova `sdd-task-review`.
-- Ruff, bloqueio de Git no Claude Code e `AGENTS.md`.
+- Ruff, bloqueio de Git e de abertura de PR no Claude Code e no Antigravity, e `AGENTS.md`.
 - Pasta da spec de refatoração do código, só com a ideação em rascunho.
+- Limpeza das notas históricas: sai o que conflita com as guidelines ou com as skills.
 - Uma revisão final do número e da clareza das instruções.
 
 ### O que fica fora
 - Qualquer arquivo em `src/` e `tests/`.
 - Regras de front-end, de mock e de teste de UI.
 - Gates, hashes e medição em código, que entram com a CLI.
-- Conteúdo das notas históricas.
 
 ---
 
@@ -149,7 +149,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 
 ## 5. Restrições Não-Funcionais
 - As skills `sdd-*` e `guidelines/py_sdd_toolkit/` continuam universais: não citam este projeto.
-- Nenhuma dependência nova. Os scripts desta spec usam só a stdlib, rodam uma vez e não entram no repositório.
+- Nenhuma dependência nova. Os scripts desta spec usam só a stdlib, rodam uma vez e não entram no repositório. A exceção é o hook que faz o bloqueio no Antigravity (task 02).
 - Os links `CLAUDE.md -> AGENTS.md` e `.claude/skills -> ../.agents/skills` continuam intactos.
 - `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam ao fim de cada task.
 - Para mover arquivo, use `mv`. Commit continua sendo do usuário, um por task.
@@ -165,7 +165,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 - [ ] 5. Bugfix que não muda contrato cabe em uma sessão, com uma aprovação.
 - [ ] 6. As contradições C1 a C14 têm uma regra só, conferida uma a uma na task 05.
 - [ ] 7. O ruff aceita o marcador `# sdd-task:` acima de 100 colunas e continua recusando outras linhas longas.
-- [ ] 8. O Claude Code recusa os sete comandos de Git listados na task 02.
+- [ ] 8. O Claude Code e o Antigravity recusam os oito comandos listados na task 02, a partir de uma lista só.
 - [ ] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 05.
 - [ ] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
 - [ ] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
@@ -180,7 +180,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | Task | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|
 | [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `chore` | `1` | `-` | `done` |
-| [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `chore` | `1` | `00_03_01_fluxo_e_estado` | `draft` |
+| [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `chore` | `2` | `00_03_01_fluxo_e_estado` | `approved` |
 | [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `chore` | `1` | `00_03_01_fluxo_e_estado` | `draft` |
 | [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `chore` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | `draft` |
 | [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `1` | todas as anteriores | `draft` |
@@ -194,4 +194,5 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-25` | Versão inicial da especificação. |
+| `2` | `2026-12-26` | O bloqueio de Git passa a valer também no Antigravity, por um hook no repositório, e inclui `gh pr create`. As notas históricas entram no escopo e já foram limpas, a pedido do usuário. Só afeta a task 02. |
 <!-- SDD-VERSIONS-END -->

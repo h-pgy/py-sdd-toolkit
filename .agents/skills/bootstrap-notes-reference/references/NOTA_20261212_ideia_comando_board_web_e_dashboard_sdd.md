@@ -22,11 +22,11 @@ Registrar como funcionalidade futura (backlog pos-nucleo do `py-sdd-toolkit`) um
 
 ### 2. Quadro Kanban Guiado pela Maquina de Estados (Visao Estilo Jira)
 
-- Agrupamento hierarquico: Filtro e navegacao por epico (`specs/<epico>/`) e por spec (`<NN_nome_spec>/`), exibindo todas as tasks vinculadas.
+- Agrupamento hierarquico: Filtro e navegacao por epico (`specs/<epico>/`) e por spec, exibindo todas as tasks vinculadas.
 - Definicao dinamica das colunas (lanes): As colunas do quadro correspondem diretamente aos estados definidos na maquina de estados do toolkit (`TaskState` para o quadro de tasks e `SpecState` para uma visao macro de funcionalidades):
   - Lanes de Tasks (`TaskState`): `TASK_BLOCKED` (bloqueada por `depends_on` ou `spec_version`), `TASK_DRAFT`, `TDD_PENDING`, `TDD_RED_PENDING`, `IMPLEMENTATION_READY` / `REFACTOR_READY` e `TASK_DONE`.
   - Lanes de Specs (`SpecState`): `IDEATION`, `UI_MOCK`, `PLANNING`, `BREAKDOWN`, `EXECUTING_TASKS`, `REVIEW`, `READY_TO_CLOSE` e `DONE`.
-- Conteudo dos cards: Identificador e titulo da task, tipo (`task`, `bugfix` ou `refactor`), `spec_version` vinculada, status de integridade do `test_hash`, dependencias (`depends_on`) e indicacao visual de bloqueios ou estados corrompidos (`CorruptedWorkflowStateError`).
+- Conteudo dos cards: Identificador e titulo da task, tipo, `spec_version` vinculada, status de integridade dos hashes de teste, dependencias (`depends_on`) e indicacao visual de bloqueios ou estados corrompidos.
 - Natureza operacional: Inicialmente focado em visualizacao e diagnostico deterministico (read-only), mantendo as transicoes de estado controladas pelos comandos auditaveis da CLI (`sdd approve`, `sdd mark-implemented`) e pelos gates do fluxo.
 
 ### 3. Dashboard de Andamento do Projeto
@@ -35,7 +35,7 @@ Consolidacao visual dos indicadores ja calculados pelos comandos de observabilid
 - Progresso geral do projeto e percentual de conclusao por epico e por spec.
 - Distribuicao de entregas por tipo de tarefa (funcionalidades, bugfixes e refatoracoes).
 - Indicadores de estabilidade de contrato (evolucao e media de `spec_version` por spec).
-- Indicadores de qualidade e disciplina TDD (media de testes por task, taxa de integridade de `test_hash` vs. uso de `--allow-test-edit`).
+- Indicadores de qualidade e disciplina TDD (media de testes por task, taxa de integridade dos hashes).
 - Mapa de gargalos e caminho critico derivado do grafo de dependencias (`sdd graph`) e alerta de pontas soltas (`sdd loose-ends`).
 
 ### 4. Encaixe no Planejamento de Implementacao
