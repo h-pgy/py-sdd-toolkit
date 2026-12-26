@@ -14,7 +14,7 @@ background: false
 
 ## 1. Limites
 - Só leitura: não corrija nada, não mude `status` e não escolha a próxima etapa.
-- Todo valor sai de um comando da seção 2. Não use o painel da `SPEC.md`.
+- Todo valor sai de um comando da seção 2. Do painel da `SPEC.md`, use só os nomes das tasks, nunca o status.
 - Não deduza: arquivo ou campo que falta sai como `ausente`.
 
 ## 2. Coletar
@@ -37,6 +37,9 @@ A spec está aberta se a `SPEC.md` está ausente ou fora de `done`, ou se alguma
 ```bash
 spec=specs/<EE>_<epico>/<EE>_<SS>_<spec>
 [ -f $spec/REVIEW.md ] && grep -nE "^- \[x\]" $spec/REVIEW.md | grep -v -- "-> "   # aprovados sem task
+[ -f $spec/SPEC.md ] && sed -n '/SDD-TASKS-START/,/SDD-TASKS-END/p' $spec/SPEC.md | cut -d'|' -f2 |
+  grep -oE "[0-9]{2}_[0-9]{2}_[0-9]{2}_[a-z0-9_]+" | sort -u |
+  while read -r task; do [ -f "$spec/tasks/$task/TASK.md" ] || echo "sem TASK.md: $task"; done
 [ -f $spec/tests.sha256 ] && sha256sum -c --quiet $spec/tests.sha256 && echo "hashes ok"
 ```
 
@@ -63,6 +66,8 @@ Spec detalhada: <EE>_<SS>_<spec>
 - MOCK.md: <status>
 - SPEC.md: <status>, spec_version: <n>, base_commit: <hash>
 - REVIEW.md: <status>, reviewed_commit: <hash>, aprovados sem task: <códigos, ou "nenhum">
+- Diff do review: <reviewed_commit ou, se vazio, base_commit; sem os dois, "ausente">..<HEAD>
+- No painel, sem `TASK.md`: <tasks, ou "nenhuma">
 - Hashes dos testes: ok | falhou em <arquivos> | sem arquivo
 
 | Task | Tipo | fast_track | status | TESTS.md | Liberada |

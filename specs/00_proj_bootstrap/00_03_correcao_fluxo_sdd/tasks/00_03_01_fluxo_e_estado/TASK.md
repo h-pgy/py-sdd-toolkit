@@ -1,5 +1,5 @@
 ---
-approved: false
+approved: true
 implemented: false
 task_type: docs
 requires_tests: false
@@ -47,7 +47,8 @@ As 11 skills `sdd-*` do fluxo, `testing_standard.md:63-71` e `task_isolation.md`
 ```text
 .agents/skills/
 ├── sdd-define-state/SKILL.md        # [C] rascunho: lê o estado; temporária
-├── sdd-fast-track/SKILL.md          # [C] mudança pequena em uma sessão
+├── sdd-fast-track/SKILL.md          # [C] rascunho: mudança pequena em uma sessão
+├── sdd-task-review/SKILL.md         # [C] rascunho: revisa e aprova uma task por vez
 ├── sdd-workflow/SKILL.md            # [A] rascunho
 ├── sdd-planning/SKILL.md            # [A] rascunho
 ├── sdd-breakdown/SKILL.md           # [A] rascunho
@@ -82,15 +83,16 @@ specs/**/*.md                        # [A] só o frontmatter (5.5)
 
 | Arquivo | O que muda no comportamento | Palavras |
 |---|---|---:|
-| `sdd-workflow` | Task em `draft` volta ao breakdown. Fast-track e item `[x]` sem task têm rota. As condições comuns às etapas ficam em um lugar só. Com mais de uma spec aberta, propõe a de menor número. O estado vem do relatório de `sdd-define-state` | 1.067 → 593 |
-| `sdd-define-state` | Nova e temporária: comandos exatos para ler o estado, o que torna uma task liberada, o que é bloqueio e um relatório fixo. Roda em subagente, e só o relatório volta para a sessão: no Claude Code, por `context: fork`; no Antigravity, que não tem esse campo, pela instrução de `sdd-workflow`. Só a seção 3 de `sdd-workflow` a chama, então a troca por ferramenta acontece ali | 500 |
+| `sdd-workflow` | Task em `draft` vai para `sdd-task-review`, depois das que já estão liberadas. Cada "Sim" aprova um artefato só. Fast-track e item `[x]` sem task têm rota. As condições comuns às etapas ficam em um lugar só. Com mais de uma spec aberta, propõe a de menor número. O estado vem do relatório de `sdd-define-state` | 1.067 → 602 |
+| `sdd-define-state` | Nova e temporária: comandos exatos para ler o estado, o que torna uma task liberada, o que é bloqueio e um relatório fixo. Roda em subagente, e só o relatório volta para a sessão: no Claude Code, por `context: fork`; no Antigravity, que não tem esse campo, pela instrução de `sdd-workflow`. Só a seção 3 de `sdd-workflow` a chama, então a troca por ferramenta acontece ali | 564 |
 | `sdd-fast-track` | Nova: `bugfix` ou `chore` em uma sessão, com uma aprovação | 282 |
+| `sdd-task-review` | Nova: apresenta uma task, tira dúvidas, ajusta o texto e termina com o "Sim" que aprova só ela. O `detalhar` fica aqui | 300 |
 | `sdd-planning` | Grava `base_commit` só se vazio. Contrato é o que se vê de fora. Retoma `SPEC.md` em rascunho | 916 → 450 |
-| `sdd-breakdown` | Quatro tipos de task. Padrão de snippets e `detalhar`. Reabre o review ao criar task e anota a task ao lado do item convertido | 1.718 → 815 |
+| `sdd-breakdown` | O que você aprova é a divisão (tamanho, cobertura e ordem), antes de qualquer `TASK.md` ser escrita. As tasks nascem em `draft`. Quatro tipos de task. Padrão de snippets. Reabre o review ao criar task e anota a task ao lado do item convertido | 1.718 → 873 |
 | `sdd-tdd` | Testes saem dos critérios, não dos snippets. Aposenta teste de contrato trocado. Linter antes do hash. Retoma sessão interrompida | 1.003 → 363 |
 | `sdd-implementation` | Avisa se mudar a lógica que você aprovou. Tem regra para teste que falta | 1.104 → 310 |
 | `sdd-refactor` | Pode mover o teste que a `TASK.md` lista. Confere dependências e aprovação da spec | 499 → 225 |
-| `sdd-review` | Parte do último commit revisado. Divide diff acima de ~2.000 linhas. Traz evidência por critério de aceite e critério para documentação | 680 → 410 |
+| `sdd-review` | Parte do último commit revisado (`reviewed_commit`, que ela grava no `REVIEW.md`) ou, na primeira rodada, de `base_commit`. O intervalo vem do relatório de `sdd-define-state`. Divide diff acima de ~2.000 linhas. Traz evidência por critério de aceite e critério para documentação | 680 → 420 |
 | `sdd-architecture-check` | Informa o que foi coberto, não só as violações | 637 → 215 |
 | `reading_guide.md` (dois, novos) | Único lugar que diz quando abrir cada guia. As skills apontam para eles, sem repetir nomes de guia. O de `code_conventions/` substitui o `README.md`, que já era só esse índice | 166 → 81 + 111 |
 | `task_isolation.md` | Uma lista de arquivos no lugar de duas | 389 → 158 |
@@ -210,6 +212,8 @@ Quando ler cada guia: [reading_guide.md](reading_guide.md).
 
 ### 5.5 Conversão do estado
 
+**Por que nesta task:** as skills novas só entendem `status`, e as atuais só entendem `approved` e `implemented`. Se as skills mudassem antes, `sdd-define-state` trataria todo artefato antigo como bloqueio. Se os artefatos mudassem antes, as skills atuais não achariam mais as aprovações. Nos dois casos o fluxo pararia, inclusive para abrir a task que faria a outra metade.
+
 O script troca só o frontmatter e já foi testado em cópia: 52 artefatos convertidos, nenhum corpo alterado. Rodar de novo não muda nada, porque ele pula quem não tem `approved`. Regras: `implemented: true` vira `done` (ou `locked` em `TESTS.md`), `needs_review: true` vira `needs_review`, `approved: true` vira `approved` e o resto vira `draft`. Salve-o fora do repositório e rode uma vez na raiz.
 
 ```python
@@ -295,6 +299,6 @@ for arquivo in sorted(Path("specs").rglob("*.md")):
 4. A pasta `rascunhos/` não existe mais, e os links simbólicos continuam intactos.
 5. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 6. `grep -rn "code_conventions/README" AGENTS.md guidelines .agents/skills` não encontra nada, e nenhum link relativo em `guidelines/` está quebrado.
-7. `sdd-define-state`, rodada no repositório, devolve o relatório completo e sem bloqueio. Com ele, a tabela de `sdd-workflow` aponta a task 02 como próxima.
+7. `sdd-define-state`, rodada no repositório, devolve o relatório completo e sem bloqueio. Com ele, a tabela de `sdd-workflow` aponta `sdd-task-review` com a task 02.
 
 **Mapa Arquitetural e DI:** não se aplica, porque a task só altera documentação.

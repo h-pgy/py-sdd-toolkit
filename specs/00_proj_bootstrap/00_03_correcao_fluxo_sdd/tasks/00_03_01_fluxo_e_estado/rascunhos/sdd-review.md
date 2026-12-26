@@ -13,7 +13,7 @@ description: >-
 2. Não altere código nem teste. Escreva só em `REVIEW.md` e, ao fechar a spec, em `SPEC.md`.
 
 ## 2. Juntar evidências
-1. Leia a `SPEC.md` inteira. O diff parte de `reviewed_commit`, se o `REVIEW.md` tiver, ou de `base_commit`; sem nenhum dos dois, pare. Rode `git diff <commit>..HEAD -- ':!specs/'` e inclua o que ainda não foi commitado (`git status --short`, `git diff`).
+1. Leia a `SPEC.md` inteira. Rode `git diff <intervalo> -- ':!specs/'` com o "Diff do review" do relatório de `sdd-define-state`; se a origem estiver `ausente`, pare. Inclua o que ainda não foi commitado (`git status --short`, `git diff`).
 2. Acima de ~2.000 linhas (`--shortstat`), revise em partes, por camada ou grupo de tasks.
 3. Acione `sdd-architecture-check` sobre o mesmo diff, em subagente se houver, e não repita a auditoria dela.
 4. Para cada critério de aceite da `SPEC.md`, ache a evidência: teste, arquivo ou comando.
@@ -48,6 +48,6 @@ Sem achado, escreva `- Nenhum achado.`. Com mais de um assunto na mesma seção,
 
 ## 5. Decidir
 1. Pergunte quais itens o usuário aprova: códigos, "todos" ou "nenhum".
-2. Marque `[x]` nos aprovados, ponha `REVIEW.md` em `approved` e grave `reviewed_commit` com o HEAD atual.
+2. Marque `[x]` nos aprovados, ponha `REVIEW.md` em `approved` e grave em `reviewed_commit` o commit final do "Diff do review" usado na seção 2, não o HEAD de agora.
 3. Sem item aprovado, rode `SDD_TEST_CMD` e `SDD_CHECK_CMD`. Se passarem, marque os critérios atendidos na `SPEC.md` e ponha-a em `done`.
 4. Com item aprovado, a próxima etapa é `sdd-breakdown`.

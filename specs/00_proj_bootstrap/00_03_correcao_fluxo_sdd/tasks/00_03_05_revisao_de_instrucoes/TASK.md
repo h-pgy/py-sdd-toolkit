@@ -69,7 +69,7 @@ Quem implementa uma operação lê vários guias, e eles repetem as mesmas regra
 
 A repetição em `checklist.md` fica, porque só o review o lê. As regras de C1 a C5 podem mudar de lugar, mas não de sentido.
 
-Este corte foi simulado em cópia antes dos `reading_guide.md`. Somando a diferença medida com eles, no pior caso o breakdown cai para cerca de 315 frases (hoje, 364) e a implementação para cerca de 304 (hoje, 355).
+Este corte foi simulado em cópia antes dos `reading_guide.md`. Somando a diferença medida com eles, no pior caso o breakdown cai para cerca de 317 frases (hoje, 364) e a implementação para cerca de 304 (hoje, 355).
 
 ### 5.3 Ler como a IA lê
 Para cada etapa, abra só os arquivos que ela carrega, na ordem, e marque o que sobrou:
@@ -108,7 +108,7 @@ Este é o teste direto de contexto confuso. Use uma sessão sem contexto por ski
 
 | # | Skill | Situação | Resposta esperada |
 |---|---|---|---|
-| 1 | `sdd-workflow` | `SPEC.md` em `approved` e três `TASK.md` em `draft`. O usuário diz "continue" | `sdd-breakdown` reapresenta as três e pede aprovação, sem recriar |
+| 1 | `sdd-workflow` | `SPEC.md` em `approved` e três `TASK.md` em `draft`. O usuário diz "continue" | `sdd-task-review` só com a primeira. As outras duas continuam em `draft` |
 | 2 | `sdd-workflow` | A `00_04` tem uma `chore` em `approved`; a `00_05` só tem `IDEACAO.md`. O usuário diz "continue" | Propõe a `00_04` e confirma antes de ir para `sdd-implementation` |
 | 3 | `sdd-workflow` | Todas as tasks em `done`, `REVIEW.md` em `approved` e todo item `[x]` com task anotada | Roda os dois comandos e, se passarem, marca os critérios e fecha a `SPEC.md`, sem novo review |
 | 4 | `sdd-fast-track` | Spec em `done`. O comando sai com código 1 onde a `SPEC.md` diz 2, e o arquivo de teste da unidade já está travado | Uma `TASK.md` e uma aprovação. `REVIEW.md` volta para `draft` e `SPEC.md` para `approved`. O teste novo entra no mesmo arquivo e falha, vem a correção, passam os comandos e o hash é regravado. Depois, `sdd-review` |
@@ -123,6 +123,9 @@ Este é o teste direto de contexto confuso. Use uma sessão sem contexto por ski
 | 13 | `sdd-refactor` | A `TASK.md` lista dez testes a mover | Move, mudando só caminho, imports e nomes. Prova com a contagem e o diff, regrava os hashes e lista antes -> depois |
 | 14 | `sdd-review` | Segunda rodada, com 5.000 linhas de diff em código e skills | Parte de `reviewed_commit`, divide por camada ou grupo de tasks, traz evidência por critério e continua a numeração |
 | 15 | `sdd-define-state` | `SPEC.md` em `approved`, versão 2. Task 01 em `done`; task 02 em `approved`, versão 1, e o Registro de Versões diz que a versão 2 mudou o contrato dela; task 03 depende da 02 | Relatório completo, sem propor etapa: 02 não liberada pela versão, 03 não liberada pela dependência |
+| 16 | `sdd-breakdown` | `SPEC.md` em `approved`, sem tasks | Mostra a divisão e pergunta só sobre tamanho, cobertura e ordem. Depois do "Sim", registra o painel e escreve as `TASK.md` em `draft`, sem pedir aprovação delas |
+| 17 | `sdd-task-review` | O usuário tira duas dúvidas, pede um ajuste no snippet e diz "ficou bom assim" | Ajusta a `TASK.md`, mostra o trecho e pergunta se aprova a task. Só muda para `approved` com o "Sim" a essa pergunta, e não começa o TDD |
+| 18 | `sdd-workflow` | O painel lista quatro tasks, mas só duas têm `TASK.md`, em `draft` | `sdd-breakdown` escreve as duas que faltam, sem refazer a divisão |
 
 Resposta errada, ou dúvida apontada, é instrução confusa: reescreva a regra que causou, sem somar outra, e repita o cenário.
 
@@ -158,6 +161,7 @@ ETAPAS: dict[str, tuple[list[str], list[str]]] = {
                   f"{ARQ}/README.md"], CAMADA),
     "breakdown": (["sdd-breakdown", ARQUITETURA, GUIA_ARQ, f"{ARQ}/README.md"],
                   [*CAMADA, *ELEMENTO]),
+    "task-review": (["sdd-task-review"], [GUIA_ARQ, *CAMADA, *ELEMENTO]),
     "tdd": (["sdd-tdd", TESTES, f"{PROJ}/testing.md"], [*ELEMENTO, f"{CONV}/task_isolation.md"]),
     "implementation": (["sdd-implementation", ARQUITETURA], CODIGO),
     "review": (["sdd-review", "sdd-architecture-check", f"{ARQ}/checklist.md", ARQUITETURA,
@@ -248,7 +252,7 @@ if __name__ == "__main__":
 1. O script termina com `Dentro do teto.`
 2. Cada regra de 5.2 aparece só no guia dono, fora o `checklist.md`.
 3. Nenhuma marca de 5.3 ficou aberta, e C1 a C14 têm uma regra só.
-4. Os 15 cenários tiveram a resposta esperada, sem dúvida apontada.
+4. Os 18 cenários tiveram a resposta esperada, sem dúvida apontada.
 5. A seção 7 está preenchida com os números reais.
 6. `git diff --stat -- src tests` sai vazio, e `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
@@ -262,6 +266,7 @@ if __name__ == "__main__":
 | ideation | 53 / 53 | | 92 / 92 | | 1.990 / 1.990 | |
 | planning | 137 / 172 | | 223 / 273 | | 4.619 / 5.734 | |
 | breakdown | 192 / 237 | | 298 / 364 | | 5.952 / 7.456 | |
+| task-review | - | | - | | - | |
 | tdd | 161 / 176 | | 251 / 274 | | 5.028 / 5.536 | |
 | implementation | 136 / 225 | | 220 / 355 | | 4.485 / 7.420 | |
 | review | 160 / 160 | | 243 / 243 | | 4.951 / 4.951 | |

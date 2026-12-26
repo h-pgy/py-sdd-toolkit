@@ -19,6 +19,7 @@ A avaliação do workflow (25/12/2026, commit `459693d`) mostrou que o fluxo tra
 - Um `reading_guide.md` por pasta de guias, que diz quando ler cada um.
 - Skill temporária `sdd-define-state`, que lê o estado e devolve um relatório fixo.
 - Skill nova `sdd-fast-track` e remoção de `sdd-create-use-case`.
+- Aprovação em dois passos: a divisão das tasks em `sdd-breakdown` e cada task, uma a uma, na skill nova `sdd-task-review`.
 - Ruff, bloqueio de Git no Claude Code e `AGENTS.md`.
 - Pasta da spec de refatoração do código, só com a ideação em rascunho.
 - Uma revisão final do número e da clareza das instruções.
@@ -43,7 +44,7 @@ Levantamento em [CODIGO_RELACIONADO.md](CODIGO_RELACIONADO.md). Pontos de partid
 
 | Task | Entrega | Itens da avaliação |
 |---|---|---|
-| 01 | Skills do fluxo, estado em `status`, leitura do estado (`sdd-define-state`) e guias de leitura (`reading_guide.md`) | Contrato coberto por teste (5.1), review que reabre (5.2), rota da task não aprovada (5.3), `base_commit` (5.4), review grande e de documentação (5.5), linter antes do hash (5.7), C8, C11, C14, snippets (8.1), fast-track (8.2), contrato visível de fora (8.3), tipos e flags (8.4) e lacunas do fluxo |
+| 01 | Skills do fluxo, estado em `status`, leitura do estado (`sdd-define-state`) e guias de leitura (`reading_guide.md`) | Contrato coberto por teste (5.1), review que reabre (5.2), rota da task não aprovada (5.3), `base_commit` (5.4), review grande e de documentação (5.5), linter antes do hash (5.7), C8, C11, C14, snippets (8.1), aprovação task a task, fast-track (8.2), contrato visível de fora (8.3), tipos e flags (8.4) e lacunas do fluxo |
 | 02 | Configuração e arquivos da raiz | Marcador no ruff (5.6), bloqueio de Git, C6, C7, C12 |
 | 03 | Padrão de código sem contradição | C1, C3, C4, C5, C9, C10, C13 |
 | 04 | Arquitetura-alvo enxuta e spec de refatoração | C2, aviso de que o documento é o alvo, `sdd-create-use-case` |
@@ -65,10 +66,11 @@ Os números entre parênteses são os da avaliação. Os códigos C1 a C14 são 
 |---|---|---|
 | `IDEACAO.md`, `MOCK.md` | `draft`, `approved` | "Sim" do usuário |
 | `SPEC.md` | `draft`, `approved`, `needs_review`, `done` | "Sim" aprova. Outra spec que afeta o contrato põe em `needs_review`. Fecha em `done` com review aprovado e comandos passando. Volta para `approved` se ganhar task nova e para `draft` se o contrato mudar |
-| `TASK.md` | `draft`, `approved`, `done` | "Sim" aprova; critérios cumpridos fecham |
+| `TASK.md` | `draft`, `approved`, `done` | Nasce em `draft`. O "Sim" em `sdd-task-review` (ou em `sdd-fast-track`) aprova só aquela task; critérios cumpridos fecham |
 | `TESTS.md` | `draft`, `approved`, `locked` | "Sim" aprova; fase Red concluída trava |
 | `REVIEW.md` | `draft`, `approved` | A escolha dos itens aprova; task nova na spec volta para `draft` |
 
+- A divisão das tasks não tem `status`: o "Sim" a ela é o que põe as tasks no painel da `SPEC.md`. Task no painel sem `TASK.md` é escrita que ficou pela metade.
 - Saem `approved`, `implemented`, `needs_review`, `requires_tests` e `allowed_wiring_files`.
 - `allowed_existing_files` vira a lista única de arquivos existentes que a task altera. O motivo vai na árvore de arquivos da `TASK.md`.
 - `REVIEW.md` ganha `reviewed_commit`, de onde parte a rodada seguinte.
@@ -95,6 +97,8 @@ Cada regra tem um dono. Os outros documentos apontam para ele, sem repetir.
 |---|---|
 | Leitura do estado, task liberada e bloqueio | `sdd-define-state`, até uma ferramenta da CLI devolver o mesmo relatório |
 | Rota, condições comuns, commit e `/clear` | `sdd-workflow` |
+| Validar a divisão das tasks | `sdd-breakdown` |
+| Revisar, detalhar e aprovar uma task | `sdd-task-review` |
 | Passo a passo e leitura obrigatória da etapa | Skill da etapa |
 | Como é um bom teste e quando um teste travado muda | `testing_standard.md` |
 | Arquivo existente e marcador `# sdd-task:` | `task_isolation.md` |
@@ -109,14 +113,15 @@ Cada célula traz a leitura obrigatória da etapa / o pior caso, com todos os gu
 
 | Etapa | Itens hoje | Itens com os rascunhos | Frases hoje | Frases com os rascunhos | Palavras hoje | Palavras com os rascunhos |
 |---|---:|---:|---:|---:|---:|---:|
-| ideation | 53 / 53 | 53 / 53 | 92 / 92 | 91 / 91 | 1.990 / 1.990 | 1.491 / 1.491 |
-| planning | 137 / 172 | 98 / 140 | 223 / 273 | 179 / 247 | 4.619 / 5.734 | 3.109 / 4.418 |
-| breakdown | 192 / 237 | 101 / 194 | 298 / 364 | 192 / 340 | 5.952 / 7.456 | 2.992 / 5.876 |
-| tdd | 161 / 176 | 88 / 143 | 251 / 274 | 148 / 234 | 5.028 / 5.536 | 2.474 / 4.207 |
-| implementation | 136 / 225 | 61 / 189 | 220 / 355 | 123 / 329 | 4.485 / 7.420 | 1.678 / 5.627 |
-| review | 160 / 160 | 114 / 114 | 243 / 243 | 198 / 198 | 4.951 / 4.951 | 3.249 / 3.249 |
-| refactor | 123 / 202 | 56 / 184 | 194 / 314 | 116 / 322 | 3.880 / 6.315 | 1.593 / 5.542 |
-| fast-track | - | 43 / 186 | - | 80 / 328 | - | 1.192 / 5.599 |
+| ideation | 53 / 53 | 53 / 53 | 92 / 92 | 91 / 91 | 1.990 / 1.990 | 1.500 / 1.500 |
+| planning | 137 / 172 | 98 / 140 | 223 / 273 | 179 / 247 | 4.619 / 5.734 | 3.118 / 4.427 |
+| breakdown | 192 / 237 | 102 / 195 | 298 / 364 | 194 / 342 | 5.952 / 7.456 | 3.059 / 5.943 |
+| task-review | - | 41 / 138 | - | 80 / 233 | - | 1.219 / 4.184 |
+| tdd | 161 / 176 | 88 / 143 | 251 / 274 | 148 / 234 | 5.028 / 5.536 | 2.483 / 4.216 |
+| implementation | 136 / 225 | 61 / 189 | 220 / 355 | 123 / 329 | 4.485 / 7.420 | 1.687 / 5.636 |
+| review | 160 / 160 | 114 / 114 | 243 / 243 | 198 / 198 | 4.951 / 4.951 | 3.258 / 3.258 |
+| refactor | 123 / 202 | 56 / 184 | 194 / 314 | 116 / 322 | 3.880 / 6.315 | 1.602 / 5.551 |
+| fast-track | - | 43 / 186 | - | 80 / 328 | - | 1.201 / 5.608 |
 
 `sdd-define-state` fica fora desta conta e do total de palavras: roda em subagente, devolve só o relatório e sai quando a CLI existir. Em ferramenta sem subagente, ela soma à carga da sessão.
 
@@ -125,7 +130,7 @@ Item é cada item de lista ou linha de tabela. A frase também conta, porque jun
 - até 120 itens na leitura obrigatória e até 180 no pior caso;
 - até 320 frases no pior caso;
 - nenhuma etapa com mais frases ou palavras do que hoje;
-- skills `sdd-*` e guidelines com até 11.500 palavras no total (hoje, 16.993);
+- skills `sdd-*` e guidelines com até 11.500 palavras no total (hoje, 16.993; com os rascunhos, 12.080);
 - nenhum item com mais de 60 palavras, porque item longo esconde várias instruções.
 
 ### 4.6 Regras que saem das skills
@@ -167,6 +172,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 - [ ] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
 - [ ] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
 - [ ] 12. `src/` e `tests/` não mudaram, e os dois comandos do projeto passam.
+- [ ] 13. `sdd-breakdown` pede aprovação só da divisão, e toda task fora do fast-track é aprovada sozinha, em `sdd-task-review`.
 
 ---
 
@@ -175,7 +181,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 <!-- SDD-TASKS-START -->
 | Task | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|
-| [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `docs` | `1` | `-` | aguardando aprovação |
+| [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `docs` | `1` | `-` | aprovada |
 | [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `config` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
 | [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `docs` | `1` | `00_03_01_fluxo_e_estado` | aguardando aprovação |
 | [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `docs` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | aguardando aprovação |

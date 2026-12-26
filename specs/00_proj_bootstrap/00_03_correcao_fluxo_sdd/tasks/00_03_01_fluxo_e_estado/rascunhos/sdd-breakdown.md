@@ -1,17 +1,17 @@
 ---
 name: sdd-breakdown
 description: >-
-  Etapa 3 do SDD (breakdown) em modo manual (sem CLI). Fatia a SPEC.md aprovada
-  em tasks de uma unidade arquitetural cada, converte itens aprovados do
-  REVIEW.md em tasks e reapresenta tasks que aguardam aprovação. Aceita
-  "detalhar <task> [trecho]" para escrever o código completo de um trecho.
+  Etapa 3 do SDD (breakdown) em modo manual (sem CLI). Divide a SPEC.md aprovada,
+  ou os itens aprovados do REVIEW.md, em tasks de uma unidade arquitetural cada.
+  Valida a divisão com o usuário e só então escreve cada TASK.md, em draft. O
+  conteúdo de cada task é aprovado depois, uma a uma, em sdd-task-review.
 ---
 
 # Breakdown (`sdd-breakdown`, etapa 3)
 
 ## 1. Antes de começar
 - Confira o gate comum (`sdd-workflow`, seção 3).
-- Se já existir `TASK.md` em `draft`, não recrie nada: reapresente as que existem e vá para a seção 5.
+- Task que está no painel da `SPEC.md` já teve a divisão validada: se faltar a `TASK.md` dela, vá direto à seção 4.
 - Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para estas tasks. Se faltar código relacionado, complemente com `sdd-code-discovery`.
 - Para escrever os snippets, abra também os que `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicar.
 
@@ -34,9 +34,16 @@ Cada `task` cobre no máximo uma unidade:
 6. só se nenhuma acima servir, outra unidade coesa, com o motivo escrito na `TASK.md`.
 
 - Arquivo sem comportamento próprio (`constants.py`, `exceptions.py`, `dtos.py`) e wiring simples entram na task de quem os usa, exceto contratos compartilhados em spec de Fundação.
-- Se uma unidade pedir mais de ~15 testes, reveja o tamanho da task com o usuário.
 
-## 3. Escrever a `TASK.md`
+## 3. Validar a divisão
+Antes de escrever qualquer `TASK.md`, mostre:
+- as tasks em ordem, em tabela, com tipo, entrega, unidade, `depends_on`, arquivos principais e número aproximado de testes;
+- qual task atende cada critério de aceite da `SPEC.md` e qual critério ficou sem task;
+- o que o usuário precisa conferir, como task grande (mais de ~15 testes) ou pequena demais, unidade do tipo 6 ou ordem que poderia ser outra.
+
+Pergunte "A divisão está certa em tamanho, cobertura e ordem?" e ajuste até o "Sim", que não aprova o conteúdo de nenhuma task. Com ele, registre as tasks em `draft` no painel da `SPEC.md` (`Task`, `Entrega`, `Tipo`, `Spec Version`, `Depende de`, `Status`).
+
+## 4. Escrever a `TASK.md`
 Em `tasks/<EE>_<SS>_<TT>_<nome>/TASK.md`:
 ```yaml
 ---
@@ -62,13 +69,12 @@ Snippets, para leitura humana:
 - Fora: imports, docstrings, `__init__` que só guarda dependências, `__all__`, wiring, mensagens e conversões mecânicas.
 - Feche com `Para detalhar:` e a lista dos trechos com lógica que ficaram de fora.
 
-## 4. Spec revisada ou contrato que muda
+Se a escrita mostrar que a divisão estava errada, volte à seção 3. Ao terminar, não peça aprovação das tasks, que ficam em `draft` e são aprovadas uma a uma em `sdd-task-review`.
+
+## 5. Spec revisada, contrato ou divisão que muda
+- Toda task nova ou dividida de outro jeito passa pela seção 3.
 - Se `REVIEW.md` estiver em `approved`, ao criar a task volte-o para `draft` e a `SPEC.md` para `approved`.
 - Item `[x]` de `Bugfixes` (ou grupo coeso deles) vira `bugfix`; de `Refatoração`, `refactor`. Anote a task ao lado do item: `- [x] B1. ... -> <EE>_<SS>_<TT>`.
 - Muda contrato o que contradiz o escopo, os contratos ou os critérios de aceite da `SPEC.md`. Trocar um componente interno não conta.
-- Se mudar contrato, a `SPEC.md` volta para `draft` até o "Sim". Com task já em `done`, suba `spec_version` e registre a mudança em uma linha no Registro de Versões; sem nenhuma, corrija no lugar. Só então crie a task e acerte as pendentes que a mudança afeta.
-
-## 5. Aprovar
-- Apresente as tasks em ordem, com tipo, unidade, dependências e resumo. Destaque unidade do tipo 6, arquivo existente a alterar e teste que muda.
-- Ofereça `Sim`, `Não` ou `detalhar <task> [trecho]` (também em chamada direta: `/sdd-breakdown detalhar ...`). Em `detalhar`, escreva na própria `TASK.md` o código completo do trecho, ou de toda a lógica da task, comentando o porquê de cada decisão. Não mude o `status` e pergunte de novo. Vale só para aquela task.
-- Com o "Sim", ponha as tasks em `approved` e atualize o painel da `SPEC.md` (`Task`, `Tipo`, `Spec Version`, `Depende de`, `Status`).
+- Se mudar contrato, a `SPEC.md` volta para `draft` até o "Sim". Com task já em `done`, suba `spec_version` e registre a mudança em uma linha no Registro de Versões; sem nenhuma, corrija no lugar. Só então proponha a divisão.
+- Acerte as tasks pendentes que a mudança afeta e volte-as para `draft`.
