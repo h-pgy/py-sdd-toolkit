@@ -103,6 +103,13 @@ Confira também se cada contradição da avaliação ficou com uma regra só:
 | C13 | A arquitetura padrão é obrigatória |
 | C14 | `sdd-planning` também define o que será criado |
 
+**Pendente, acertar antes de aprovar esta task.** A revisão da task 03 mudou regras que esta task ainda descreve do jeito antigo:
+
+- [ ] C1, na tabela acima: o caso de uso converte só a exceção com significado no projeto; o resto de `application/` pode lançar erros semânticos próprios; a `<interface>/` captura e padroniza todas.
+- [ ] C4, na tabela acima: `protocols.py` é obrigatório, e não opcional, no caso de uso que chama um client direto. O `composer.py` injeta, e `adapters.py` converte se o tipo do client for diferente.
+- [ ] Cenário 8 de 5.4: o item de `shared/` pode depender de I/O, pelo próprio `protocols.py`.
+- [ ] Cenário 12 de 5.4: as outras exceções sobem até a `<interface>/`, e não até `BaseUseCase`.
+
 ### 5.4 Leitura fria
 Este é o teste direto de contexto confuso. Use uma sessão sem contexto por skill (subagente, se houver). Ela recebe só a situação e esta pergunta, sem a resposta esperada:
 

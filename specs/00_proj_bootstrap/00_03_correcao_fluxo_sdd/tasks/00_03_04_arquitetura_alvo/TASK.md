@@ -117,6 +117,13 @@ mv 00_03_correcao_fluxo_sdd/tasks/00_03_04_arquitetura_alvo/rascunhos/IDEACAO.md
 
 As duas continuam em `needs_review`: o planning delas ainda precisa conciliar o texto com o padrão atual.
 
+### 5.5 Pendente: acertar com a task 03 antes de aprovar
+A task 03 mudou a regra C1: o caso de uso só converte a exceção que tem significado no projeto, e a interface captura e padroniza todas. Aqui, quem registra o log e responde com `INTERNAL_ERROR` passa a ser a `cli/`; o caso de uso desfaz os comandos e relança. O formato do resultado é próprio deste projeto. A decidir: se `BaseUseCase` ainda converte `ApplicationError` em `ExecutionResult` ou se isso também vai para a `cli/`. Estes textos ainda seguem a regra antiga:
+
+- [ ] `rascunhos/architecture.md`, seção 3, item "Caso de uso": "Exceção inesperada vira `INTERNAL_ERROR`, com log em `stderr`". A regra passa para a seção 2, da borda.
+- [ ] `toolkit-create-command/SKILL.md:49`: a inesperada "será capturada por `UseCaseErrorHandler`". Falta um bloco em 5.3.
+- [ ] `rascunhos/IDEACAO.md`: incluir a mudança no código. Hoje `app/base/use_case/base.py:177` captura tudo, e `cli/runner/runner.py:46` já tem a captura da borda. Os testes que esperam `INTERNAL_ERROR` vindo do caso de uso mudam. A decidir: a captura da borda responde com `action="bootstrap"` e sem `context` nem `state`, que hoje saem no envelope.
+
 ## 6. Critérios Objetivos de Conclusão
 
 1. `project/architecture.md` tem o aviso de alvo e até 500 palavras.
