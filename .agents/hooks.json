@@ -1,0 +1,10 @@
+{
+  "block-git-writes": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [{ "command": "python3 hooks/block_git_writes.py", "timeout": 10 }]
+      }
+    ]
+  }
+}

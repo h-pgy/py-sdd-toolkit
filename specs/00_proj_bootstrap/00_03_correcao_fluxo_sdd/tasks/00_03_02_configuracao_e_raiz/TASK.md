@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: chore
 spec_version: 2
 depends_on:
