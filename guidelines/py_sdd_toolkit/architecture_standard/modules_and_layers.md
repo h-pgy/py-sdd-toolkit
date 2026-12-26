@@ -4,13 +4,13 @@ Guia detalhado dos papéis canônicos de arquivo, fachada em 1 nível e rigor gr
 
 ---
 
-## 1. Papéis Canônicos de Arquivo (Sempre Opcionais)
+## 1. Papéis Canônicos de Arquivo (Opcionais, Exceto `dtos.py` em `domain/`)
 
 Crie cada arquivo somente quando houver conteúdo conceitual real — nunca crie arquivos vazios ou fragmentados por mera simetria:
 
 - **`dtos.py`:** envelopes tipados e imutáveis de fronteira (`<Operacao>Input`, `<Operacao>Output`, `pydantic.BaseModel(frozen=True)`).
 - **`models.py`:** entidades, *value objects* e estruturas de dados do negócio (`BaseModel(frozen=True)` quando valida/serializa; `@dataclass(frozen=True)` para estruturas internas leves).
-- **`protocols.py`:** contratos de comportamento via `typing.Protocol` para fronteiras de I/O no `domain/` (ou polimorfismo real com múltiplas implementações).
+- **`protocols.py`:** contratos de comportamento via `typing.Protocol` para fronteiras de I/O em `domain/` ou no caso de uso (ou polimorfismo real com múltiplas implementações).
 - **`constants.py`:** enums (`Enum`/`StrEnum`) e constantes globais estritamente imutáveis (`Final`, `tuple`, `frozenset`, `MappingProxyType`, literais).
 - **`exceptions.py`:** exceções locais herdando da stdlib Python (em `domain/` e `integrations/`) ou da hierarquia de `application/`.
 
@@ -20,8 +20,8 @@ Consulte [../code_conventions/dtos_and_models.md](../code_conventions/dtos_and_m
 
 ## 2. Fachada em 1 Nível Apenas (`__init__.py` + `__all__`)
 
-- Apenas a **própria unidade** mantém fachada pública via `__init__.py` com `__all__` explícito (ex.: `application/use_cases/<caso_de_uso>/__init__.py`, `domain/<grupo>/<operacao>/__init__.py`, `integrations/<recurso>/__init__.py`).
-- **Pacotes agrupadores ficam vazios por padrão** (`application/`, `domain/`, `domain/<grupo>/`, `integrations/`, `<interface>/`), evitando fachadas em cascata (2º nível).
+- Apenas a **própria unidade** (com os subpacotes internos dela) mantém fachada pública via `__init__.py` com `__all__` explícito (ex.: `application/use_cases/<caso_de_uso>/__init__.py`, `domain/<grupo>/<operacao>/__init__.py`, `integrations/<recurso>/__init__.py`).
+- **Pacotes agrupadores ficam vazios por padrão** (`application/`, `domain/`, `domain/<grupo>/`, `domain/<grupo>/shared/`, `integrations/`, `<interface>/`), evitando fachadas em cascata (2º nível).
 - **Importação estritamente limpa:** proibido `import *`, proibido exportar instâncias pré-criadas em `snake_case` e proibido executar I/O ou subprocessos em tempo de importação.
 
 ---
@@ -30,9 +30,13 @@ Consulte [../code_conventions/dtos_and_models.md](../code_conventions/dtos_and_m
 
 Regras de negócio puras, isoladas de infraestrutura e organizadas por `<grupo>/<operacao>/`:
 
-- **Compartilhamento controlado em `domain/<grupo>/`:** o pacote do grupo pode conter exclusivamente `models.py` e `constants.py` compartilhados entre operações daquele mesmo grupo (somente dados, invariantes, enums e constantes imutáveis; proibido colocar serviços ou I/O).
+- **Compartilhamento em `domain/<grupo>/`:** só dados imutáveis, em `models.py` e `constants.py`, e comportamento, em `shared/<nome>/`.
+- **`domain/<grupo>/shared/<nome>/`:** regra usada por duas ou mais operações do grupo, com o nome do que faz (nunca `helpers`, `common` ou `utils`).
+  - Segue a anatomia e as regras de uma operação, com testes próprios.
+  - Pode importar outros itens de `shared/` do grupo, sem ciclo, mas nunca uma operação.
+  - Só o próprio grupo o importa, além do `composer.py`, que o monta quando ele depende de I/O. Seus DTOs não aparecem na saída da operação.
 - **Isolamento da operação (`domain/<grupo>/<operacao>/`):**
-  - Importa apenas `utils/`, `domain/<grupo>/{models,constants}.py`, stdlib e tipos puros — nunca outras operações de `domain/`, nem `integrations/`, `application/` ou `<interface>/`.
+  - Importa apenas `utils/`, `domain/<grupo>/{models,constants}.py`, `domain/<grupo>/shared/`, stdlib e tipos puros — nunca outras operações de `domain/`, nem `integrations/`, `application/` ou `<interface>/`.
   - Usa `dtos.py` (`frozen=True`) na fronteira (`<Operacao>Input` e `<Operacao>Output`), evitando `dict` genérico, múltiplos argumentos soltos ou vazamento de modelos externos.
   - Declara toda dependência externa ou de I/O por meio de `typing.Protocol` em `protocols.py`.
 - **`service.py` — Classe Callable vs. Função Nomeada:**
@@ -48,7 +52,7 @@ Adaptadores para recursos externos (banco de dados, Git, filesystem, APIs HTTP, 
 
 - **Arquivo principal `client.py`:** admite classe com `__call__` ou métodos coesos do recurso, ou função simples quando a integração for direta.
 - **DTOs pragmáticos:** mantém `dtos.py` tipados (`frozen=True`) para integrações estruturadas ou complexas, dispensando DTO wrapper de 1 campo para métodos triviais sobre um tipo básico.
-- **Sem cerimônia de DI interna:** dispensa `composer.py` próprio e dispensa `protocols.py` interno para embrulhar o próprio `client.py` (protocolos de abstração de I/O vivem no consumidor em `domain/`, quando necessário).
+- **Sem cerimônia de DI interna:** dispensa `composer.py` próprio e dispensa `protocols.py` interno para embrulhar o próprio `client.py` (protocolos de abstração de I/O vivem no consumidor, em `domain/` ou no caso de uso, quando necessário).
 - **Exceções e dependências:** lança exceções semânticas herdando da stdlib Python (`exceptions.py` opcional) e importa apenas `utils/` e bibliotecas externas — nunca `domain/`, `application/` ou `<interface>/`.
 
 ---

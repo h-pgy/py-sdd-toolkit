@@ -1,6 +1,6 @@
 # Padrão Arquitetural SDD (Universal)
 
-Este documento define a **arquitetura padrão recomendada para projetos Python que adotam o fluxo SDD**.
+Este documento define a **arquitetura padrão obrigatória para projetos Python que adotam o fluxo SDD**.
 
 > [!IMPORTANT]
 > **Regra de Extensão Obrigatória por Projeto:**
@@ -16,11 +16,12 @@ Este documento define a **arquitetura padrão recomendada para projetos Python q
   - `domain/`: concentra regras de negócio puras com fronteiras tipadas (`dtos.py`) e contratos de comportamento (`protocols.py`) para qualquer dependência externa ou de I/O;
   - `integrations/`: isola a comunicação com recursos externos via clients tipados (`client.py`), sem cerimônia de composição interna;
   - `utils/`: reúne utilitários técnicos pragmáticos operando com tipos básicos ou tipos técnicos consolidados da stack.
-- **Isolamento de domínio e injeção de dependência:** uma operação em `domain/<grupo>/<operacao>/` nunca importa outra operação de `domain/` nem `integrations/`, podendo depender apenas de `utils/`, `domain/<grupo>/{models,constants}.py`, stdlib e abstrações em `protocols.py`.
+- **Isolamento de domínio e injeção de dependência:** uma operação em `domain/<grupo>/<operacao>/` nunca importa outra operação de `domain/` nem `integrations/`, podendo depender apenas de `utils/`, `domain/<grupo>/{models,constants}.py`, `domain/<grupo>/shared/`, stdlib e abstrações em `protocols.py`.
+- **Portas e adaptadores:** `domain/` e `integrations/` não se conhecem. Quem consome declara o `Protocol` com os próprios tipos, e o `composer.py` injeta o client. Se o client devolve outro tipo, um adaptador em `adapters.py`, na pasta do caso de uso, só converte um no outro. Assim, trocar a integração não muda `domain/`.
 - **Composição e execução *stateless* na camada `application/`:** `SharedContext` concentra configuração tipada e recursos compartilhados; `BaseComposer` (`composer.py`) monta e injeta dependências concretas devolvendo diretamente um `BaseUseCase` (`use_case.py`) estritamente *stateless* entre execuções.
-- **Fronteira de exceções:** `domain/` e `integrations/` definem exceções locais opcionais herdando de exceções semânticas da stdlib Python sem jamais importar `application/` ou `<interface>/`; a captura e o mapeamento uniforme ficam centralizados em `BaseUseCase`.
-- **Fachada em 1 nível apenas:** apenas a própria unidade mantém `__init__.py` com `__all__` explícito; pacotes agrupadores ficam vazios por padrão, evitando reexportações em cascata.
-- **Interface de entrada intercambiável:** `<interface>/` (`cli/`, `api/`, `web/`, `workers/`, etc.) atua como camada fina que interpreta a entrada, aciona um caso de uso de `application/` e formata a saída, sem que `application/` dependa da interface.
+- **Fronteira de exceções:** `domain/` e `integrations/` definem exceções locais opcionais herdando de exceções semânticas da stdlib Python sem jamais importar `application/` ou `<interface>/`. O caso de uso converte as que têm significado no projeto; a `<interface>/` captura e padroniza todas.
+- **Fachada em 1 nível apenas:** apenas a própria unidade (com os subpacotes internos dela) mantém `__init__.py` com `__all__` explícito; pacotes agrupadores ficam vazios por padrão, evitando reexportações em cascata.
+- **Interface de entrada intercambiável:** `<interface>/` (`cli/`, `api/`, `web/`, `workers/`, etc.) atua como camada fina que interpreta a entrada, aciona um caso de uso de `application/` e formata a saída e os erros, sem que `application/` dependa da interface.
 - **Testes unitários espelhando o código:** `tests/` espelha diretamente a estrutura de diretórios e módulos de `src/<pacote>/` (ver [../testing_standard.md](../testing_standard.md)).
 
 ---
@@ -51,9 +52,11 @@ Estrutura canônica de qualquer projeto Python que adota o padrão SDD:
 │   │       └── <caso_de_uso>/
 │   │           ├── __init__.py        # Fachada pública da unidade (__all__)
 │   │           ├── dtos.py            # Input e Output do caso de uso (opcional se reutilizar)
+│   │           ├── protocols.py       # Só se chama um client direto: contrato desse client
+│   │           ├── adapters.py        # Só se o tipo do client difere do Protocol
 │   │           ├── composer.py        # BaseComposer -> build() -> UseCase
 │   │           └── use_case.py        # BaseUseCase (stateless entre execuções)
-│   ├── domain/                        # Regras de negócio puras (<grupo>/<operacao>/)
+│   ├── domain/                        # Regras de negócio puras (<grupo>/<operacao>/ e <grupo>/shared/<nome>/)
 │   ├── integrations/                  # Clients externos (<recurso>/client.py)
 │   └── utils/                         # Utilitários técnicos com tipos básicos
 └── tests/                             # Espelha src/<pacote>/ (tests/<interface>/, application/, domain/, integrations/, utils/)
@@ -67,7 +70,7 @@ Estrutura canônica de qualquer projeto Python que adota o padrão SDD:
 |---|---|---|
 | `<interface>/` | `application/`, `utils/`, stdlib e bibliotecas da interface | `domain/`, `integrations/` |
 | `application/` | `domain/`, `integrations/`, `utils/` | `<interface>/` |
-| `domain/<grupo>/<operacao>/` | `utils/`, `domain/<grupo>/{models,constants}.py`, stdlib e tipos puros | Outros serviços/operações de `domain/`, `integrations/`, `application/`, `<interface>/` |
+| `domain/<grupo>/<operacao>/` | `utils/`, `domain/<grupo>/{models,constants}.py`, `domain/<grupo>/shared/`, stdlib e tipos puros | Outros serviços/operações de `domain/`, `integrations/`, `application/`, `<interface>/` |
 | `integrations/` | `utils/`, bibliotecas externas | `domain/`, `application/`, `<interface>/` |
 | `utils/` | stdlib, bibliotecas técnicas básicas | `integrations/`, `domain/`, `application/`, `<interface>/` |
 

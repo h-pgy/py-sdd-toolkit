@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 2
+spec_version: 3
 base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
 ---
 
@@ -181,7 +181,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 |---|---|---|---|---|
 | [00_03_01_fluxo_e_estado](tasks/00_03_01_fluxo_e_estado/TASK.md) | `chore` | `1` | `-` | `done` |
 | [00_03_02_configuracao_e_raiz](tasks/00_03_02_configuracao_e_raiz/TASK.md) | `chore` | `2` | `00_03_01_fluxo_e_estado` | `done` |
-| [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `chore` | `1` | `00_03_01_fluxo_e_estado` | `approved` |
+| [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `chore` | `3` | `00_03_01_fluxo_e_estado` | `done` |
 | [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `chore` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | `draft` |
 | [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `1` | todas as anteriores | `draft` |
 <!-- SDD-TASKS-END -->
@@ -195,4 +195,5 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 |---|---|---|
 | `1` | `2026-12-25` | Versão inicial da especificação. |
 | `2` | `2026-12-26` | O bloqueio de Git passa a valer também no Antigravity, por um hook no repositório, e inclui `gh pr create`. As notas históricas entram no escopo e já foram limpas, a pedido do usuário. Só afeta a task 02. |
+| `3` | `2026-12-26` | A task 03 ganha quatro trechos que ainda diziam a regra antiga de C4, C5 e C9, a pedido do usuário. Só afeta a task 03. |
 <!-- SDD-VERSIONS-END -->

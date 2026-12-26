@@ -1,7 +1,7 @@
 ---
-status: approved
+status: done
 task_type: chore
-spec_version: 1
+spec_version: 3
 depends_on:
   - 00_03_01_fluxo_e_estado
 allowed_existing_files:
@@ -29,7 +29,7 @@ Deixar uma regra só onde hoje os guias dizem duas coisas. É contra este padrã
 guidelines/py_sdd_toolkit/
 ├── testing_standard.md            # [A] C1, C5 e C10
 ├── architecture_standard/
-│   ├── README.md                  # [A] C1, C4, C5 e C13
+│   ├── README.md                  # [A] C1, C4, C5, C9 e C13
 │   ├── application_layer.md       # [A] C1 e C4
 │   ├── modules_and_layers.md      # [A] C3, C4, C5 e C9
 │   └── checklist.md               # [A] C1, C3, C4, C5 e C9
@@ -275,6 +275,27 @@ Subpacote interno faz parte da unidade; o teste de uma operação fica na pasta 
 @@ architecture_standard/README.md:3
 - **arquitetura padrão recomendada para projetos Python que adotam o fluxo SDD**
 + **arquitetura padrão obrigatória para projetos Python que adotam o fluxo SDD**
+```
+
+### Complemento da versão 3 (C4, C5 e C9)
+Trechos que ainda diziam a regra antiga depois dos blocos acima. As linhas são as do arquivo já alterado por eles.
+
+```diff
+@@ architecture_standard/application_layer.md:11
+- injeta-os nos protocolos (`protocols.py`) dos serviços de `domain/` e devolve
++ injeta-os nos protocolos (`protocols.py`) de quem os consome e devolve
+
+@@ architecture_standard/checklist.md:29
+- injeta-os nos protocolos (`protocols.py`) dos serviços de `domain/` e devolve
++ injeta-os nos protocolos (`protocols.py`) de quem os consome e devolve
+
+@@ architecture_standard/README.md:23
+- apenas a própria unidade mantém `__init__.py`
++ apenas a própria unidade (com os subpacotes internos dela) mantém `__init__.py`
+
+@@ architecture_standard/modules_and_layers.md:24
+- `domain/<grupo>/`, `integrations/`, `<interface>/`), evitando
++ `domain/<grupo>/`, `domain/<grupo>/shared/`, `integrations/`, `<interface>/`), evitando
 ```
 
 ## 4. Critérios de Conclusão

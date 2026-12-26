@@ -19,13 +19,13 @@ tests/
 ├── <interface>/                   # Contratos da borda (cli/, api/, web/, workers/)
 ├── application/                   # Casos de uso, composição e contratos base
 │   └── use_cases/
-├── domain/                        # Testes unitários puros (<grupo>/test_<operacao>.py)
+├── domain/                        # Testes unitários puros (<grupo>/<operacao>/test_<operacao>.py)
 ├── integrations/                  # Testes de integração controlada (<recurso>/)
 └── utils/                         # Testes de utilitários técnicos
 ```
 
 - Arquivos de teste seguem o padrão `test_<modulo_ou_operacao>.py`.
-- Cada operação de `domain/<grupo>/<operacao>/`, caso de uso em `application/use_cases/<caso_de_uso>/` ou client em `integrations/<recurso>/` mantém seus testes no diretório espelhado correspondente.
+- Cada operação de `domain/<grupo>/<operacao>/`, item de `domain/<grupo>/shared/<nome>/`, caso de uso em `application/use_cases/<caso_de_uso>/` ou client em `integrations/<recurso>/` mantém seus testes no diretório espelhado correspondente.
 
 ---
 
@@ -49,7 +49,7 @@ tests/
   - Nunca acessam filesystem real, banco de dados, rede, Git ou subprocessos.
   - Injetam *doubles*/*fakes* em memória implementando os contratos `typing.Protocol` definidos no `protocols.py` da operação.
 - **`application/` (casos de uso e contratos de aplicação):**
-  - Testam `use_case.py` diretamente injetando dependências e *doubles* no `__init__` (sem exigir `composer.py` nos testes unitários), validando coordenação, mapeamento uniforme de exceções e comportamento *stateless* entre chamadas consecutivas.
+  - Testam `use_case.py` diretamente injetando dependências e *doubles* no `__init__` (sem exigir `composer.py` nos testes unitários), validando coordenação, conversão de exceções e comportamento *stateless* entre chamadas consecutivas.
   - Quando necessário, testam `composer.py` isoladamente com `SharedContext` configurado com *doubles* de teste.
 - **`integrations/` (integração controlada):**
   - Operam exclusivamente em diretórios temporários isolados (`tmp_path`) ou com transporte/cliente externo mockado — nunca alteram recursos reais do ambiente ou do repositório.
