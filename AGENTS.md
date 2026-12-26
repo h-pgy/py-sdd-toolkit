@@ -25,7 +25,7 @@ Consulte obrigatoriamente antes de desenhar, implementar, testar ou revisar cód
 | Documento | Quando Consultar |
 |---|---|
 | [guidelines/project/architecture.md](guidelines/project/architecture.md) | Arquitetura do projeto, camadas, fronteiras de dependência (`application/`, `domain/`, `integrations/`, `utils/`) e `allowed_wiring_files` (estende `guidelines/py_sdd_toolkit/architecture_standard/README.md`). |
-| [guidelines/py_sdd_toolkit/code_conventions/README.md](guidelines/py_sdd_toolkit/code_conventions/README.md) | Granularidade, classes, funções, DTOs, modelos, protocolos, exceções, config e isolamento por task (`# sdd-task:`). |
+| [guidelines/py_sdd_toolkit/code_conventions/reading_guide.md](guidelines/py_sdd_toolkit/code_conventions/reading_guide.md) | Granularidade, classes, funções, DTOs, modelos, protocolos, exceções, config e isolamento por task (`# sdd-task:`). |
 | [guidelines/py_sdd_toolkit/testing_standard.md](guidelines/py_sdd_toolkit/testing_standard.md) | Padrão universal de testes atômicos, TDD, stubs e trava SHA-256. |
 | [guidelines/project/testing.md](guidelines/project/testing.md) | Especialização local de testes (sandboxes Git, contratos ACI e exit codes; estende `testing_standard.md`). |
 | Skill `bootstrap-notes-reference` *(temporária)* | Consultar sob demanda (1 a 3 notas por vez) para validar contratos específicos de `F01`–`F25`, máquina de estados, contrato JSON ACI e DAG de ondas durante a construção do toolkit. |

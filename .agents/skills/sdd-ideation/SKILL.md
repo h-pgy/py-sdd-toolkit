@@ -22,7 +22,7 @@ Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec 
    - **Interface / Front-end:** exatamente `1` página, tela ou fluxo visual complexo (tipicamente `requires_ui_mock: true`), sem empilhar novos casos de uso pesados de backend.
    - **Fundação (Base / Motor / Integração Compartilhada):** exatamente `1` subsistema compartilhado (ex.: `integrations/<recurso>/`, `domain/<grupo>/`, `application/base/` ou `<interface>/` base), sem empilhar casos de uso consumidores nem misturar 2 subsistemas de fundação.
    - **Transversal (Governança / Docs / Design System / Infra):** `1` ativo transversal coeso (ex.: padrão arquitetural e skills, Design System base, CI/deploy).
-4. **Subdivisão proativa:** se o escopo discutido misturar mais de uma âncora arquitetural ou múltiplas funcionalidades independentes, proponha subdividir o épico em specs menores e autocontidas, criando os placeholders futuros em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` com `approved: false` e `implemented: false`.
+4. **Subdivisão proativa:** se o escopo discutido misturar mais de uma âncora arquitetural ou múltiplas funcionalidades independentes, proponha subdividir o épico em specs menores e autocontidas, criando os placeholders futuros em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` com `status: draft`.
 
 ## 2. Interação de Baixo Atrito
 - Proponha sempre uma resposta recomendada com base no contexto do projeto (`AGENTS.md` / `CLAUDE.md`, `guidelines/project/`, `guidelines/py_sdd_toolkit/` e, quando disponível no ambiente, `bootstrap-notes-reference`).
@@ -39,12 +39,11 @@ Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec 
 1. Crie ou atualize `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` com o frontmatter YAML canônico:
    ```yaml
    ---
-   approved: false
-   implemented: false
+   status: draft
    requires_ui_mock: false
    ---
    ```
    (Ajuste `requires_ui_mock: true` quando houver UI.)
 2. Pergunte objetivamente: "A ideação está aprovada para fecharmos? (Sim / Não)".
-3. Após confirmação explícita (`Sim`), atualize `approved: true` no frontmatter de `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md`.
+3. Após confirmação explícita (`Sim`), atualize para `status: approved` no frontmatter de `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md`.
 4. NUNCA execute `git commit`. Oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-ui-mock` (se `requires_ui_mock: true`) ou `sdd-planning` (se `requires_ui_mock: false`).

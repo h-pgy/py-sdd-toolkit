@@ -1,56 +1,63 @@
 ---
 name: sdd-workflow
 description: >-
-  Skill master orquestradora do fluxo de Spec-Driven Development (SDD) em modo
-  manual (sem CLI). Acione ao iniciar, continuar, diagnosticar ou abrir
-  fast-track de uma funcionalidade em specs/<EE>_<epico>/<EE>_<SS>_<spec>/.
+  Orquestrador do fluxo SDD em modo manual (sem CLI). Acione ao iniciar,
+  continuar ou diagnosticar uma funcionalidade em
+  specs/<EE>_<epico>/<EE>_<SS>_<spec>/, ou ao receber um pedido novo sobre uma
+  spec que já existe. Lê o estado dos arquivos e aponta a próxima etapa.
 ---
 
-# Orquestrador SDD (sdd-workflow)
+# Orquestrador SDD (`sdd-workflow`)
 
-## 1. Princípios Obrigatórios
-- Modo manual (sem CLI): toda leitura de estado, criação de scaffolding, verificação de gates, diff consolidado e atualização de frontmatter YAML e tabela de tasks é feita via inspeção direta de `specs/` e comandos nativos somente leitura (`git branch --show-current`, `git rev-parse HEAD`, `git diff`, `sha256sum`), mantendo rigorosamente o contrato de arquivos e flags do fluxo SDD.
-- Nunca altere flags YAML (`approved`, `implemented`) sem a confirmação explícita do usuário ou sem cumprir todos os critérios da etapa correspondente.
-- Os comandos oficiais de testes completos (`SDD_TEST_CMD`) e linter/análise estática (`SDD_CHECK_CMD`) devem estar declarados no bloco `<!-- SDD-CONFIG-START -->` do `AGENTS.md` (ou `CLAUDE.md`) da raiz. Se `AGENTS.md` ou `SDD_TEST_CMD` ainda não existir em um repositório greenfield, avise o usuário antes de entrar em etapas de teste/implementação (`sdd-tdd`, `sdd-implementation`, `sdd-refactor`). Nunca chute o runner de testes.
-- Progressive Disclosure arquitetural: projetos SDD mantêm sua especialização arquitetural em `guidelines/project/architecture.md`, estendendo os padrões universais em `guidelines/py_sdd_toolkit/` (referenciados no `AGENTS.md` / `CLAUDE.md`). As etapas `sdd-planning`, `sdd-breakdown`, `sdd-implementation` e `sdd-refactor` devem consultar essas referências obrigatoriamente quando existirem.
-- Política de Git e Branch por Épico: cada épico (`specs/<EE>_<epico>/`) deve estar na branch Git de nome exato `<EE>_<epico>` (verifique via `git branch --show-current`). Se estiver em `main`/`master` ou em outra branch, PARE e oriente o usuário humano a trocar/criar a branch. NUNCA execute `git commit`, `git push`, `git checkout` ou `git reset`. Trocas de branch e commits (1 commit por task) são feitos exclusivamente pelo usuário humano. Ao fim de cada task verde, sugira um checkpoint humano de commit.
+## 1. Regras gerais
+- Só mude `status` com o "Sim" do usuário ou com todos os critérios da etapa cumpridos. Cada "Sim" aprova um artefato só.
+- Cada épico vive na branch `<EE>_<epico>`. Commit e troca de branch são do usuário: nunca rode `git commit`, `push`, `checkout`, `switch`, `reset`, `merge` ou `rebase`.
+- Faça uma etapa ou uma task por sessão. Ao terminar, mostre o que mudou, sugira o commit (um por task) e o `/clear` e diga qual é a próxima etapa.
 
-## 2. Estrutura Canônica de Diretórios
+## 2. Arquivos e `status`
 ```text
 specs/<EE>_<epico>/<EE>_<SS>_<spec>/
-├── IDEACAO.md
-├── MOCK.md               (apenas se requires_ui_mock: true)
-├── mock.html             (apenas se requires_ui_mock: true)
-├── CODIGO_RELACIONADO.md (artefato utilitário gerado/atualizado por sdd-code-discovery)
-├── SPEC.md               (contrato macro único com spec_version, base_commit, registro de versões e painel de tasks)
-├── REVIEW.md             (relatório enxuto dividido em Bugfixes e Refatoração)
-└── tasks/
-    └── <EE>_<SS>_<TT>_<task>/
-        ├── TASK.md       (frontmatter com task_type: task | bugfix | refactor | docs | config | deploy, requires_tests e spec_version: <N>)
-        └── TESTS.md      (apenas quando requires_tests: true — obrigatório em task/bugfix; opcional em docs/config/deploy; proibido em refactor e quando requires_tests: false)
+├── IDEACAO.md              # draft | approved
+├── MOCK.md, mock.html      # draft | approved; só com requires_ui_mock: true
+├── CODIGO_RELACIONADO.md   # sem status; gerado por sdd-code-discovery
+├── SPEC.md                 # draft | approved | needs_review | done
+├── REVIEW.md               # draft | approved
+├── tests.sha256            # hashes dos testes travados da spec
+└── tasks/<EE>_<SS>_<TT>_<task>/
+    ├── TASK.md             # draft | approved | done
+    └── TESTS.md            # draft | approved | locked; só em task e bugfix
 ```
 
-## 3. Máquina de Estados (Inspeção Direta de `specs/`)
-Antes de decidir a etapa, execute `git branch --show-current` para identificar o `<EE>_<epico>` ativo e inspecione os arquivos e frontmatters YAML em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`:
-1. Sem pasta da spec ou `IDEACAO.md` ausente / com `approved: false` -> despachar para `sdd-ideation`.
-2. `IDEACAO.md` com `approved: true`, `requires_ui_mock: true` e `MOCK.md` ausente ou `approved: false` -> despachar para `sdd-ui-mock`.
-3. Pré-requisitos aprovados e `SPEC.md` ausente, com `approved: false` ou com `needs_review: true` -> despachar para `sdd-planning` (criação ou revisão obrigatória de spec impactada antes do breakdown).
-4. `SPEC.md` com `approved: true` e `needs_review` ausente ou `false`, sem tasks criadas em `tasks/` (ou pedido explícito de novas tasks / bugfix / refactor / fast-track / conversão de itens `[x]` no `REVIEW.md`) -> despachar para `sdd-breakdown`.
-5. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) cuja política exige TDD — isto é, `task_type: task | bugfix` (onde `requires_tests: true` é obrigatório; se `requires_tests: false`, PARE e reporte estado corrompido) ou `task_type: docs | config | deploy` com `requires_tests: true` — e `TESTS.md` ausente, `approved: false` ou `implemented: false` -> despachar para `sdd-tdd` na task selecionada.
-6. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) pronta para implementação:
-   - com `requires_tests: true` (`task | bugfix`, ou `docs | config | deploy` com opt-in `requires_tests: true`) e `TESTS.md` com `approved: true` e `implemented: true` -> despachar para `sdd-implementation` na task selecionada;
-   - com `task_type: docs | config | deploy`, `requires_tests: false` (default quando omitido) e `TASK.md` com `approved: true` -> validar que `TESTS.md` não existe (se existir, PARE e reporte estado corrompido) e despachar diretamente para `sdd-implementation` (pula `sdd-tdd`).
-7. Task pendente (`implemented: false`, com todas as `depends_on` já com `implemented: true`) com `task_type: refactor` e `TASK.md` com `approved: true` -> validar que `TESTS.md` não existe e despachar diretamente para `sdd-refactor` (pula `sdd-tdd`; testes travados por hash).
-8. Todas as tasks com `implemented: true` e `REVIEW.md` ausente ou `approved: false` -> despachar para `sdd-review` em sessão limpa.
-9. Todas as tasks com `implemented: true` e `REVIEW.md` com `approved: true` sem itens `[x]` pendentes de conversão -> executar `SDD_TEST_CMD` e `SDD_CHECK_CMD`; estando 100% verdes e limpos, atualizar `implemented: true` no frontmatter de `SPEC.md` para fechar a spec.
+## 3. Gate comum
+Antes de qualquer etapa, acione `sdd-define-state`, com a spec se o usuário disse qual, espere o relatório e decida por ele, não pela conversa. Se a ferramenta não abre a skill em subagente sozinha (`context: fork`), não a leia: mande um subagente com terminal ler e seguir o `SKILL.md` dela. Se algum `status` mudar depois, acione-a de novo. Além das condições da própria skill, confira:
+- não há bloqueio;
+- do breakdown em diante, `SPEC.md` está em `approved` (ou em `done`, para abrir task nova);
+- em TDD, implementação e refactor, a task está liberada;
+- se a etapa roda testes, `SDD_TEST_CMD` está declarado. Nunca chute o runner. Repositório ainda sem testes (no pytest, código de saída 5) conta como suíte verde.
 
-## 4. Ciclo de Vida da Spec e Fast-Track (Spec-Anchored com Versionamento)
-- A `SPEC.md` é a âncora viva da funcionalidade e permanece sempre em um **arquivo único** (nunca são criados arquivos `SPEC_v<N>.md`): bugfixes, refatorações, ajustes documentais/config/deploy e mudanças triviais/incrementais geram novas tasks (`task_type: bugfix`, `refactor`, `task`, `docs`, `config` ou `deploy`) dentro da `SPEC.md` relacionada via `sdd-breakdown` (modo fast-track), sem reabrir ideação.
-- Toda `TASK.md` grava no frontmatter YAML a `spec_version` vigente da `SPEC.md` no momento de sua criação, preservando a rastreabilidade entre cada task e a versão do contrato no registro de versões da `SPEC.md`.
-- Se uma alteração ou nova task contradisser algum contrato da `SPEC.md` atual:
-  - Caso **nenhuma task da spec tenha sido implementada ainda** (`implemented: true` em nenhuma task), a `SPEC.md` é atualizada diretamente no lugar (sem incrementar `spec_version` nem adicionar entrada ao registro de versões), solicitando nova aprovação humana.
-  - Caso **ao menos uma task da spec já tenha `implemented: true`**, `sdd-breakdown` mantém a `SPEC.md` como arquivo único (sem criar `SPEC_v<N>.md`), incrementa `spec_version` no frontmatter, registra no **Registro de Versões** (`<!-- SDD-VERSIONS-START -->` ... `<!-- SDD-VERSIONS-END -->`) o que mudou da versão anterior para a nova, redefine `approved: false`, atualiza o contrato e solicita nova aprovação humana antes de seguir.
-- Exceção para legado sem spec: se a mudança trivial ou bugfix atingir código antigo sem nenhuma `SPEC.md` relacionada, não crie uma spec artificial sem propósito maior; sinalize ao usuário para avaliar se resolve fora da cerimônia completa do SDD.
+Se algo falhar, pare e diga o quê.
 
-## 5. Isolamento de Contexto e Checkpoints
-O padrão é executar uma etapa (ou uma task) por sessão. Ao concluir uma etapa e atualizar os artefatos em `specs/`, sugira ao usuário revisar o diff / realizar seu commit humano (quando aplicável) e limpar o contexto (`/clear`) antes de iniciar a próxima etapa.
+## 4. Próxima etapa
+Se o relatório listar mais de uma spec aberta e o usuário não disser qual, proponha a de menor número e confirme. Se não houver nenhuma, veja a seção 5. Depois siga a primeira linha que casar.
+
+| Situação | Próximo passo |
+|---|---|
+| `IDEACAO.md` ausente ou em `draft` | `sdd-ideation` |
+| `requires_ui_mock: true` e `MOCK.md` ausente ou em `draft` | `sdd-ui-mock` |
+| `SPEC.md` ausente, em `draft` ou em `needs_review` | `sdd-planning` |
+| Task com `fast_track: true` fora de `done` | `sdd-fast-track` |
+| Nenhuma task, task no painel sem `TASK.md`, ou item `[x]` do `REVIEW.md` sem task anotada | `sdd-breakdown` |
+| `task` ou `bugfix` liberada, sem `TESTS.md` em `locked` | `sdd-tdd` |
+| `task` ou `bugfix` liberada com `TESTS.md` em `locked`, ou `chore` liberada | `sdd-implementation` |
+| `refactor` liberada | `sdd-refactor` |
+| Task em `draft` | `sdd-task-review`, só com a de menor número |
+| Todas em `done`, `REVIEW.md` ausente ou em `draft` | `sdd-review` |
+| Todas em `done` e `REVIEW.md` em `approved` | Rodar `SDD_TEST_CMD` e `SDD_CHECK_CMD`; se passarem, marcar os critérios atendidos e pôr a `SPEC.md` em `done` |
+
+Se nada casar, pare e descreva o estado.
+
+## 5. Pedido novo
+- Funcionalidade nova: `sdd-ideation`.
+- `bugfix` ou `chore` que não muda contrato de uma spec existente: `sdd-fast-track`.
+- `refactor`, task nova, mudança de contrato ou da divisão em spec existente: `sdd-breakdown`.
+- Código sem `SPEC.md`: avise o usuário. Não crie spec só para uma mudança pequena.

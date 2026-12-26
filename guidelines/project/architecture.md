@@ -1,6 +1,6 @@
 # Arquitetura do Projeto: py-sdd-toolkit
 
-Este documento especializa a arquitetura do repositório `py-sdd-toolkit`, **adotando e estendendo obrigatoriamente** [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/README.md](../py_sdd_toolkit/code_conventions/README.md). Abaixo estão registrados exclusivamente o mapa arquitetural, os invariantes auditáveis e os arquivos de *wiring* específicos deste projeto.
+Este documento especializa a arquitetura do repositório `py-sdd-toolkit`, **adotando e estendendo obrigatoriamente** [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md). Abaixo estão registrados exclusivamente o mapa arquitetural, os invariantes auditáveis e os arquivos de *wiring* específicos deste projeto.
 
 ---
 

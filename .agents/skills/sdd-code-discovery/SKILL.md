@@ -2,7 +2,7 @@
 name: sdd-code-discovery
 description: >-
   Skill utilitária transversal para explorar o codebase existente e gerar ou
-  atualizar specs/<epico>/<spec>/CODIGO_RELACIONADO.md com ponteiros
+  atualizar CODIGO_RELACIONADO.md, na pasta da spec, com ponteiros
   arquivo:linha exclusivamente do código relacionado já existente. Invocada
   por sdd-planning (e sob demanda por sdd-breakdown para complementar o
   levantamento). Não define o que será criado, não mapeia tasks individuais e
@@ -13,10 +13,10 @@ description: >-
 
 ## 1. Natureza e Limites Estritos
 - Esta skill é utilitária, transversal e puramente descritiva do código existente (não é uma etapa da máquina de estados nem exige aprovação humana separada).
-- NUNCA proponha arquitetura nem liste o que deve ser criado: definir o que será criado ou alterado é responsabilidade exclusiva de `sdd-breakdown` e `sdd-implementation`.
+- NUNCA proponha arquitetura nem liste o que deve ser criado: isso cabe a `sdd-planning`, `sdd-breakdown` e `sdd-implementation`.
 - NÃO mapeie código por task dentro de `CODIGO_RELACIONADO.md`: cada `TASK.md` é quem referencia `CODIGO_RELACIONADO.md` e seleciona os ponteiros que vai reutilizar.
 - NÃO faça investigação de causa raiz de bugs nesta skill.
-- NUNCA altera código de produção ou de testes do repositório e NUNCA altera flags de status (`approved`, `implemented`) em artefatos da spec.
+- NUNCA altera código de produção ou de testes do repositório e NUNCA altera o `status` dos artefatos da spec.
 - Seu único arquivo de escrita é `<spec_dir>/CODIGO_RELACIONADO.md` (criado em `sdd-planning` e complementado sob demanda em `sdd-breakdown`).
 - Sempre que o ambiente suportar subagentes, execute a varredura em subagente isolado para não poluir o contexto principal com buscas e leituras descartadas.
 

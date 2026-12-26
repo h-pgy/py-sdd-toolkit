@@ -1,70 +1,43 @@
 ---
 name: sdd-planning
 description: >-
-  Etapa 2 (Planning e Especificação Macro) do SDD em modo manual (sem CLI).
-  Consulta a referência de arquitetura do projeto, aciona sdd-code-discovery
-  para gerar CODIGO_RELACIONADO.md e consolida IDEACAO.md (e MOCK.md quando
-  requires_ui_mock: true) na SPEC.md formal da funcionalidade, declarando a
-  Âncora Arquitetural e o mapa de componentes por camada sem detalhar tasks
-  individuais nem testes unitários.
+  Etapa 2 do SDD (planning) em modo manual (sem CLI). Aciona sdd-code-discovery
+  e transforma a IDEACAO.md aprovada (e o MOCK.md, se houver) na SPEC.md da
+  funcionalidade, com âncora, componentes e contratos, sem quebrar em tasks.
 ---
 
-# Agente de Planning e Especificação Macro (sdd-planning - Etapa 2)
+# Planning (`sdd-planning`, etapa 2)
 
-## 1. Pré-Condição Obrigatória, Arquitetura e Descoberta de Codebase
-1. Valide antes de iniciar (gate manual via inspeção direta de `specs/`):
-   - `git branch --show-current` corresponde ao nome exato do épico (`<EE>_<epico>`) e não é `main`/`master`.
-   - `<spec_dir>/IDEACAO.md` existe e tem `approved: true`.
-   - Se `requires_ui_mock: true` em `IDEACAO.md`, `<spec_dir>/MOCK.md` deve existir e ter `approved: true`.
-   - Se qualquer pré-condição falhar, PARE imediatamente e reporte o bloqueio ao usuário.
-2. Consulte `AGENTS.md` (ou `CLAUDE.md`) na raiz e leia obrigatoriamente `guidelines/project/architecture.md` e `guidelines/py_sdd_toolkit/architecture_standard/README.md` (e seus subguias sob demanda, quando existirem). Valide explicitamente se `guidelines/project/architecture.md` foi implementado pelo projeto, referencia/estende `guidelines/py_sdd_toolkit/architecture_standard/README.md` e **não possui conflito** com as regras do padrão (camada `application/` obrigatória e desacoplada de framework de interface com `BaseComposer` e `BaseUseCase` *stateless*, direção de dependências e isolamento entre camadas); em caso de conflito ou ausência, reporte ao usuário antes de redigir a `SPEC.md`. Toda a divisão de módulos, camadas, DTOs, modelos, `protocols`, exceções e fronteiras de dependência da `SPEC.md` deve seguir rigorosamente a arquitetura do projeto.
-3. Antes de redigir a `SPEC.md`, acione a skill utilitária `sdd-code-discovery` para mapear módulos, serviços, modelos, utilitários e fixtures já existentes no repositório que se relacionam com a demanda e persistir `<spec_dir>/CODIGO_RELACIONADO.md` (se o repositório ainda estiver vazio/greenfield, registre explicitamente essa condição na varredura).
+## 1. Antes de começar
+1. Confira o gate comum (`sdd-workflow`, seção 3), `IDEACAO.md` em `approved` e, com `requires_ui_mock: true`, `MOCK.md` em `approved`.
+2. Leia `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para esta spec.
+3. Se `guidelines/project/architecture.md` não existir ou contradisser o padrão, avise o usuário antes de escrever a `SPEC.md`.
+4. Acione `sdd-code-discovery` para criar ou atualizar `CODIGO_RELACIONADO.md`.
+5. Se a `SPEC.md` já existe, parta dela: em `draft`, complete e reapresente; em `needs_review`, concilie os contratos com o que mudou no repositório e, se já houver task em `done`, suba `spec_version` e registre a mudança.
 
-## 2. Escopo da SPEC.md (Nível Funcionalidade)
-Crie `<spec_dir>/SPEC.md` (em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/SPEC.md`) com o frontmatter YAML canônico:
+## 2. Escrever a `SPEC.md`
 ```yaml
 ---
-approved: false
-implemented: false
-needs_review: false
+status: draft
 spec_version: 1
 base_commit: ""
 ---
 ```
-*(Modo Revisão — `needs_review: true`: quando acionada sobre uma `SPEC.md` existente marcada com `needs_review: true`, atualize `<spec_dir>/CODIGO_RELACIONADO.md` via `sdd-code-discovery`, revise e concilie os contratos da `SPEC.md` com o que mudou no repositório e submeta novamente à aprovação humana antes de liberar o breakdown.)*
-Escreva `SPEC.md` de forma direta, técnica e sem texto prolixo (sempre que incluir qualquer snippet ou bloco cercado em Markdown, declare explicitamente a linguagem na abertura do bloco, ex.: ```` ```python ````, ```` ```json ````, ```` ```yaml ````, ```` ```bash ````, ```` ```text ```` — nunca use blocos ```` ``` ```` sem identificador de linguagem), cobrindo:
-1. Objetivo e Escopo: síntese clara do problema, o que entra e o que fica explicitamente fora.
-2. Código Existente Relacionado: referencie `<spec_dir>/CODIGO_RELACIONADO.md` e indique os principais ponteiros `arquivo:linha` já existentes que a funcionalidade deve considerar/reutilizar (sem copiar código).
-3. Arquitetura e Componentes: declare obrigatoriamente o **Tipo de Âncora Arquitetural** (exatamente 1 entre: Vertical, Interface / Front-end, Fundação ou Transversal — coerente com a `IDEACAO.md`) e o **mapa de componentes por camada** envolvidos (`application/use_cases/`, `domain/`, `integrations/`, `utils/`, `<interface>/`), respeitando rigorosamente as fronteiras de dependência definidas em `guidelines/project/architecture.md` e detalhando como interagem com o código existente mapeado.
-4. Contratos e Modelo de Dados: interfaces públicas, `protocols`, DTOs de entrada/saída, modelos/entidades, constantes, persistência e tratamento de erros esperado por camada/domínio.
-5. Integração de Interface (apenas se `requires_ui_mock: true`): referência ao `MOCK.md`, lista de tokens/componentes do Atomic Design reutilizados e delta a promover ao Design System (`guidelines/project/design_system.md`), e contrato entre UI e backend. Caso alguma restrição técnica inviabilize o mock, reporte ao usuário antes de fechar a spec para ajuste do mock.
-6. Restrições Não-Funcionais: segurança, performance, idempotência, observabilidade ou limites operacionais aplicáveis.
-7. Critérios de Aceite Macro: checklist verificável que define quando a funcionalidade inteira pode ser considerada pronta.
-8. Painel de Tasks: mantenha os marcadores abaixo vazios para preenchimento em `sdd-breakdown`:
-   ```markdown
-   <!-- SDD-TASKS-START -->
-   <!-- SDD-TASKS-END -->
-   ```
-9. Registro de Versões: mantenha a `SPEC.md` sempre como um **arquivo único** (nunca crie arquivos `SPEC_v<N>.md`) e inclua o bloco inicial abaixo para rastrear o que mudou entre versões:
-   ```markdown
-   <!-- SDD-VERSIONS-START -->
-   | Versão | Data | Alterações |
-   |---|---|---|
-   | `1` | `AAAA-MM-DD` | Versão inicial da especificação. |
-   <!-- SDD-VERSIONS-END -->
-   ```
+Escreva curto e direto. Nos blocos de código, informe a linguagem na abertura (ex.: ```` ```python ````). Seções:
+1. Objetivo e escopo: o problema, o que entra e o que fica fora.
+2. Código relacionado: link para `CODIGO_RELACIONADO.md` e os principais ponteiros `arquivo:linha`.
+3. Arquitetura: o tipo de âncora da `IDEACAO.md` e os componentes por camada, dentro das fronteiras do projeto, com a responsabilidade de cada um em 1 linha.
+4. Contratos: só o que se vê de fora da spec, como comandos e saídas, formatos gravados, assinaturas que outra spec usa e erros que chegam ao usuário. Classe, arquivo e constante internos ficam na `TASK.md` e mudam sem nova versão.
+5. Interface (só com `requires_ui_mock: true`): referência ao `MOCK.md`, itens do Design System reutilizados, delta a promover e contrato entre UI e backend. Se uma restrição técnica inviabilizar o mock, avise antes de fechar a spec.
+6. Restrições não funcionais que se aplicam.
+7. Critérios de aceite, no formato `- [ ] 1. ...`, cada um verificável por teste, comando ou inspeção.
+8. Painel de tasks: marcadores `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->`, vazios.
+9. Registro de versões: tabela `Versão | Data | Alterações` entre `<!-- SDD-VERSIONS-START -->` e `<!-- SDD-VERSIONS-END -->`. A `SPEC.md` é sempre um arquivo só.
 
-## 3. Limites da Etapa
-- NÃO quebre em tasks aqui (responsabilidade de `sdd-breakdown`).
-- NÃO crie `TESTS.md` nem escreva código de testes ou implementação.
-- NÃO marque `IDEACAO.md` ou `MOCK.md` como `implemented: true` antes da aprovação explícita da `SPEC.md`.
+Não quebre em tasks nem escreva teste ou código nesta etapa.
 
-## 4. Aprovação, Promoção de Design System e Fechamento (Via Inspeção Direta de `specs/`)
-1. Apresente a `SPEC.md` (e o resumo de `CODIGO_RELACIONADO.md`) ao usuário para revisão e peça aprovação explícita (`Sim / Não`).
-2. Após confirmação explícita (`Sim`):
-   - Se `requires_ui_mock: true` e houver delta visual aprovado em `MOCK.md`, promova agora os novos tokens, átomos, moléculas, organismos e templates ao catálogo vivo do Design System do projeto (`guidelines/project/design_system.md`).
-   - Execute `git rev-parse HEAD` (somente leitura) para obter o hash do commit atual.
-   - Atualize no frontmatter de `<spec_dir>/SPEC.md`: `approved: true`, `needs_review: false` e `base_commit: "<hash>"`.
-   - Verifique se existem outras `SPEC.md` não implementadas (`implemented: false`) em `specs/` cujos contratos ou premissas arquiteturais foram impactados por esta spec; em caso positivo, marque `needs_review: true` no frontmatter dessas specs (para que sejam obrigatoriamente revisadas por `sdd-planning` antes de entrar em `sdd-breakdown`) e liste-as ao usuário.
-   - Feche os insumos consumidos atualizando `implemented: true` no frontmatter de `<spec_dir>/IDEACAO.md` (e de `<spec_dir>/MOCK.md`, se existir).
-   - NUNCA execute `git commit`. Sugira ao usuário revisar o diff / realizar checkpoint humano de commit (se desejar) e oriente a limpar o contexto (`/clear`) antes de iniciar `sdd-breakdown`.
+## 3. Aprovar
+1. Apresente a `SPEC.md` e peça `Sim / Não`.
+2. Com o "Sim", ponha a `SPEC.md` em `approved` e grave `base_commit` (`git rev-parse HEAD`) só se estiver vazio. Em revisão de spec, preserve o valor original.
+3. Com `requires_ui_mock: true`, promova agora o delta do `MOCK.md` para `guidelines/project/design_system.md`.
+4. Ponha em `needs_review` as outras specs abertas cujo contrato ou premissa esta spec mudou, e liste-as ao usuário.

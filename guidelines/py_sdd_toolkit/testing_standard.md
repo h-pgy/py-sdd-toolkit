@@ -1,6 +1,6 @@
 # Padrão Universal de Testes e TDD (SDD)
 
-Este documento define as **convenções universais de organização, escrita, isolamento e governança de testes** para projetos Python que adotam [architecture_standard/README.md](architecture_standard/README.md) e [code_conventions/README.md](code_conventions/README.md).
+Este documento define as **convenções universais de organização, escrita, isolamento e governança de testes** para projetos Python que adotam [architecture_standard/README.md](architecture_standard/README.md) e [code_conventions/reading_guide.md](code_conventions/reading_guide.md).
 
 > [!IMPORTANT]
 > **Regra de Adoção e Extensão Obrigatória:**
@@ -60,12 +60,17 @@ tests/
 
 ---
 
-## 4. Ciclo TDD (Red → Green) e Integridade por Hash SHA-256
+## 4. Testes Travados (Hash SHA-256)
 
-1. **Comandos determinísticos do projeto:** execute sempre os comandos `SDD_TEST_CMD` (suíte completa) e `SDD_CHECK_CMD` (linter e análise estática, quando configurado) declarados no bloco `<!-- SDD-CONFIG-START -->` do `AGENTS.md` (ou `CLAUDE.md`) da raiz.
-2. **Baseline verde (pré-condição):** antes de escrever novos testes, rode `SDD_TEST_CMD` e confirme que 100% da suíte existente passa (admitindo retorno de "nenhum teste coletado" apenas no bootstrap inicial sem testes prévios).
-3. **Plano declarativo (`TESTS.md`) sem código:** antes de criar stubs ou testes, documente o plano de testes em `TESTS.md` (nome, camada, comportamento validado em 1 linha, entrada/estado inicial, *doubles*/fixtures e resultado esperado) para aprovação humana explícita, sem blocos de código.
-4. **Stubs mínimos (Fase Red limpa):** crie apenas as assinaturas mínimas dos módulos da task lançando `NotImplementedError`, com o marcador `# sdd-task:` empilhado no topo do arquivo (conforme [code_conventions/task_isolation.md](code_conventions/task_isolation.md)). A suíte deve executar sem erros de sintaxe, importação ou coleta, falhando apenas nas asserções pendentes da task atual.
-5. **Trava de integridade SHA-256 (`test_files`):** ao concluir a fase Red, registre no frontmatter de `TESTS.md` o campo uniforme `test_files` listando `- path` e `hash` (calculado via `sha256sum` para cada arquivo de teste da task, mesmo quando houver apenas 1 arquivo):
-   - **Na implementação (Fase Green):** é proibido alterar, apagar ou afrouxar os testes aprovados. Ao identificar um bug genuíno no próprio teste, pare, obtenha autorização explícita do usuário, corrija o teste e atualize o `hash` correspondente em `test_files`.
-   - **Na refatoração:** é estritamente proibido alterar qualquer arquivo de teste; todos os hashes registrados em `test_files` nas tasks da spec devem permanecer intactos.
+O passo a passo do TDD está na skill `sdd-tdd`. Ao fim da fase Red, os testes da task ficam travados: o hash de cada arquivo entra em `<spec_dir>/tests.sha256`, no formato do `sha256sum` (uma linha por arquivo, com o caminho a partir da raiz). Para conferir, rode na raiz `sha256sum -c <spec_dir>/tests.sha256`.
+
+Teste travado só muda ou sai nos casos abaixo, com a mudança escrita e aprovada pelo usuário. Nunca apague nem afrouxe um teste para a suíte passar. Acrescentar teste novo a um arquivo já travado é permitido: basta regravar o hash.
+
+| Caso | O que fazer |
+|---|---|
+| O teste contradiz a `TASK.md` | Pare, mostre o erro e peça o "Sim" antes de corrigir |
+| Um comportamento da `TASK.md` ficou sem teste | Pare, proponha o teste e peça o "Sim". Ele precisa falhar sem a implementação |
+| Uma `task` troca um contrato | A `TASK.md` lista os testes que saem ou são reescritos e por quê. A troca acontece na fase Red |
+| Um `refactor` move ou renomeia | A `TASK.md` lista os arquivos. Mudam só caminho, imports e nomes. Prove com a contagem de testes coletados, igual antes e depois, e com o diff de cada arquivo, sem asserção alterada |
+
+Depois de mudar, regrave o hash e cite a mudança no resumo final. Em `refactor`, inclua a lista antes -> depois.

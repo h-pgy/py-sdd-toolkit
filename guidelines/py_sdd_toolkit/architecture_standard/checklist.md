@@ -8,9 +8,9 @@ Cada item deve ser avaliado de forma binária (**OK** / **Violação** / **N/A**
 
 ## 1. Alinhamento com as Diretrizes do Projeto
 
-- [ ] Existe `guidelines/project/architecture.md` no projeto, referenciando e estendendo obrigatoriamente `guidelines/py_sdd_toolkit/architecture_standard/README.md` (e `guidelines/py_sdd_toolkit/code_conventions/README.md`) sem entrar em conflito com as fronteiras de dependência e contratos estruturais do padrão.
+- [ ] Existe `guidelines/project/architecture.md` no projeto, referenciando e estendendo obrigatoriamente `guidelines/py_sdd_toolkit/architecture_standard/README.md` (e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md`) sem entrar em conflito com as fronteiras de dependência e contratos estruturais do padrão.
 - [ ] Quando o projeto definir `guidelines/project/testing.md`, ele referencia e estende obrigatoriamente `guidelines/py_sdd_toolkit/testing_standard.md` sem entrar em conflito com as regras de testes atômicos e isolamento.
-- [ ] O código criado/alterado respeita todas as especializações definidas em `guidelines/project/architecture.md` e o isolamento por task (incluindo `allowed_wiring_files`, eventuais `allowed_existing_files` explicitamente autorizados na `TASK.md` e marcadores `# sdd-task:` empilhados no topo do arquivo).
+- [ ] O código criado/alterado respeita todas as especializações definidas em `guidelines/project/architecture.md` e o isolamento por task (só arquivos novos ou listados em `allowed_existing_files`, com marcadores `# sdd-task:` no topo do arquivo).
 
 ## 2. Fronteiras de Camadas e Direção de Dependências
 

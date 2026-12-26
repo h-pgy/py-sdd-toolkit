@@ -4,7 +4,7 @@ Este documento define a **arquitetura padrão recomendada para projetos Python q
 
 > [!IMPORTANT]
 > **Regra de Extensão Obrigatória por Projeto:**
-> - Todo projeto **deve** implementar seu próprio `guidelines/project/architecture.md`, **referenciando e estendendo obrigatoriamente** `guidelines/py_sdd_toolkit/architecture_standard/README.md` e `guidelines/py_sdd_toolkit/code_conventions/README.md` — definindo a organização dos módulos segundo o domínio do projeto, suas interfaces de entrada, suas classes base de aplicação e seus `allowed_wiring_files` — **sem conflitar** com as fronteiras de dependência e contratos estruturais abaixo.
+> - Todo projeto **deve** implementar seu próprio `guidelines/project/architecture.md`, **referenciando e estendendo obrigatoriamente** `guidelines/py_sdd_toolkit/architecture_standard/README.md` e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` — definindo a organização dos módulos segundo o domínio do projeto, suas interfaces de entrada, suas classes base de aplicação e seus arquivos de *wiring* — **sem conflitar** com as fronteiras de dependência e contratos estruturais abaixo.
 > - Quando o projeto definir `guidelines/project/testing.md`, ele **deve obrigatoriamente referenciar e estender** `guidelines/py_sdd_toolkit/testing_standard.md` sem conflitar com as regras de testes atômicos e isolamento.
 
 ---
@@ -37,7 +37,7 @@ Estrutura canônica de qualquer projeto Python que adota o padrão SDD:
 │   │   ├── testing.md                 # Opcional: especialização local de testes do projeto
 │   │   └── design_system.md           # Opcional: Design System do projeto (se houver UI)
 │   └── py_sdd_toolkit/                # Padrões universais gerenciados pelo toolkit
-│       ├── architecture_standard/     # Padrão arquitetural universal (4 arquivos)
+│       ├── architecture_standard/     # Padrão arquitetural universal (5 arquivos)
 │       ├── code_conventions/          # Convenções de código e isolamento por task (8 arquivos)
 │       └── testing_standard.md        # Padrão universal de testes e TDD
 ├── specs/                             # Especificações e tasks SDD (<EE>_<epico>/<EE>_<SS>_<spec>/)
@@ -73,14 +73,6 @@ Estrutura canônica de qualquer projeto Python que adota o padrão SDD:
 
 ---
 
-## 4. Guias Detalhados (Leitura Sob Demanda)
+## 4. Guias Detalhados
 
-Consulte apenas o guia correspondente ao que você está desenhando, implementando ou auditando:
-
-| O que você está fazendo | Leia |
-|---|---|
-| Criando ou revisando `SharedContext`, `BaseComposer`, `BaseUseCase` ou casos de uso em `application/use_cases/` | [application_layer.md](application_layer.md) |
-| Criando ou revisando módulos em `domain/`, `integrations/` (`client.py`), `utils/`, fachadas ou papéis de arquivo | [modules_and_layers.md](modules_and_layers.md) |
-| Auditando conformidade arquitetural e simplicidade/anti-overengineering de um diff ou módulo | [checklist.md](checklist.md) |
-| Escrevendo classes, funções, DTOs, modelos, constantes, exceções, configuração ou validando isolamento por task | [../code_conventions/README.md](../code_conventions/README.md) |
-| Planejando ou escrevendo testes atômicos, stubs, *doubles* e hashes TDD | [../testing_standard.md](../testing_standard.md) |
+Quando ler cada guia: [reading_guide.md](reading_guide.md).
