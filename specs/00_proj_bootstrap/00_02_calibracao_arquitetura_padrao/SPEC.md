@@ -2,7 +2,7 @@
 approved: true
 implemented: false
 needs_review: false
-spec_version: 1
+spec_version: 2
 base_commit: "d6e4672132d8ec8722a2ea914001d84f0409e7e2c80d38fb52105fdb3b556ae0"
 ---
 
@@ -206,15 +206,16 @@ Matriz rígida de dependências permitidas e proibidas:
   3. **Fundação (Base / Motor / Integração Compartilhada):** exatamente `1` subsistema compartilhado (ex.: `integrations/<recurso>/`, `domain/<grupo>/`, `application/base/` **ou** `<interface>/` base, ou `resources/`), sem empilhar casos de uso consumidores nem misturar 2 subsistemas de fundação.
   4. **Transversal (Governança / Docs / Design System / Infra):** `1` ativo transversal coeso (ex.: padrão arquitetural + skills, Design System base, CI/deploy).
 - **Regra da Unidade Arquitetural Natural Única por Task (`sdd-breakdown`):**
-  - Toda `task_type: task` cobre **no máximo 1** das 5 unidades naturais:
+  - Toda `task_type: task` cobre **no máximo 1** unidade natural:
     1. `1` operação de domínio (`domain/<grupo>/<operacao>/` completa);
     2. `1` integração coesa (`integrations/<recurso>/` completa);
     3. `1` módulo coeso de utilitários (`utils/<tema>.py`);
     4. `1` caso de uso (`application/use_cases/<caso_de_uso>/` completo — **teto rígido: nunca > 1 caso de uso por task**);
-    5. `1` borda/unidade de interface (`<interface>/` com lógica própria, ou `1` seção/organismo/página de UI em Specs de Front-end).
+    5. `1` borda/unidade de interface (`<interface>/` com lógica própria, ou `1` seção/organismo/página de UI em Specs de Front-end);
+    6. `1` **outra unidade coesa *(exceção justificada)***: apenas quando nenhuma das 5 unidades acima se aplicar, com justificativa breve na `TASK.md` destacada na aprovação humana (mantendo Anti-Micro-Task e Anti-Macro-Task).
   - **Anti-Micro-Task:** proibido criar task só para artefatos passivos sem comportamento próprio (`constants.py`, `exceptions.py`, `dtos.py` avulsos — nascem na unidade que os usa, salvo contratos fundacionais compartilhados em Spec de Fundação); wiring trivial de interface sem lógica própria integra a task do caso de uso.
   - **Anti-Macro-Task:** nunca > 1 unidade natural ou > 1 caso de uso por task; não empilhar múltiplas camadas complexas na mesma task (DAG de dentro para fora); alerta de revisão se a unidade exigir > ~15 testes atômicos.
-- **Mapa Arquitetural e DI na `TASK.md`:** bloco enxuto adaptado à camada alvo — para casos de uso, explicita `UseCase` (`Input` → `Output`), dependências consumidas de `SharedContext`, clients/serviços instanciados no `Composer` e mapa de DI (`Protocol` ← `Client` → `DomainService` → `UseCase`); para demais camadas, explicita contratos `Input`/`Output`, `Protocol` (quando aplicável) e recurso/consumidor.
+- **Mapa Arquitetural e DI na `TASK.md`:** bloco enxuto adaptado à camada alvo — para casos de uso, explicita `UseCase` (`Input` → `Output`), dependências consumidas de `SharedContext`, clients/serviços instanciados no `Composer` e mapa de DI (`Protocol` ← `Client` → `DomainService` → `UseCase`); para demais camadas, explicita contratos `Input`/`Output`, `Protocol` (quando aplicável) e recurso/consumidor; quando não se aplicar, registrar `"Não se aplica"` com justificativa breve em 1 linha.
 - **Mapa de componentes na `SPEC.md` (`sdd-planning`):** Seção 3 da `SPEC.md` passa a declarar obrigatoriamente o **Tipo de Âncora Arquitetural** e os componentes por camada envolvidos (`application/use_cases/`, `domain/`, `integrations/`, `utils/`, `<interface>/`).
 
 ### 4.7 Agnosticismo, Caminho Canônico `guidelines/`, Checklist e Alinhamento das Skills
@@ -233,7 +234,7 @@ Matriz rígida de dependências permitidas e proibidas:
   3. `sdd-ui-mock`: `guidelines/project/design_system.md` (via `AGENTS.md`), redação neutra.
   4. `sdd-planning`: estrutura hierárquica, termos `application/`/`BaseUseCase`/`BaseComposer`/`protocols`, obrigatoriedade de Âncora Arquitetural + mapa de componentes na Seção 3 da `SPEC.md`, `guidelines/project/architecture.md` e `guidelines/py_sdd_toolkit/architecture_standard/README.md`, redação neutra, remoção de `sdd-notes-reference`.
   5. `sdd-code-discovery`: remover do template de `CODIGO_RELACIONADO.md` (linha 37) a imposição do formato de nomeação de pastas (`<epico>/<NN_nome_spec>`), pois governança de nomenclatura de pastas não é da alçada dessa skill.
-  6. `sdd-breakdown`: `tasks/<EE>_<SS>_<TT>_<nome_task>/`, Regra da Unidade Arquitetural Natural Única (5 unidades + anti-micro/macro-task), bloco Mapa Arquitetural e DI na `TASK.md`, remoção de "5 a 10 testes", `application/context.py`, `guidelines/project/` e `guidelines/py_sdd_toolkit/`, redação neutra, remoção de `sdd-notes-reference`.
+  6. `sdd-breakdown`: `tasks/<EE>_<SS>_<TT>_<nome_task>/`, Regra da Unidade Arquitetural Natural Única (5 unidades padrão + 6ª opção de outra unidade coesa mediante justificativa breve + anti-micro/macro-task), bloco Mapa Arquitetural e DI na `TASK.md` (com opção `"Não se aplica"` justificada em 1 linha), remoção de "5 a 10 testes", `application/context.py`, `guidelines/project/` e `guidelines/py_sdd_toolkit/`, redação neutra, remoção de `sdd-notes-reference`.
   7. `sdd-create-use-case`: nova anatomia `application/use_cases/<caso_de_uso>/` (`__init__.py`, `dtos.py`, `composer.py`, `use_case.py`; sem `orchestrator.py`), `BaseComposer`/`BaseUseCase` *stateless*, `domain/`/`integrations/`/`protocols.py`, `guidelines/py_sdd_toolkit/architecture_standard/application_layer.md` e `guidelines/project/architecture.md`.
   8. `sdd-tdd`: testes atômicos (1 comportamento / 1 `assert`), remoção de "alvo 5" e "Agrupe asserções", anti-bloat real + `@pytest.mark.parametrize`, alerta em ~15 testes, `# sdd-task:` no topo do arquivo, escopo explícito, `guidelines/py_sdd_toolkit/testing_standard.md` (+ `guidelines/project/testing.md` quando existir), redação neutra.
   9. `sdd-implementation`: `# sdd-task:` empilhado no cabeçalho, formato `<EE>_<SS>_<TT>`, `protocols`, escopo explícito (`allowed_wiring_files`/`allowed_existing_files`), `guidelines/project/` e `guidelines/py_sdd_toolkit/`, redação neutra, remoção de `sdd-notes-reference`.
@@ -298,7 +299,7 @@ Matriz rígida de dependências permitidas e proibidas:
 | [00_02_03_convencoes_codigo_universais](tasks/00_02_03_convencoes_codigo_universais/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal` | `implemented` |
 | [00_02_04_padrao_testes_e_especializacao_local](tasks/00_02_04_padrao_testes_e_especializacao_local/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais` | `implemented` |
 | [00_02_05_arquitetura_projeto_agents_e_skills_internas](tasks/00_02_05_arquitetura_projeto_agents_e_skills_internas/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_02_padrao_arquitetural_universal`, `00_02_03_convencoes_codigo_universais`, `00_02_04_padrao_testes_e_especializacao_local` | `implemented` |
-| [00_02_06_skills_sdd_fluxo_e_planejamento](tasks/00_02_06_skills_sdd_fluxo_e_planejamento/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas` | `pending` |
+| [00_02_06_skills_sdd_fluxo_e_planejamento](tasks/00_02_06_skills_sdd_fluxo_e_planejamento/TASK.md) | `docs` | `2` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas` | `implemented` |
 | [00_02_07_skills_sdd_execucao_e_qualidade](tasks/00_02_07_skills_sdd_execucao_e_qualidade/TASK.md) | `docs` | `1` | `00_02_01_migracao_numeracao_specs`, `00_02_05_arquitetura_projeto_agents_e_skills_internas`, `00_02_06_skills_sdd_fluxo_e_planejamento` | `pending` |
 <!-- SDD-TASKS-END -->
 
@@ -310,4 +311,5 @@ Matriz rígida de dependências permitidas e proibidas:
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-24` | Versão inicial da especificação. |
+| `2` | `2026-12-25` | Adicionada a 6ª opção governada ("Outra unidade coesa — exceção justificada") na Regra da Unidade Arquitetural Natural Única e permitida a marcação `"Não se aplica"` com justificativa breve no bloco Mapa Arquitetural e DI em `sdd-breakdown` (Seções 4.6 e 4.7). |
 <!-- SDD-VERSIONS-END -->

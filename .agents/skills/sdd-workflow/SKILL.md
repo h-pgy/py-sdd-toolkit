@@ -2,22 +2,22 @@
 name: sdd-workflow
 description: >-
   Skill master orquestradora do fluxo de Spec-Driven Development (SDD) em modo
-  Fase 0 (Bootstrap sem CLI). Acione ao iniciar, continuar, diagnosticar ou
-  abrir fast-track de uma funcionalidade em specs/<epico>/<spec>/.
+  manual (sem CLI). Acione ao iniciar, continuar, diagnosticar ou abrir
+  fast-track de uma funcionalidade em specs/<EE>_<epico>/<EE>_<SS>_<spec>/.
 ---
 
-# Orquestrador SDD (sdd-workflow - Fase 0 Bootstrap)
+# Orquestrador SDD (sdd-workflow)
 
 ## 1. Princípios Obrigatórios
-- Modo Fase 0 (Bootstrap sem CLI): a CLI determinística `sdd` ainda não existe. Toda leitura de estado, criação de scaffolding, verificação de gates, diff consolidado e atualização de frontmatter YAML e tabela de tasks é feita diretamente sobre os arquivos em `specs/` e comandos nativos somente leitura (`git branch --show-current`, `git rev-parse HEAD`, `git diff`, `sha256sum`), mantendo rigorosamente o mesmo contrato de arquivos e flags da especificação SDD v2.
+- Modo manual (sem CLI): toda leitura de estado, criação de scaffolding, verificação de gates, diff consolidado e atualização de frontmatter YAML e tabela de tasks é feita via inspeção direta de `specs/` e comandos nativos somente leitura (`git branch --show-current`, `git rev-parse HEAD`, `git diff`, `sha256sum`), mantendo rigorosamente o contrato de arquivos e flags do fluxo SDD.
 - Nunca altere flags YAML (`approved`, `implemented`) sem a confirmação explícita do usuário ou sem cumprir todos os critérios da etapa correspondente.
 - Os comandos oficiais de testes completos (`SDD_TEST_CMD`) e linter/análise estática (`SDD_CHECK_CMD`) devem estar declarados no bloco `<!-- SDD-CONFIG-START -->` do `AGENTS.md` (ou `CLAUDE.md`) da raiz. Se `AGENTS.md` ou `SDD_TEST_CMD` ainda não existir em um repositório greenfield, avise o usuário antes de entrar em etapas de teste/implementação (`sdd-tdd`, `sdd-implementation`, `sdd-refactor`). Nunca chute o runner de testes.
-- Progressive Disclosure arquitetural: projetos SDD mantêm suas regras de arquitetura em `docs/references/architecture.md` (referenciado no `AGENTS.md` / `CLAUDE.md`). As etapas `sdd-planning`, `sdd-breakdown`, `sdd-implementation` e `sdd-refactor` devem consultar essa referência obrigatoriamente quando ela existir (ou consultar `sdd-notes-reference` durante o bootstrap do `py-sdd-toolkit`).
-- Política de Git e Branch por Épico: cada épico (`specs/<epico>/`) deve estar na branch Git de nome exato `<epico>` (verifique via `git branch --show-current`). Se estiver em `main`/`master` ou em outra branch, PARE e oriente o usuário humano a trocar/criar a branch. NUNCA execute `git commit`, `git push`, `git checkout` ou `git reset`. Trocas de branch e commits (1 commit por task) são feitos exclusivamente pelo usuário humano. Ao fim de cada task verde, sugira um checkpoint humano de commit.
+- Progressive Disclosure arquitetural: projetos SDD mantêm sua especialização arquitetural em `guidelines/project/architecture.md`, estendendo os padrões universais em `guidelines/py_sdd_toolkit/` (referenciados no `AGENTS.md` / `CLAUDE.md`). As etapas `sdd-planning`, `sdd-breakdown`, `sdd-implementation` e `sdd-refactor` devem consultar essas referências obrigatoriamente quando existirem.
+- Política de Git e Branch por Épico: cada épico (`specs/<EE>_<epico>/`) deve estar na branch Git de nome exato `<EE>_<epico>` (verifique via `git branch --show-current`). Se estiver em `main`/`master` ou em outra branch, PARE e oriente o usuário humano a trocar/criar a branch. NUNCA execute `git commit`, `git push`, `git checkout` ou `git reset`. Trocas de branch e commits (1 commit por task) são feitos exclusivamente pelo usuário humano. Ao fim de cada task verde, sugira um checkpoint humano de commit.
 
 ## 2. Estrutura Canônica de Diretórios
 ```text
-specs/<epico>/<NN_nome_spec>/
+specs/<EE>_<epico>/<EE>_<SS>_<spec>/
 ├── IDEACAO.md
 ├── MOCK.md               (apenas se requires_ui_mock: true)
 ├── mock.html             (apenas se requires_ui_mock: true)
@@ -25,13 +25,13 @@ specs/<epico>/<NN_nome_spec>/
 ├── SPEC.md               (contrato macro único com spec_version, base_commit, registro de versões e painel de tasks)
 ├── REVIEW.md             (relatório enxuto dividido em Bugfixes e Refatoração)
 └── tasks/
-    └── <NN_nome_task>/
+    └── <EE>_<SS>_<TT>_<task>/
         ├── TASK.md       (frontmatter com task_type: task | bugfix | refactor | docs | config | deploy, requires_tests e spec_version: <N>)
         └── TESTS.md      (apenas quando requires_tests: true — obrigatório em task/bugfix; opcional em docs/config/deploy; proibido em refactor e quando requires_tests: false)
 ```
 
 ## 3. Máquina de Estados (Inspeção Direta de `specs/`)
-Antes de decidir a etapa, execute `git branch --show-current` para identificar o `<epico>` ativo e inspecione os arquivos e frontmatters YAML em `specs/<epico>/<spec>/`:
+Antes de decidir a etapa, execute `git branch --show-current` para identificar o `<EE>_<epico>` ativo e inspecione os arquivos e frontmatters YAML em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/`:
 1. Sem pasta da spec ou `IDEACAO.md` ausente / com `approved: false` -> despachar para `sdd-ideation`.
 2. `IDEACAO.md` com `approved: true`, `requires_ui_mock: true` e `MOCK.md` ausente ou `approved: false` -> despachar para `sdd-ui-mock`.
 3. Pré-requisitos aprovados e `SPEC.md` ausente, com `approved: false` ou com `needs_review: true` -> despachar para `sdd-planning` (criação ou revisão obrigatória de spec impactada antes do breakdown).

@@ -1,9 +1,9 @@
 ---
-approved: false
-implemented: false
+approved: true
+implemented: true
 task_type: docs
 requires_tests: false
-spec_version: 1
+spec_version: 2
 depends_on:
   - 00_02_01_migracao_numeracao_specs
   - 00_02_05_arquitetura_projeto_agents_e_skills_internas
@@ -50,9 +50,10 @@ Referência completa em [../../CODIGO_RELACIONADO.md](../../CODIGO_RELACIONADO.m
     │                                #     application/BaseUseCase/BaseComposer/protocols,
     │                                #     guidelines/ e remove sdd-notes-reference
     ├── sdd-code-discovery/SKILL.md  # [A] Remove imposição de formato de pasta na linha 37
-    └── sdd-breakdown/SKILL.md       # [A] Unidade Arquitetural Natural Única (5 unidades),
-                                     #     Mapa Arquitetural e DI, <EE>_<SS>_<TT>, remove
-                                     #     "5 a 10 testes" e sdd-notes-reference
+    └── sdd-breakdown/SKILL.md       # [A] Unidade Arquitetural Natural Única (5 unidades +
+                                     #     exceção justificada), Mapa Arquitetural e DI,
+                                     #     <EE>_<SS>_<TT>, remove "5 a 10 testes" e
+                                     #     sdd-notes-reference
 ```
 
 Manter todas as skills enxutas, focadas em regras universais e agnósticas de domínio (adotando redação neutra *"em modo manual (sem CLI)"* / *"via inspeção direta de `specs/`"* em vez de *"Fase 0 (Bootstrap sem CLI)"*). **Exceção temporária controlada:** apenas `sdd-ideation/SKILL.md` mantém referência neutra a `bootstrap-notes-reference`; todas as outras 5 skills removem completamente qualquer menção à skill de notas.
@@ -67,8 +68,8 @@ Manter todas as skills enxutas, focadas em regras universais e agnósticas de do
 - **`sdd-code-discovery/SKILL.md`:** altera linha 37 do template removendo a imposição de formato de nomeação de pasta (`spec: <epico>/<NN_nome_spec>` → campo neutro como `spec: <caminho_da_spec>` ou identificador da spec sem impor padrão de pasta).
 - **`sdd-breakdown/SKILL.md`:**
   - `tasks/<EE>_<SS>_<TT>_<nome_task>/TASK.md`, `application/context.py`, `guidelines/project/` e `guidelines/py_sdd_toolkit/`;
-  - **Regra da Unidade Arquitetural Natural Única por Task** (5 unidades naturais: `1` operação de `domain/<grupo>/<operacao>/`, `1` integração `integrations/<recurso>/`, `1` módulo `utils/<tema>.py`, `1` caso de uso `application/use_cases/<caso_de_uso>/` [teto rígido: nunca > 1], ou `1` unidade/borda de `<interface>/`) + regras **Anti-Micro-Task** e **Anti-Macro-Task**;
-  - Bloco enxuto **Mapa Arquitetural e DI** obrigatório na `TASK.md` (adaptado à camada alvo);
+  - **Regra da Unidade Arquitetural Natural Única por Task** (5 unidades naturais padrão: `1` operação de `domain/<grupo>/<operacao>/`, `1` integração `integrations/<recurso>/`, `1` módulo `utils/<tema>.py`, `1` caso de uso `application/use_cases/<caso_de_uso>/` [teto rígido: nunca > 1], ou `1` unidade/borda de `<interface>/`; mais **6ª opção governada — outra unidade coesa *(exceção justificada)***: apenas quando nenhuma das 5 unidades acima se aplicar, com justificativa breve na `TASK.md` destacada na aprovação humana) + regras **Anti-Micro-Task** e **Anti-Macro-Task**;
+  - Bloco enxuto **Mapa Arquitetural e DI** na `TASK.md` (adaptado à camada alvo; quando não se aplicar, registrar `"Não se aplica"` com justificativa breve em 1 linha);
   - Remove a métrica "testáveis em 5 a 10 testes" (substituindo por critérios objetivos testáveis por testes atômicos conforme `guidelines/py_sdd_toolkit/testing_standard.md`, com alerta de revisão acima de ~15 testes);
   - Remove `sdd-notes-reference` e redação de Fase 0.
 

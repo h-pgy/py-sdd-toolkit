@@ -34,7 +34,7 @@ Template obrigatório:
 
 ```markdown
 ---
-spec: <epico>/<NN_nome_spec>
+spec: <caminho_da_spec>
 updated_at: AAAA-MM-DD
 ---
 
