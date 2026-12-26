@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: chore
 spec_version: 1
 depends_on:
@@ -13,10 +13,10 @@ allowed_existing_files:
   - specs/00_proj_bootstrap/00_05_autodocumentacao_readme_dominio/*.md
 ---
 
-# Task 04: Arquitetura-Alvo Enxuta e Spec de Refatoração
+# Task 04: Arquitetura Mínima e Spec de Refatoração
 
 ## 1. Objetivo
-Deixar a arquitetura-alvo coerente com o padrão e curta, e abrir a pasta da spec que vai refatorar o código.
+Reduzir `project/architecture.md` ao mínimo, quase como em um projeto novo, e abrir a pasta da spec que vai completá-lo e refatorar o código.
 
 **Unidade:** a especialização deste projeto (`guidelines/project/architecture.md` e o que depende dela).
 
@@ -26,15 +26,14 @@ Deixar a arquitetura-alvo coerente com o padrão e curta, e abrir a pasta da spe
 
 ## 3. Código Existente Relacionado
 - `guidelines/project/architecture.md:11-55`: inventário de classes e as quatro factories.
-- `.agents/skills/toolkit-create-command/SKILL.md:16,44,63,71,90`: pré-requisito e nomes antigos.
-- `.agents/skills/sdd-create-use-case/SKILL.md`: skill que sai.
+- `.agents/skills/toolkit-create-command/SKILL.md` e `.agents/skills/sdd-create-use-case/SKILL.md`: skills que saem.
 
 ## 4. Escopo de Criação/Alteração da Task
 
 ```text
 guidelines/project/architecture.md               # [A] rascunho
 .agents/skills/
-├── toolkit-create-command/SKILL.md              # [A] nomes novos e pré-requisito (5.3)
+├── toolkit-create-command/                      # sai (5.3)
 └── sdd-create-use-case/                         # sai (5.2)
 specs/00_proj_bootstrap/
 ├── 00_04_refatoracao_application/IDEACAO.md     # [C] rascunho, em draft
@@ -46,11 +45,13 @@ Os dois rascunhos estão prontos em `rascunhos/`, ao lado deste arquivo. Os link
 
 ## 5. Contratos e Snippets
 
-### 5.1 `project/architecture.md`: de 1.003 para 458 palavras
-- **Fica:** as regras da borda dual, os invariantes de `application/` e a lista de wiring.
-- **Entra:** o aviso, no topo, de que o documento descreve o alvo. Hoje quem lê conclui que `application/` já existe.
-- **Muda (C2):** as quatro factories viram funções e `ResultProtocol` sai. O padrão proíbe `Factory` e `Protocol` de implementação única, e este documento pedia cinco.
-- **Sai:** o inventário de classes, que envelhece e que o código mostra. Os nomes ainda não implementados vão para a ideação da refatoração. Sai também a descrição de `domain/`, `integrations/` e `utils/`, que repetia o padrão universal.
+### 5.1 `project/architecture.md`: de 1.003 para 183 palavras
+O documento volta ao mínimo para ser retomado na `00_04`, sem herdar decisões do código antigo.
+
+- **Fica:** o que o projeto é e o contrato da CLI que se vê de fora (dois comandos, envelope JSON, `stdout`/`stderr` e exit codes).
+- **Entra:** o aviso de versão mínima e a lista do que ainda não tem definição. Task que depender de um desses itens para e pergunta.
+- **Sai:** tudo o que descreve `application/` por dentro, o inventário de classes, a lista de wiring e a descrição de `domain/`, `integrations/` e `utils/`, que repetia o padrão universal. Com isso somem as quatro factories e o `ResultProtocol`, que contradiziam o padrão (C2).
+- **Onde achar o que saiu:** `git show d7efe6f:guidelines/project/architecture.md`. A ideação da `00_04` aponta para lá e lista os nomes.
 
 ### 5.2 `sdd-create-use-case` sai
 Nenhuma etapa a chama, e o conteúdo já tem lugar:
@@ -63,44 +64,10 @@ Nenhuma etapa a chama, e o conteúdo já tem lugar:
 | Testes de `use_case.py` e `composer.py` | `testing_standard.md`, seção 3 |
 | Gancho para uma skill local de registro | A descrição da própria skill local já diz quando usá-la |
 
-### 5.3 `toolkit-create-command`
-Cada bloco mostra o trecho exato que sai (`-`) e o que entra (`+`). Caminhos a partir de `.agents/skills/`.
+### 5.3 `toolkit-create-command` sai
+Ela ensina, classe por classe, a criar comando sobre a arquitetura antiga, que deixa de ser referência nesta task. Também depende de `sdd-create-use-case`. Nenhuma outra skill ou guideline a cita.
 
-```diff
-@@ toolkit-create-command/SKILL.md:44
-- O retorno `ExecutionResult[TOutput]` (`ResultProtocol`) é construído automaticamente via `ExecutionResultFactory` (`application/results/factory.py`).
-+ O retorno `ExecutionResult[TOutput]` é construído automaticamente por `ok_result()`, `blocked_result()`, `corrupted_result()` ou `failed_result()` (`application/results/`).
-
-@@ toolkit-create-command/SKILL.md:63
-- no fluxo de composição de `SharedContextFactory.create(...)`
-+ na função `build_shared_context()`
-
-@@ toolkit-create-command/SKILL.md:70
-- - **Composição de roteamento (`cli/router/factory.py` e `cli/runner/factory.py`):**
-+ - **Composição de roteamento (`cli/router/` e `cli/runner/`):**
-
-@@ toolkit-create-command/SKILL.md:71
-- Plugue os bindings no grafo criado por `CliRouterFactory.create(...)` / `CliRunnerFactory`.
-+ Plugue os bindings no grafo criado por `build_cli_router()` e `build_cli_runner()`.
-
-@@ toolkit-create-command/SKILL.md:90
-- Despacho via `CliRouter` (`CliRouterFactory.create(...)`) com
-+ Despacho via `CliRouter` (`build_cli_router()`) com
-
-@@ toolkit-create-command/SKILL.md:5
-- Compõe com
--   sdd-create-use-case para guiar a criação de novos comandos/ações sobre
-+ Guia a
-+   criação de novos comandos/ações sobre
-
-@@ toolkit-create-command/SKILL.md:16
-- - **Pré-requisito obrigatório (`sdd-create-use-case`):** use primeiro `.agents/skills/sdd-create-use-case/SKILL.md` para estruturar o esqueleto universal de `src/py_sdd_toolkit/application/use_cases/<caso_de_uso>/` (`__init__.py`, `dtos.py`, `composer.py`, `use_case.py`). Esta skill não repete regras genéricas de DI, fachadas ou fronteiras de camadas; ela aplica a especialização normativa de `guidelines/project/architecture.md`.
-+ - **Antes, leia `guidelines/py_sdd_toolkit/architecture_standard/application_layer.md`**, que traz a anatomia de `application/use_cases/<caso_de_uso>/`. Esta skill não repete essas regras: aplica a especialização de `guidelines/project/architecture.md`.
-
-@@ toolkit-create-command/SKILL.md:17
-- Consulte `guidelines/project/architecture.md` antes de editar arquivos de *wiring* (`allowed_wiring_files`). Não altere flags YAML (`approved`, `implemented`) fora da etapa SDD correspondente.
-+ Consulte `guidelines/project/architecture.md` antes de editar arquivos de *wiring*. Não altere o `status` dos artefatos fora da etapa SDD correspondente.
-```
+Se a `00_04` precisar de uma skill assim, ela nasce da arquitetura nova. O texto antigo continua no Git: `git show f361347:.agents/skills/toolkit-create-command/SKILL.md`.
 
 ### 5.4 Pastas das specs
 A refatoração precisa vir antes do `init`, então ocupa o número `00_04`:
@@ -117,21 +84,19 @@ mv 00_03_correcao_fluxo_sdd/tasks/00_03_04_arquitetura_alvo/rascunhos/IDEACAO.md
 
 As duas continuam em `needs_review`: o planning delas ainda precisa conciliar o texto com o padrão atual.
 
-### 5.5 Pendente: acertar com a task 03 antes de aprovar
-A task 03 mudou a regra C1: o caso de uso só converte a exceção que tem significado no projeto, e a interface captura e padroniza todas. Aqui, quem registra o log e responde com `INTERNAL_ERROR` passa a ser a `cli/`; o caso de uso desfaz os comandos e relança. O formato do resultado é próprio deste projeto. A decidir: se `BaseUseCase` ainda converte `ApplicationError` em `ExecutionResult` ou se isso também vai para a `cli/`. Estes textos ainda seguem a regra antiga:
+A `SPEC.md` do `init` ainda manda distribuir 12 skills, incluindo `sdd-create-use-case` (linhas 16 e 367), e cita `toolkit-create-command`. Fica para o planning dela.
 
-- [ ] `rascunhos/architecture.md`, seção 3, item "Caso de uso": "Exceção inesperada vira `INTERNAL_ERROR`, com log em `stderr`". A regra passa para a seção 2, da borda.
-- [ ] `toolkit-create-command/SKILL.md:49`: a inesperada "será capturada por `UseCaseErrorHandler`". Falta um bloco em 5.3.
-- [ ] `rascunhos/IDEACAO.md`: incluir a mudança no código. Hoje `app/base/use_case/base.py:177` captura tudo, e `cli/runner/runner.py:46` já tem a captura da borda. Os testes que esperam `INTERNAL_ERROR` vindo do caso de uso mudam. A decidir: a captura da borda responde com `action="bootstrap"` e sem `context` nem `state`, que hoje saem no envelope.
+### 5.5 Fica para a `00_04`
+Quem converte `ApplicationError` e o que o envelope traz na exceção inesperada são desenho de código. As duas perguntas estão em "A decidir", na ideação.
 
 ## 6. Critérios Objetivos de Conclusão
 
-1. `project/architecture.md` tem o aviso de alvo e até 500 palavras.
+1. `project/architecture.md` é o rascunho aprovado, com o aviso de versão mínima e até 250 palavras.
 2. O comando abaixo não encontra nada:
    ```bash
-   grep -rnE "CliRunnerFactory|CliRouterFactory|SharedContextFactory|ExecutionResultFactory|ResultProtocol|sdd-create-use-case|allowed_wiring_files" AGENTS.md guidelines .agents/skills/{sdd,toolkit}-*/SKILL.md
+   grep -rnE "CliRunnerFactory|CliRouterFactory|SharedContextFactory|ExecutionResultFactory|ResultProtocol|sdd-create-use-case|toolkit-create-command|allowed_wiring_files" AGENTS.md guidelines .agents/skills/*/SKILL.md
    ```
-3. As pastas `00_04` a `00_06` têm os nomes da seção 4, e as duas renumeradas não citam o próprio número antigo.
+3. As pastas `toolkit-create-command` e `sdd-create-use-case` não existem mais. As pastas `00_04` a `00_06` têm os nomes da seção 4, e as duas renumeradas não citam o próprio número antigo.
 4. A pasta `rascunhos/` não existe mais, e nenhum link relativo em `guidelines/` está quebrado.
 5. `git diff --stat -- src tests pyproject.toml` sai vazio, e `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
