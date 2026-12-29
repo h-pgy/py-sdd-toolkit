@@ -1,18 +1,18 @@
 import io
 from typing import Any
 
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import (
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
     BlockedActionError,
     CorruptedStateError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.app.error_handling.models import ErrorViolation, ExecutionError
-from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.app.results.protocol import ResultProtocol
-from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.application.error_handling.models import ErrorViolation, ExecutionError
+from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
+from py_sdd_toolkit.application.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
 from py_sdd_toolkit.cli.router.emitters.error_mapper import map_application_error
 from py_sdd_toolkit.cli.router.streams.models import CliIO

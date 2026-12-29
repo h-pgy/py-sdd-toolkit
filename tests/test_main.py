@@ -10,9 +10,9 @@ import pytest
 
 import py_sdd_toolkit.main as main_mod
 from conftest import CliRun, Outcome, RunCli
-from py_sdd_toolkit.app.bootstrap import SharedContextFactory
-from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.bootstrap import SharedContextFactory
+from py_sdd_toolkit.application.context import SharedContext
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
 from py_sdd_toolkit.main import main, main_agent
 
@@ -168,7 +168,7 @@ def test_main_entrypoint_structure_and_layer_boundaries() -> None:
             main_imports.add(node.module)
 
     assert not any(
-        mod == "sys" or mod.startswith(("py_sdd_toolkit.app", "py_sdd_toolkit.services"))
+        mod == "sys" or mod.startswith(("py_sdd_toolkit.application", "py_sdd_toolkit.services"))
         for mod in main_imports
     )
     top_level_defs = {

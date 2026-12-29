@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.utils as utils_pkg
-from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.utils.exit_code import resolve_exit_code
 from py_sdd_toolkit.cli.utils.flags import params_to_cli_flags
 from py_sdd_toolkit.cli.utils.json import serialize_json

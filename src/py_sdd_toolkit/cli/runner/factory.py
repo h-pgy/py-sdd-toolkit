@@ -1,16 +1,17 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
 """Fábrica composicional de CliRunner por modo CLI."""
 
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
-from py_sdd_toolkit.app.bootstrap import SharedContextFactory
-from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import (
+from py_sdd_toolkit.application.bootstrap import SharedContextFactory
+from py_sdd_toolkit.application.context import SharedContext
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
+from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.router import CliRouter, CliRouterFactory
 from py_sdd_toolkit.cli.runner.error_handler import CliBootstrapErrorHandler
@@ -23,11 +24,9 @@ from py_sdd_toolkit.cli.runner.ports import (
 from py_sdd_toolkit.cli.runner.runner import CliRunner
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
 class CliRunnerFactory:
     """Monta instâncias de CliRunner a partir de um registry imutável por modo."""
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def __init__(
         self,
         *,
@@ -43,7 +42,6 @@ class CliRunnerFactory:
         self._router_factory = router_factory or self._build_default_router
         self._error_handler = error_handler or CliBootstrapErrorHandler()
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def create(self, mode: CliMode) -> CliRunnerProtocol:
         spec = self._mode_specs.get(mode)
         if spec is None:
@@ -59,7 +57,6 @@ class CliRunnerFactory:
             force_json_errors=spec.force_json_errors,
         )
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def _build_default_router(self) -> CliRouter:
         context = self._context_factory()
         if context.action_registry is None:

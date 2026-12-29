@@ -10,19 +10,19 @@ from typing import ClassVar, Literal, Protocol
 import pytest
 from pydantic import BaseModel
 
-from py_sdd_toolkit.app.base import BaseOrchestrator, BaseUseCase
-from py_sdd_toolkit.app.bootstrap import SharedContextFactory
-from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import (
+from py_sdd_toolkit.application.base import BaseOrchestrator, BaseUseCase
+from py_sdd_toolkit.application.bootstrap import SharedContextFactory
+from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
     CorruptedStateError,
 )
-from py_sdd_toolkit.app.registry.actions import ActionDescriptor, ActionRegistry
-from py_sdd_toolkit.app.registry.skills import SkillRegistry
-from py_sdd_toolkit.app.state.base import AbstractState
-from py_sdd_toolkit.app.state.models import StateSnapshot, WorkflowContext
-from py_sdd_toolkit.app.state.ports import StateValidatorPort
+from py_sdd_toolkit.application.registry.actions import ActionDescriptor, ActionRegistry
+from py_sdd_toolkit.application.registry.skills import SkillRegistry
+from py_sdd_toolkit.application.state.base import AbstractState
+from py_sdd_toolkit.application.state.models import StateSnapshot, WorkflowContext
+from py_sdd_toolkit.application.state.protocols import StateValidatorPort
 
 Outcome = Literal["ok", "blocked", "corrupted", "crash"]
 

@@ -7,9 +7,9 @@ import pytest
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.parser as parser_pkg
-from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.app.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
+from py_sdd_toolkit.application.results.protocol import ResultProtocol
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding

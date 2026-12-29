@@ -14,26 +14,26 @@ import py_sdd_toolkit.cli.router.dispatchers as dispatchers_pkg
 import py_sdd_toolkit.cli.router.emitters as emitters_pkg
 import py_sdd_toolkit.cli.router.parsers as parsers_pkg
 import py_sdd_toolkit.cli.router.streams as streams_pkg
-from py_sdd_toolkit.app.base.orchestrator import BaseOrchestrator
-from py_sdd_toolkit.app.base.use_case.base import BaseUseCase
-from py_sdd_toolkit.app.base.use_case.logger import LoggerType
-from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import (
+from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
+from py_sdd_toolkit.application.base.use_case.logger import LoggerType
+from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
     BlockedActionError,
     CorruptedStateError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.app.error_handling.models import ErrorViolation
-from py_sdd_toolkit.app.registry.actions.exceptions import ActionNotFoundError
-from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
-from py_sdd_toolkit.app.registry.actions.models import ActionDescriptor
-from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.app.results.execution import ExecutionResult
-from py_sdd_toolkit.app.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.app.results.protocol import ResultProtocol
-from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.application.error_handling.models import ErrorViolation
+from py_sdd_toolkit.application.registry.actions.exceptions import ActionNotFoundError
+from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
+from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
+from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
+from py_sdd_toolkit.application.results.execution import ExecutionResult
+from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
+from py_sdd_toolkit.application.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
 from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding

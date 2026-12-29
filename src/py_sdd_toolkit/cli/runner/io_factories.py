@@ -1,3 +1,4 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
 """Fábricas de CliIO e registro padrão de modos CLI."""
 
 import sys
@@ -9,13 +10,11 @@ from py_sdd_toolkit.cli.router.streams.models import CliIO
 from py_sdd_toolkit.cli.runner.models import CliModeSpec
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
 def build_human_io() -> CliIO:
     """Constrói CliIO para o modo humano com NullStdin padrão."""
     return CliIO(stdout=sys.stdout, stderr=sys.stderr)
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
 def build_agent_io() -> CliIO:
     """Constrói CliIO para o modo agente com streams completos do processo."""
     return CliIO(stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)

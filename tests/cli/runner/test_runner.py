@@ -12,14 +12,14 @@ import pytest
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.runner as runner_pkg
-from py_sdd_toolkit.app.context import AppConfig, SharedContext
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.exceptions import (
+from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.app.results.protocol import ResultProtocol
-from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.application.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.router.router import CliRouter
 from py_sdd_toolkit.cli.router.streams.models import CliIO

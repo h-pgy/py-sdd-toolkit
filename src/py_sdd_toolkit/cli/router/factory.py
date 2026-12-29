@@ -1,10 +1,11 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 """Fábrica do grafo padrão de CliRouter."""
 
 from collections.abc import Mapping, Sequence
 
-from py_sdd_toolkit.app.context import SharedContext
-from py_sdd_toolkit.app.registry.actions.input_validator import ActionInputValidator
-from py_sdd_toolkit.app.registry.actions.registry import ActionRegistry
+from py_sdd_toolkit.application.context import SharedContext
+from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
+from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
 from py_sdd_toolkit.cli.models import CliMode
@@ -22,11 +23,9 @@ from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
 from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 class CliRouterFactory:
     """Constrói o grafo padrão de CliRouter compartilhando contexto e ActionRegistry."""
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     @staticmethod
     def create(
         *,
@@ -62,7 +61,6 @@ class CliRouterFactory:
             }
         )
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     @staticmethod
     def _build_human_dispatcher(
         *,
@@ -92,7 +90,6 @@ class CliRouterFactory:
             bindings=bindings,
         )
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
     @staticmethod
     def _build_agent_dispatcher(
         *,

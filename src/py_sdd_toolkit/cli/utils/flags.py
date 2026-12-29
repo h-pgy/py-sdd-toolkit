@@ -1,3 +1,4 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_11_cli_models_e_formatter/TASK.md
 """Formatação de parâmetros para flags CLI."""
 
 import shlex
@@ -5,7 +6,6 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/11_cli_models_e_formatter/TASK.md
 def params_to_cli_flags(params: Mapping[str, Any]) -> str:
     """Converte um mapeamento em flags CLI determinísticas e seguras para shell."""
     tokens: list[str] = []

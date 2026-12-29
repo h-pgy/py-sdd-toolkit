@@ -1,15 +1,15 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 """Tradutor único de ApplicationError para ExecutionResult."""
 
 from typing import Never
 
-from py_sdd_toolkit.app.error_handling.exceptions import ApplicationError
-from py_sdd_toolkit.app.error_handling.models import ExecutionError
-from py_sdd_toolkit.app.results.execution import ExecutionResult
-from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.app.results.status import ResultStatus
+from py_sdd_toolkit.application.error_handling.exceptions import ApplicationError
+from py_sdd_toolkit.application.error_handling.models import ExecutionError
+from py_sdd_toolkit.application.results.execution import ExecutionResult
+from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.results.status import ResultStatus
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 def map_application_error(action: str, exc: ApplicationError) -> ExecutionResult[Never]:
     """Traduz ApplicationError em ExecutionResult preservando status, metadados e next_action."""
     error = ExecutionError(

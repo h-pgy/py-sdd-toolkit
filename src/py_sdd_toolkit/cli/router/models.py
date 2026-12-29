@@ -1,9 +1,9 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 """Modelos de invocação parseados pelo roteador CLI."""
 
 from dataclasses import dataclass
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 @dataclass(frozen=True)
 class HumanInvocation:
     """Invocação parseada de argv no modo humano."""
@@ -13,7 +13,6 @@ class HumanInvocation:
     as_json: bool
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 @dataclass(frozen=True)
 class AgentSchemaRequest:
     """Requisição de consulta de JSON Schema no modo agente."""
@@ -21,7 +20,6 @@ class AgentSchemaRequest:
     action: str
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/12_cli_router/TASK.md
 @dataclass(frozen=True)
 class AgentActionInvocation:
     """Invocação de ação no modo agente com payload opcional."""

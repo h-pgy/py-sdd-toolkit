@@ -1,10 +1,11 @@
+# sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
 """Tratador de exceções inesperadas na borda CLI."""
 
 import traceback
 
-from py_sdd_toolkit.app.error_handling.codes import ErrorCode
-from py_sdd_toolkit.app.error_handling.models import ExecutionError
-from py_sdd_toolkit.app.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.models import ExecutionError
+from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.cli.formatters import (
     HumanResultFormatter,
     JsonResultFormatter,
@@ -21,11 +22,9 @@ from py_sdd_toolkit.cli.runner.ports import CliBootstrapErrorHandlerProtocol
 from py_sdd_toolkit.cli.utils import resolve_exit_code
 
 
-# sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
 class CliBootstrapErrorHandler(CliBootstrapErrorHandlerProtocol):
     """Traduz exceções inesperadas de bootstrap ou despacho em erro padronizado."""
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def __init__(
         self,
         *,
@@ -37,7 +36,6 @@ class CliBootstrapErrorHandler(CliBootstrapErrorHandlerProtocol):
         self._stderr_writer = stderr_writer or StderrWriter()
         self._human_formatter = human_formatter or HumanResultFormatter()
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def __call__(
         self,
         exc: Exception,
@@ -48,7 +46,6 @@ class CliBootstrapErrorHandler(CliBootstrapErrorHandlerProtocol):
     ) -> int:
         return self._handle(exc, mode=mode, as_json=as_json, io=io)
 
-    # sdd-task: specs/proj_bootstrap/01_contratos_cli/tasks/13_main_composition_root/TASK.md
     def _handle(
         self,
         exc: Exception,
