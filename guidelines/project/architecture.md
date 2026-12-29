@@ -1,22 +1,177 @@
 # Arquitetura do Projeto: py-sdd-toolkit
 
-> Versão mínima, de propósito. A spec `00_04_refatoracao_application` completa este documento. Até lá, `src/` ainda segue a estrutura anterior (`app/`), que não serve de modelo.
+> `src/` e `tests/` ainda estão em transição para os documentos do projeto (este e o `testing.md`), pela spec `00_04_refatoracao_application`. Em caso de diferença, valem os documentos.
 
 Estende [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md). Aqui fica só o que é próprio deste projeto.
 
 ## 1. O que o projeto é
 
-- `resources/`: skills `sdd-*`, templates e guidelines distribuídos aos projetos.
-- `cli/`: a única interface. Expõe os mesmos casos de uso em dois comandos, `sdd` (humano) e `sdd_agent` (agente).
+O `py-sdd-toolkit` é um pacote Python que leva o fluxo SDD (*Spec-Driven Development*) a outros projetos. Nesse fluxo, uma funcionalidade passa por ideação, especificação, divisão em tasks, testes, implementação e revisão, e cada etapa deixa um artefato em `specs/` que o usuário aprova antes da próxima.
+
+O pacote tem duas partes. As skills `sdd-*`, os templates e as guidelines, em `resources/`, são copiados para o projeto que adota o fluxo e orientam o agente de IA em cada etapa. A CLI cuida do que não pode depender da interpretação do agente: ler o estado do fluxo, validar as regras e bloquear o passo que ainda não pode acontecer. Ela é a única interface do pacote e oferece os mesmos casos de uso em dois comandos: `sdd`, para pessoas, e `sdd_agent`, para agentes.
 
 ## 2. Contrato da CLI
 
-- `sdd` responde em texto ou, com `--json`, em JSON. `sdd_agent` recebe e responde só JSON, sem esperar interação.
-- Em modo JSON, `stdout` recebe um único objeto JSON. Logs e tracebacks vão para `stderr`.
-- O envelope tem 10 chaves: `schema_version`, `status`, `exit_code`, `command`, `context`, `state`, `data`, `warnings`, `error` e `next_action`.
+### Comandos e entrada
+
+| Comando | Entrada | Resposta |
+|---|---|---|
+| `sdd <acao> [args] [--json]` | Argumentos | Texto ou, com `--json`, JSON |
+| `sdd_agent <acao> [--input <json>]` | JSON | JSON |
+| `sdd_agent schema <acao>` ou `sdd_agent <acao> --schema` | Nenhuma | JSON, com o schema da entrada em `data` |
+
+- `sdd_agent` nunca espera interação. A entrada vem de `--input`; sem ele, do pipe; sem os dois, é `{}`.
+- Entrada ruim responde `INVALID_ARGUMENT`, com exit code `1`. Vale para JSON inválido, `stdin` fechado ou com bytes inválidos e argumentos em ação sem binding no `sdd`.
+
+### Resposta
+
+- O envelope JSON tem 10 chaves: `schema_version`, `status`, `exit_code`, `command`, `context`, `state`, `data`, `warnings`, `error` e `next_action`.
 - Exit codes: `OK=0`, `BLOCKED=1`, `CORRUPTED=2`, `ERROR=3`.
 - Só `cli/` conhece o envelope e os exit codes.
 
-## 3. Ainda sem definição
+| Formato | Sucesso | Erro |
+|---|---|---|
+| JSON (`sdd_agent` e `sdd --json`) | `stdout` | `stdout` |
+| Texto (`sdd`) | `stdout` | `stderr` |
 
-Hierarquia de erros, resultado, estado, comandos, registros, classes base e arquivos de wiring. Se uma task depender de um deles, pare e pergunte ao usuário.
+- Em modo JSON, `stdout` recebe um único objeto JSON. Logs e tracebacks vão para `stderr`.
+- O traceback só sai em exceção inesperada. `ApplicationError` já traz código e mensagem.
+- Ctrl+C encerra o processo sem envelope.
+
+O campo `command` de uma resposta de erro:
+
+| Quando falha | `command` |
+|---|---|
+| Na montagem do contexto | `bootstrap` |
+| Sem comando válido em `argv` | `cli` no `sdd`, `agent` no `sdd_agent` |
+| Daí em diante | O comando chamado |
+
+## 3. `cli/` por dentro
+
+| Parte | Papel |
+|---|---|
+| `runner/` | `CliRunner` escolhe o modo e conduz o roteiro; `build_cli_runner()` o monta |
+| `parser/` | Lê `argv` e `stdin` de cada modo; guarda os tipos de binding por ação |
+| `formatters/` | Texto, envelope JSON e conversão de exceção em resposta |
+| `utils/` | Exit code, flags e JSON |
+| `models.py` | `CliMode` e a tabela de status para exit code |
+
+O roteiro é um só, e a escolha do modo fica à vista no começo do `CliRunner`:
+
+```text
+main() -> CliRunner.run(argv)
+            ├─ sdd        -> _run_human: lê argv        ; responde em texto ou --json
+            └─ sdd_agent  -> _run_agent: lê argv e stdin; responde em JSON
+                    └─ passo comum: executar a ação -> capturar o erro -> escrever a resposta
+```
+
+- `_run_human` e `_run_agent` dizem só o que é próprio do modo: como ler e como responder.
+- Só o passo comum transforma exceção em resposta. `parser/` pode trocar um erro de leitura por um `ApplicationError`, mas não monta resposta.
+- Na resposta de erro, `context` e `state` vazios viram o valor padrão do envelope.
+- `main.py` só escolhe o modo e chama o runner.
+
+## 4. `application/` por dentro
+
+### Contexto e composição (`context.py`, `bootstrap.py`, `base/`)
+
+- `build_shared_context()` cria um `SharedContext` novo por chamada, sem global. `bootstrap.py` é o único lugar que registra ações.
+- `BaseComposer.build()` devolve o caso de uso pronto.
+
+### Execução (`base/`)
+
+```python
+class BaseUseCase(ABC, Generic[TInput, TOutput]):
+    required_states: ClassVar[tuple[type[AbstractState], ...]] = (NeutralState,)
+
+    @final
+    def run(self, input_dto: TInput) -> ExecutionResult[TOutput]: ...   # só devolve sucesso; erro sobe
+
+    @property
+    @abstractmethod
+    def action(self) -> str: ...
+    @abstractmethod
+    def _execute(self, input_dto: TInput, execution: UseCaseExecution) -> TOutput: ...
+
+    # ganchos opcionais
+    def _resolve_context(self, input_dto: TInput) -> WorkflowContext: ...
+    def _build_next_action(self, output: TOutput) -> NextAction | None: ...
+
+
+class UseCaseExecution:   # nasce em cada run() e morre com ele
+    def run_command(self, command: BaseCommand[TCmdIn, TCmdOut], cmd_input: TCmdIn) -> TCmdOut: ...
+    def add_warning(self, warning: WarningItem) -> None: ...
+```
+
+- `run()` é `@final` e não guarda nada na instância. O que é da execução vive em `UseCaseExecution`, inclusive os avisos de `add_warning()`.
+- Em qualquer falha, inclusive Ctrl+C, `run()` desfaz os comandos em ordem inversa e deixa o erro subir.
+- O `ApplicationError` sobe com `context`, `state` e `warnings` preenchidos, com os avisos do rollback. Nas outras exceções, os avisos do rollback vão só para o log.
+
+### Comandos (`commands/`)
+
+- Um comando é um passo atômico, com `execute()` e `undo()`. O `undo()` de um `IrreversibleCommand` levanta `IrreversibleCommandError`, que vira aviso no rollback.
+- Só se desfaz o comando que terminou. O que falha no meio limpa o próprio rastro antes de levantar o erro.
+- O comando guarda o que precisa para se desfazer. Por isso nasce dentro de `_execute` e nunca fica no caso de uso.
+
+### Erros (`error_handling/`)
+
+| Exceção | Status | Quando usar |
+|---|---|---|
+| `ApplicationError` | O que receber | Raiz. Levante uma das três abaixo |
+| `BlockedActionError` | `BLOCKED` | Entrada inválida, pré-condição ou gate |
+| `CorruptedStateError` | `CORRUPTED` | Invariante de estado violado |
+| `InternalApplicationError` | `ERROR` | Erro de programação ou de montagem detectado pelo código |
+
+- A exceção de um submódulo de `application/` herda de uma das três e fica no `exceptions.py` dele.
+- Os códigos ficam em `ErrorCode`.
+- Qualquer outra exceção é inesperada e sobe como está. A `cli/` responde `INTERNAL_ERROR`.
+
+### Resultado (`results/`)
+
+- `ExecutionResult` com status `ok` não tem `error`; os outros status exigem.
+- `NextAction` externa exige `actor=human`.
+- Nada aqui conhece `exit_code` nem `schema_version`.
+
+### Estado (`state/`)
+
+- O estado do fluxo é derivado do Git e dos artefatos a cada execução, sem arquivo de estado paralelo.
+- A validação tem duas fases, em `StateValidatorPort`: `validate_invariants` levanta `CorruptedStateError`; `assert_preconditions`, `BlockedActionError`.
+- Com `required_states = (NeutralState,)`, que é o padrão, o validador não é chamado, e a ação não detecta estado corrompido. A ação que depende do estado declara os que aceita.
+
+### Registros (`registry/actions/`, `registry/skills/`)
+
+- Nome repetido é erro interno.
+- Próxima ação ou skill não registrada não muda o status nem apaga o erro original: `next_action` sai vazio, com o aviso `NEXT_ACTION_UNREGISTERED`.
+
+### Log
+
+- `logging.getLogger(__name__)`, sem configurar handler. O destino é `stderr`.
+
+## 5. Registrar uma ação
+
+Além da pasta do caso de uso, uma ação nova altera no máximo dois arquivos que já existem. Os dois entram em `allowed_existing_files` da `TASK.md`. `main.py` não muda.
+
+**1. `application/bootstrap.py`**, em `build_shared_context()`, sempre:
+
+```python
+action_registry.register(
+    ActionDescriptor(
+        action="init",
+        description="...",
+        input_model=InitInput,
+        use_case_factory=lambda context: InitComposer(context).build(),
+    )
+)
+```
+
+**2. `cli/runner/factory.py`**, nos bindings padrão de `build_cli_runner()`, só se a ação recebe argumentos no `sdd`:
+
+```python
+def build_cli_runner(
+    mode: CliMode,
+    *,
+    human_bindings: Mapping[str, CliHumanCommandBinding] = ...,   # padrão: os do projeto
+    agent_bindings: Mapping[str, CliAgentCommandBinding] = ...,
+) -> CliRunner: ...
+```
+
+O binding diz como ler os argumentos e, se preciso, como mostrar o sucesso em texto. Sem ele, a ação roda no `sdd` só sem argumentos, e no `sdd_agent` nada muda.
