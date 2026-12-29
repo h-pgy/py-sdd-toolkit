@@ -186,6 +186,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `3` | todas as anteriores | `done` |
 | [00_03_06_ajustes_auditoria_skills](tasks/00_03_06_ajustes_auditoria_skills/TASK.md) | `chore` | `3` | `00_03_05_revisao_de_instrucoes` | `done` |
 | [00_03_07_ajustes_auditoria_etapas](tasks/00_03_07_ajustes_auditoria_etapas/TASK.md) | `chore` | `4` | `00_03_06_ajustes_auditoria_skills` | `done` |
+| [00_03_08_correcoes_do_review](tasks/00_03_08_correcoes_do_review/TASK.md) | `chore` | `4` | `00_03_07_ajustes_auditoria_etapas` | `done` |
 <!-- SDD-TASKS-END -->
 
 ---

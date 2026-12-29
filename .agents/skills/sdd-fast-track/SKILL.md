@@ -24,7 +24,7 @@ Vale para `bugfix` ou `chore` de um assunto só, sem limite de arquivos, que nã
 4. Peça a única aprovação: `Sim`, `Não` ou `detalhar`.
    - `detalhar`: escreva o trecho completo na `TASK.md`, como em `sdd-task-review`, e pergunte de novo.
    - Pedido de ajuste: mude a `TASK.md` e pergunte de novo.
-   - Desistência: remova a pasta da task e a linha do painel.
+   - Desistência: remova a pasta da task, a linha do painel e a anotação no `REVIEW.md`, como em `sdd-breakdown`, seção 5.
 5. Com o "Sim", nesta ordem: volte a `SPEC.md` de `done` para `approved`; volte o `REVIEW.md` de `approved` para `draft` (preservando `reviewed_commit`); ponha a `TASK.md` em `approved`.
 6. Em `bugfix`, escreva o teste no arquivo de teste da unidade, confirme que falha pelo motivo descrito e trave-o (seção 4 de `guidelines/py_sdd_toolkit/testing_standard.md`).
 7. Faça só a correção aprovada, com `# sdd-task: <caminho da TASK.md>` no topo dos arquivos de código novos e editados em `src/`.

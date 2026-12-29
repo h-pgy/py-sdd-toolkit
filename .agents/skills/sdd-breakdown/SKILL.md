@@ -12,7 +12,7 @@ description: >-
 ## 1. Antes de começar
 - Confira o gate comum (`sdd-workflow`, seção 3).
 - Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `REVIEW.md` e `MOCK.md` (se existirem), `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para estas tasks. Se faltar código relacionado, complemente com `sdd-code-discovery`.
-- Para escrever os snippets, abra também os que `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicar.
+- Para listar os arquivos e escrever os snippets, abra também os que `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicar.
 - Task que está no painel da `SPEC.md` já teve a divisão validada: se faltar a `TASK.md` dela, pule as seções 2 e 3 e vá direto à seção 4.
 
 ## 2. Fatiar
@@ -79,6 +79,7 @@ Task nova, ou dividida de outro jeito:
 
 Task que sai ou se funde com outra:
 - Mostre na divisão o que será apagado e, com o "Sim", apague a pasta, a linha do painel, os hashes, os stubs e os testes que são só dela.
+- Se ela está anotada no `REVIEW.md`, apague a anotação ou, na fusão, troque-a pela da task que ficou com o item. Se o usuário desistiu também do item, volte-o para `[ ]`.
 
 Task em que só muda o conteúdo ou o tipo:
 - Ajuste a `TASK.md`, liste nela o código já escrito, tire `fast_track` se ela deixou de caber no fast-track e siga para `sdd-task-review`.

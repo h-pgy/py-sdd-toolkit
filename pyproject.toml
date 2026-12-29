@@ -43,7 +43,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
-task-tags = ["TODO", "FIXME", "XXX", "sdd-task"]
+task-tags = ["sdd-task"]
 
 [tool.ruff.lint.pycodestyle]
 ignore-overlong-task-comments = true

@@ -10,4 +10,4 @@ Abra só o que corresponde ao que você vai escrever ou revisar agora:
 | `dtos.py`, `models.py` ou `protocols.py` | [dtos_and_models.md](dtos_and_models.md) |
 | Exceção: criar, lançar ou tratar | [exceptions.md](exceptions.md) |
 | Configuração, variável de ambiente ou `constants.py` | [config_and_globals.md](config_and_globals.md) |
-| Arquivo existente fora de `allowed_existing_files`, ou dúvida sobre o marcador `# sdd-task:` | [task_isolation.md](task_isolation.md) |
+| Lista de arquivos de uma task, arquivo existente fora de `allowed_existing_files` ou dúvida sobre o marcador `# sdd-task:` | [task_isolation.md](task_isolation.md) |
