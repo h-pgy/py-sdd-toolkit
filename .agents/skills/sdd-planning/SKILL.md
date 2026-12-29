@@ -38,6 +38,6 @@ Não quebre em tasks nem escreva teste ou código nesta etapa.
 
 ## 3. Aprovar
 1. Apresente a `SPEC.md` e peça `Sim / Não`.
-2. Com o "Sim", ponha a `SPEC.md` em `approved` e grave `base_commit` (`git rev-parse HEAD`) só se estiver vazio (em revisão, preserve o original). Se mudou contrato, volte para `draft` o `REVIEW.md` (se em `approved`, preservando `reviewed_commit`) e as tasks pendentes afetadas.
+2. Com o "Sim", ponha a `SPEC.md` em `approved` e grave `base_commit` (`git rev-parse HEAD`) só se vazio (em revisão, preserve o original). Se mudou contrato, volte para `draft` o `REVIEW.md` em `approved` (preservando `reviewed_commit`) e as tasks pendentes afetadas; se alguma tiver `TESTS.md` em `locked`, volte-o para `draft` e remova entradas exclusivas dela de `tests.sha256`.
 3. Com `requires_ui_mock: true`, promova agora o delta do `MOCK.md` para `guidelines/project/design_system.md`.
 4. Ponha em `needs_review` as outras specs abertas cujo contrato ou premissa esta spec mudou, e liste-as ao usuário.

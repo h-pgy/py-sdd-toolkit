@@ -184,6 +184,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | [00_03_03_padrao_de_codigo](tasks/00_03_03_padrao_de_codigo/TASK.md) | `chore` | `3` | `00_03_01_fluxo_e_estado` | `done` |
 | [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `chore` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | `done` |
 | [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `3` | todas as anteriores | `done` |
+| [00_03_06_ajustes_auditoria_skills](tasks/00_03_06_ajustes_auditoria_skills/TASK.md) | `chore` | `3` | `00_03_05_revisao_de_instrucoes` | `done` |
 <!-- SDD-TASKS-END -->
 
 ---

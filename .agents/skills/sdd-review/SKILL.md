@@ -15,13 +15,13 @@ description: >-
 ## 2. Juntar evidências
 1. Leia a `SPEC.md` inteira. Rode `git diff <intervalo> -- ':!specs/'` com o "Diff do review" do relatório de `sdd-define-state`; se a origem estiver `ausente`, pare. Inclua o que ainda não foi commitado (`git status --short`, `git diff`, `git diff --cached`).
 2. Acima de ~2.000 linhas (`--shortstat`), revise em partes, por camada ou grupo de tasks.
-3. Acione `sdd-architecture-check` sobre o mesmo diff, em subagente se houver, e não repita a auditoria dela.
+3. Acione `sdd-architecture-check` sobre o mesmo diff passando a pasta da spec (para conferir `TASK.md` e `allowed_existing_files`), em subagente se houver, e não repita a auditoria dela.
 4. Para cada critério de aceite da `SPEC.md`, ache a evidência: teste, arquivo ou comando.
 
 ## 3. Procurar problemas
 Desconfie do que leu. Registre só problema real e acionável, que o linter não pega:
-- Bugfixes: critério de aceite não atendido, contrato divergente, falha entre tasks, brecha de segurança (entrada sem validação, injeção, segredo exposto, permissão), caso de borda, `chore` com lógica sem teste.
-- Refatoração: achados de `sdd-architecture-check`, duplicação entre tasks, função longa, código morto, nome confuso.
+- Bugfixes: achados de `Bugfixes` de `sdd-architecture-check`, critério de aceite não atendido, contrato divergente, falha entre tasks, brecha de segurança (entrada sem validação, injeção, segredo exposto, permissão), caso de borda, `chore` com lógica sem teste.
+- Refatoração: achados de `Refatoração` de `sdd-architecture-check`, duplicação entre tasks, função longa, código morto, nome confuso.
 - Documentação e skills, na seção que couber: contradição entre documentos, estado sem próximo passo, exemplo que não funciona, instrução repetida ou que aumentou sem necessidade.
 
 ## 4. `REVIEW.md`
@@ -48,6 +48,5 @@ Sem achado, escreva `- Nenhum achado.`. Com mais de um assunto na mesma seção,
 
 ## 5. Decidir
 1. Pergunte quais itens o usuário aprova: códigos, "todos" ou "nenhum".
-2. Marque `[x]` nos aprovados, ponha `REVIEW.md` em `approved` e grave em `reviewed_commit` o commit final do "Diff do review" usado na seção 2, não o HEAD de agora.
-3. Sem item aprovado, rode `SDD_TEST_CMD` e `SDD_CHECK_CMD`. Se passarem, marque os critérios atendidos na `SPEC.md` e ponha-a em `done`.
-4. Com item aprovado, a próxima etapa é `sdd-breakdown`.
+2. Sem item aprovado, rode antes `SDD_TEST_CMD` e `SDD_CHECK_CMD`: se falharem, mantenha `REVIEW.md` em `draft` e pare; se passarem, ponha `REVIEW.md` em `approved` (com `reviewed_commit` no commit final do "Diff do review" da seção 2), marque os critérios atendidos na `SPEC.md` e ponha-a em `done`.
+3. Com item aprovado, marque `[x]` nos aprovados, ponha `REVIEW.md` em `approved` e grave em `reviewed_commit` o commit final do "Diff do review" da seção 2 (não o HEAD de agora); a próxima etapa é `sdd-breakdown`.

@@ -22,9 +22,9 @@ description: >-
 5. O frontmatter é só `status: draft`. Peça aprovação e, com o "Sim", mude para `approved`.
 
 ## 3. Stubs e fase Red
-1. Crie nos arquivos da `TASK.md` só as assinaturas, lançando `NotImplementedError`, com o marcador `# sdd-task:` no topo do arquivo.
+1. Em `task`, crie nos arquivos da `TASK.md` só as assinaturas, lançando `NotImplementedError`, com `# sdd-task: <caminho da TASK.md>` no topo de cada arquivo em `src/`; em `bugfix`, não substitua código existente por `NotImplementedError`.
 2. Só edite arquivo existente que esteja em `allowed_existing_files`. Se precisar de outro, siga `guidelines/py_sdd_toolkit/code_conventions/task_isolation.md`.
 3. Escreva os testes na pasta que espelha `src/`. Se a unidade já tem arquivo de teste, use-o.
-4. Rode `SDD_TEST_CMD`: nenhum erro de sintaxe, importação ou coleta, e só os testes novos e os antigos reescritos pelo contrato falham, por falta de implementação. Fora os listados no plano, os antigos continuam passando.
+4. Rode `SDD_TEST_CMD`: nenhum erro de sintaxe, importação ou coleta, e só os testes novos e os antigos reescritos pelo contrato falham (por falta de implementação em `task`, ou pelo defeito atual em `bugfix`). Fora os listados no plano, os antigos continuam passando.
 5. Rode `SDD_CHECK_CMD` e corrija o que vier dos testes. Aceite só o que o stub incompleto explica.
 6. Registre cada arquivo de teste em `<spec_dir>/tests.sha256` com `sha256sum` (uma linha por arquivo; se já existir, troque-a) e ponha `TESTS.md` em `locked`.

@@ -76,5 +76,5 @@ Se a escrita mostrar que a divisão estava errada, volte à seção 3. Ao termin
 - Ao criar a task, se `SPEC.md` estiver em `done`, volte-a para `approved`; se `REVIEW.md` estiver em `approved`, volte-o para `draft` (preservando `reviewed_commit`).
 - Item `[x]` de `Bugfixes` (ou grupo coeso) vira `bugfix` e de `Refatoração`, `refactor` — salvo documentação/skills (`chore`) e extração para `shared/` (`task`), conforme a seção 2. Anote a task ao lado: `- [x] B1. ... -> <EE>_<SS>_<TT>`.
 - Muda contrato o que contradiz o escopo, os contratos ou os critérios de aceite da `SPEC.md`. Trocar um componente interno não conta.
-- Se mudar contrato, a `SPEC.md` volta para `draft` (preservando `base_commit`) até o "Sim". Com task já em `done`, suba `spec_version` e registre a mudança em uma linha no Registro de Versões; sem nenhuma, corrija no lugar. Só então proponha a divisão.
-- Acerte as tasks pendentes que a mudança afeta e volte-as para `draft`.
+- Se mudar contrato, a `SPEC.md` volta para `draft` (preservando `base_commit`); com task em `done`, suba `spec_version` e registre no Registro de Versões (sem nenhuma, corrija no lugar). Com o "Sim", volte a `SPEC.md` para `approved`, ponha outras specs abertas afetadas em `needs_review` e só então proponha a divisão.
+- Acerte as tasks pendentes afetadas, atualize sua `spec_version` e volte-as para `draft`; se alguma tiver `TESTS.md` em `locked`, volte-o para `draft` e remova de `tests.sha256` os arquivos usados só por ela.

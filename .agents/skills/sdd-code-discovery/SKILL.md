@@ -18,7 +18,7 @@ description: >-
 - NÃO faça investigação de causa raiz de bugs nesta skill.
 - NUNCA altera código de produção ou de testes do repositório e NUNCA altera o `status` dos artefatos da spec.
 - Seu único arquivo de escrita é `<spec_dir>/CODIGO_RELACIONADO.md` (criado em `sdd-planning` e complementado sob demanda em `sdd-breakdown`).
-- Sempre que o ambiente suportar subagentes, execute a varredura em subagente isolado para não poluir o contexto principal com buscas e leituras descartadas.
+- Sempre que o ambiente suportar subagentes, execute a varredura em subagente isolado para não poluir o contexto principal; se o subagente for somente leitura, devolva os ponteiros para o agente principal gravar `<spec_dir>/CODIGO_RELACIONADO.md`.
 
 ## 2. Fluxo de Execução
 1. A partir de `IDEACAO.md` (e `MOCK.md` ou `SPEC.md`, quando existentes) e dos documentos referenciados no `AGENTS.md`, varra o repositório para localizar módulos, serviços, modelos, repositórios, rotas, componentes, utilitários e fixtures já existentes que se relacionam com a funcionalidade.

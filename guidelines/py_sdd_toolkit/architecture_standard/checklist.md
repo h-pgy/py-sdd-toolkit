@@ -55,6 +55,6 @@ Cada item deve ser avaliado de forma binária (**OK** / **Violação** / **N/A**
 
 - [ ] Nenhuma classe com `__call__` sem estado/DI encapsula apenas lógica curta (~10–15 linhas) que deveria ser função nomeada.
 - [ ] Nenhum wrapper sem comportamento próprio embrulha tipos nativos da stdlib (`list`, `dict`, `TextIO`, `Path`).
-- [ ] Nenhum `Protocol`, `Factory` ou `Null Object` existe com implementação única fora de fronteira de I/O testável.
+- [ ] Nenhum `Factory` ou `Null Object` existe com implementação única, nem `Protocol` com implementação única fora de fronteira de I/O testável.
 - [ ] Nenhuma responsabilidade coesa foi fragmentada em micro-arquivos (~10–15 linhas) por simetria nem em micro-métodos `_build_*` triviais de 1–2 linhas.
 - [ ] `utils/` não carrega DTOs ou protocolos cerimoniais desnecessários.

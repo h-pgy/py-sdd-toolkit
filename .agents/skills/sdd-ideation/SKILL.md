@@ -23,7 +23,7 @@ Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec 
 4. **Subdivisão proativa:** se o escopo discutido misturar mais de uma âncora arquitetural ou múltiplas funcionalidades independentes, proponha subdividir o épico em specs menores e autocontidas, criando os placeholders futuros em `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` com `status: draft`.
 
 ## 2. Interação de Baixo Atrito
-- Proponha sempre uma resposta recomendada com base no contexto do projeto (`AGENTS.md` / `CLAUDE.md`, `guidelines/project/`, `guidelines/py_sdd_toolkit/` e, quando disponível no ambiente, `bootstrap-notes-reference`).
+- Proponha sempre uma resposta recomendada com base em `AGENTS.md`, `guidelines/project/architecture.md` e, quando disponível no ambiente, `bootstrap-notes-reference`.
 - Faça no máximo 2 a 4 perguntas curtas por rodada em formato Sim/Não ou opções numeradas (1/2/3). Evite perguntas abertas longas quando puder sugerir opções objetivas.
 
 ## 3. Pontos Obrigatórios a Fechar
@@ -33,7 +33,7 @@ Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec 
 - Flag de interface visual (`requires_ui_mock: true | false`): defina `true` sempre que houver criação ou alteração de telas, componentes de interface ou fluxos visuais; `false` para entregas puramente de backend, dados, CLI ou infraestrutura.
 - Restrições conhecidas, dependências externas e riscos principais.
 
-## 4. Registro e Fechamento (Via Inspeção Direta de `specs/`)
+## 4. Registro e Fechamento
 1. Crie ou atualize `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` com o frontmatter YAML canônico:
    ```yaml
    ---
