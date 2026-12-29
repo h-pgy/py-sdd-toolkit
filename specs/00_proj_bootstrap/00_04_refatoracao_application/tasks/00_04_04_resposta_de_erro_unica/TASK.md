@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: task
 spec_version: 1
 depends_on:
@@ -72,16 +72,16 @@ tests/
 
 ## 5. Snippets
 
-**Campos novos do `ApplicationError`.** Não entram no construtor: quem levanta o erro não os conhece. O caso de uso os preenche na task 07; até lá ficam vazios.
+**Campos novos do `ApplicationError`** (`application/error_handling/exceptions.py`). Não entram no construtor: quem levanta o erro não os conhece. O caso de uso os preenche na task 07; até lá ficam vazios.
 
 ```python
 class ApplicationError(Exception):
-    context: WorkflowContext | None
-    state: StateSnapshot | None
-    warnings: tuple[WarningItem, ...]
+    context: WorkflowContext | None = None
+    state: StateSnapshot | None = None
+    warnings: tuple[WarningItem, ...] = ()
 ```
 
-**Conversão.** Exceção que não é `ApplicationError` vira `INTERNAL_ERROR`, sem levar contexto nem avisos. Campo vazio vira o valor padrão do envelope.
+**Conversão** (`cli/formatters/error.py`). Exceção que não é `ApplicationError` vira `INTERNAL_ERROR`, sem levar contexto nem avisos. Campo vazio vira o valor padrão do envelope.
 
 ```python
 def build_error_result(command: str, exc: Exception) -> ExecutionResult[Never]:
@@ -107,7 +107,7 @@ def build_error_result(command: str, exc: Exception) -> ExecutionResult[Never]:
     )
 ```
 
-**Emissor.** O traceback só sai em exceção inesperada, porque `ApplicationError` já traz código e mensagem. `CliBootstrapErrorHandler` faz o mesmo, com o comando `bootstrap`.
+**Emissor** (`cli/router/emitters/emitter.py`). O traceback só sai em exceção inesperada, porque `ApplicationError` já traz código e mensagem. `CliBootstrapErrorHandler` faz o mesmo, com o comando `bootstrap`.
 
 ```python
 def emit_error(self, action: str, exc: Exception, *, io: CliIO) -> int:
