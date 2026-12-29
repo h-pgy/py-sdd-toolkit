@@ -68,9 +68,9 @@ Teste travado só muda ou sai nos casos abaixo, com a mudança escrita e aprovad
 
 | Caso | O que fazer |
 |---|---|
-| O teste contradiz a `TASK.md` | Pare, mostre o erro e peça o "Sim" antes de corrigir |
+| O teste contradiz a `TASK.md` ou a `SPEC.md` | Pare, mostre o erro e peça o "Sim" antes de corrigir |
 | Um comportamento da `TASK.md` ficou sem teste | Pare, proponha o teste e peça o "Sim". Ele precisa falhar sem a implementação |
 | Uma `task` troca um contrato | A `TASK.md` lista os testes que saem ou são reescritos e por quê. A troca acontece na fase Red |
 | Um `refactor` move ou renomeia | A `TASK.md` lista os arquivos. Mudam só caminho, imports e nomes. Prove com a contagem de testes coletados, igual antes e depois, e com o diff de cada arquivo, sem asserção alterada |
 
-Depois de mudar, regrave o hash e cite a mudança no resumo final. Em `refactor`, inclua a lista antes -> depois.
+Depois de mudar, regrave o hash em `<spec_dir>/tests.sha256` (ao mover ou renomear, remova a linha do caminho antigo) e cite a mudança no resumo final. Em `refactor`, inclua a lista antes -> depois.

@@ -13,7 +13,7 @@ description: >-
 2. Leia `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para esta spec.
 3. Se `guidelines/project/architecture.md` não existir ou contradisser o padrão, avise o usuário antes de escrever a `SPEC.md`.
 4. Acione `sdd-code-discovery` para criar ou atualizar `CODIGO_RELACIONADO.md`.
-5. Se a `SPEC.md` já existe, parta dela: em `draft`, complete e reapresente; em `needs_review`, concilie os contratos com o que mudou no repositório e, se já houver task em `done`, suba `spec_version` e registre a mudança.
+5. Se a `SPEC.md` já existe, parta dela: em `draft`, complete e reapresente; em `needs_review`, concilie os contratos com o repositório e, se mudar contrato com task já em `done`, suba `spec_version` e registre a mudança.
 
 ## 2. Escrever a `SPEC.md`
 ```yaml
@@ -31,13 +31,13 @@ Escreva curto e direto. Nos blocos de código, informe a linguagem na abertura (
 5. Interface (só com `requires_ui_mock: true`): referência ao `MOCK.md`, itens do Design System reutilizados, delta a promover e contrato entre UI e backend. Se uma restrição técnica inviabilizar o mock, avise antes de fechar a spec.
 6. Restrições não funcionais que se aplicam.
 7. Critérios de aceite, no formato `- [ ] 1. ...`, cada um verificável por teste, comando ou inspeção.
-8. Painel de tasks: marcadores `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->`, vazios.
+8. Painel de tasks: marcadores `<!-- SDD-TASKS-START -->` e `<!-- SDD-TASKS-END -->`, vazios (em revisão, preserve o painel existente).
 9. Registro de versões: tabela `Versão | Data | Alterações` entre `<!-- SDD-VERSIONS-START -->` e `<!-- SDD-VERSIONS-END -->`. A `SPEC.md` é sempre um arquivo só.
 
 Não quebre em tasks nem escreva teste ou código nesta etapa.
 
 ## 3. Aprovar
 1. Apresente a `SPEC.md` e peça `Sim / Não`.
-2. Com o "Sim", ponha a `SPEC.md` em `approved` e grave `base_commit` (`git rev-parse HEAD`) só se estiver vazio. Em revisão de spec, preserve o valor original.
+2. Com o "Sim", ponha a `SPEC.md` em `approved` e grave `base_commit` (`git rev-parse HEAD`) só se estiver vazio (em revisão, preserve o original). Se mudou contrato, volte para `draft` o `REVIEW.md` (se em `approved`, preservando `reviewed_commit`) e as tasks pendentes afetadas.
 3. Com `requires_ui_mock: true`, promova agora o delta do `MOCK.md` para `guidelines/project/design_system.md`.
 4. Ponha em `needs_review` as outras specs abertas cujo contrato ou premissa esta spec mudou, e liste-as ao usuário.

@@ -12,10 +12,8 @@ description: >-
 ## Escopo e Limites
 Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec e as decisões macro com mínimo esforço de digitação do usuário. Nesta etapa você NÃO escreve `SPEC.md`, NÃO cria tasks, NÃO escreve testes e NÃO implementa código.
 
-## 1. Verificação Prévia, Branch Git e Regra da Âncora Arquitetural Única
-1. Execute `git branch --show-current` (somente leitura) para verificar a branch ativa.
-   - A branch NÃO pode ser `main` ou `master`, e deve corresponder ao nome exato do épico alvo (`<EE>_<epico>`, espelhando `specs/<EE>_<epico>/`).
-   - Se divergir ou estiver em `main`/`master`, PARE e oriente o usuário humano a criar ou trocar para a branch `<EE>_<epico>` antes de prosseguir (NUNCA execute `git checkout`).
+## 1. Verificação Prévia e Regra da Âncora Arquitetural Única
+1. Confira o gate comum (`sdd-workflow`, seção 3): a branch ativa deve corresponder ao épico alvo (`<EE>_<epico>`, nunca `main`/`master`).
 2. Antes de perguntar, verifique se já existe um `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md` rascunho/placeholder. Se existir, leia-o integralmente e continue a partir dele sem recomeçar do zero.
 3. **Regra da Âncora Arquitetural Única por Spec:** toda spec deve escolher **exatamente 1** entre os 4 tipos objetivos abaixo (nunca misturando mais de 1 âncora na mesma spec):
    - **Vertical (Feature):** exatamente `1` `application/use_cases/<caso_de_uso>/` (+ exposição em `<interface>/` e apenas módulos exclusivos dela em `domain/`/`integrations/`/`utils/`).
@@ -46,4 +44,4 @@ Defina o problema, o objetivo da funcionalidade, a âncora arquitetural da spec 
    (Ajuste `requires_ui_mock: true` quando houver UI.)
 2. Pergunte objetivamente: "A ideação está aprovada para fecharmos? (Sim / Não)".
 3. Após confirmação explícita (`Sim`), atualize para `status: approved` no frontmatter de `specs/<EE>_<epico>/<EE>_<SS>_<spec>/IDEACAO.md`.
-4. NUNCA execute `git commit`. Oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-ui-mock` (se `requires_ui_mock: true`) ou `sdd-planning` (se `requires_ui_mock: false`).
+4. Encerre seguindo `sdd-workflow` (seção 1), apontando `sdd-ui-mock` (se `requires_ui_mock: true`) ou `sdd-planning` (se `false`).

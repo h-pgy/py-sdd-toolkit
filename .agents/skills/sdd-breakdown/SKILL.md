@@ -11,9 +11,9 @@ description: >-
 
 ## 1. Antes de começar
 - Confira o gate comum (`sdd-workflow`, seção 3).
-- Task que está no painel da `SPEC.md` já teve a divisão validada: se faltar a `TASK.md` dela, vá direto à seção 4.
-- Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para estas tasks. Se faltar código relacionado, complemente com `sdd-code-discovery`.
+- Leia `SPEC.md`, `CODIGO_RELACIONADO.md`, `REVIEW.md` (se existir), `guidelines/project/architecture.md` e os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` indicar para estas tasks. Se faltar código relacionado, complemente com `sdd-code-discovery`.
 - Para escrever os snippets, abra também os que `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicar.
+- Task que está no painel da `SPEC.md` já teve a divisão validada: se faltar a `TASK.md` dela, pule as seções 2 e 3 e vá direto à seção 4.
 
 ## 2. Fatiar
 Ordene de dentro para fora, sem ciclo, e escolha o tipo:
@@ -26,7 +26,7 @@ Ordene de dentro para fora, sem ciclo, e escolha o tipo:
 | `chore` | Documentação, configuração ou deploy sem lógica testável | Nenhum novo |
 
 Cada `task` cobre no máximo uma unidade:
-1. uma operação em `domain/<grupo>/<operacao>/` ou um item de `domain/<grupo>/shared/<nome>/` (extrair regra de uma operação pronta é `task`, porque pede teste novo);
+1. uma operação em `domain/<grupo>/<operacao>/` ou um item de `domain/<grupo>/shared/<nome>/` (extrair regra de operação pronta é `task`, pede teste novo e lista o `service.py` antigo em `allowed_existing_files`);
 2. uma integração em `integrations/<recurso>/`;
 3. um módulo em `utils/<tema>.py`;
 4. um caso de uso em `application/use_cases/<caso_de_uso>/`;
@@ -41,7 +41,7 @@ Antes de escrever qualquer `TASK.md`, mostre:
 - qual task atende cada critério de aceite da `SPEC.md` e qual critério ficou sem task;
 - o que o usuário precisa conferir, como task grande (mais de ~15 testes) ou pequena demais, unidade do tipo 6 ou ordem que poderia ser outra.
 
-Pergunte "A divisão está certa em tamanho, cobertura e ordem?" e ajuste até o "Sim", que não aprova o conteúdo de nenhuma task. Com ele, registre as tasks em `draft` no painel da `SPEC.md` (`Task`, `Entrega`, `Tipo`, `Spec Version`, `Depende de`, `Status`).
+Pergunte "A divisão está certa em tamanho, cobertura e ordem?" e ajuste até o "Sim", que não aprova o conteúdo de nenhuma task. Com ele, registre as tasks em `draft` no painel da `SPEC.md` (`Task` no formato `<EE>_<SS>_<TT>_<nome>`, `Entrega`, `Tipo`, `Spec Version`, `Depende de`, `Status`).
 
 ## 4. Escrever a `TASK.md`
 Em `tasks/<EE>_<SS>_<TT>_<nome>/TASK.md`:
@@ -73,8 +73,8 @@ Se a escrita mostrar que a divisão estava errada, volte à seção 3. Ao termin
 
 ## 5. Spec revisada, contrato ou divisão que muda
 - Toda task nova ou dividida de outro jeito passa pela seção 3.
-- Se `REVIEW.md` estiver em `approved`, ao criar a task volte-o para `draft` e a `SPEC.md` para `approved`.
-- Item `[x]` de `Bugfixes` (ou grupo coeso deles) vira `bugfix`; de `Refatoração`, `refactor`. Anote a task ao lado do item: `- [x] B1. ... -> <EE>_<SS>_<TT>`.
+- Ao criar a task, se `SPEC.md` estiver em `done`, volte-a para `approved`; se `REVIEW.md` estiver em `approved`, volte-o para `draft` (preservando `reviewed_commit`).
+- Item `[x]` de `Bugfixes` (ou grupo coeso) vira `bugfix` e de `Refatoração`, `refactor` — salvo documentação/skills (`chore`) e extração para `shared/` (`task`), conforme a seção 2. Anote a task ao lado: `- [x] B1. ... -> <EE>_<SS>_<TT>`.
 - Muda contrato o que contradiz o escopo, os contratos ou os critérios de aceite da `SPEC.md`. Trocar um componente interno não conta.
-- Se mudar contrato, a `SPEC.md` volta para `draft` até o "Sim". Com task já em `done`, suba `spec_version` e registre a mudança em uma linha no Registro de Versões; sem nenhuma, corrija no lugar. Só então proponha a divisão.
+- Se mudar contrato, a `SPEC.md` volta para `draft` (preservando `base_commit`) até o "Sim". Com task já em `done`, suba `spec_version` e registre a mudança em uma linha no Registro de Versões; sem nenhuma, corrija no lugar. Só então proponha a divisão.
 - Acerte as tasks pendentes que a mudança afeta e volte-as para `draft`.

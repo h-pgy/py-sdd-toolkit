@@ -14,7 +14,7 @@ background: false
 
 ## 1. Limites
 - Só leitura: não corrija nada, não mude `status` e não escolha a próxima etapa.
-- Todo valor sai de um comando da seção 2. Do painel da `SPEC.md`, use só os nomes das tasks, nunca o status.
+- Todo valor sai de um comando da seção 2 (exceto a leitura do Registro de Versões na seção 3.4). Do painel da `SPEC.md`, use só os nomes das tasks, nunca o status.
 - Não deduza: arquivo ou campo que falta sai como `ausente`.
 
 ## 2. Coletar
@@ -70,9 +70,9 @@ Spec detalhada: <EE>_<SS>_<spec>
 - No painel, sem `TASK.md`: <tasks, ou "nenhuma">
 - Hashes dos testes: ok | falhou em <arquivos> | sem arquivo
 
-| Task | Tipo | fast_track | status | TESTS.md | Liberada |
-|---|---|---|---|---|---|
-| <EE>_<SS>_<TT> | <tipo> | <sim ou não> | <status> | <status, ou "-" em refactor e chore> | sim, ou não: <motivo> |
+| Task | Tipo | Versão | fast_track | status | TESTS.md | Liberada |
+|---|---|---|---|---|---|---|
+| <EE>_<SS>_<TT> | <tipo> | <spec_version> | <sim ou ausente> | <status> | <status, ou "-" em refactor, chore e fast_track> | sim, ou não: <motivo> |
 
 Bloqueios: <lista com o arquivo de cada um, ou "nenhum">
 ```

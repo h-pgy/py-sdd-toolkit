@@ -1,9 +1,9 @@
 ---
 name: sdd-review
 description: >-
-  Etapa 6 do SDD (review) em modo manual (sem CLI), em sessão limpa e somente
-  leitura, quando todas as tasks estão prontas. Compara a SPEC.md com o diff
-  desde a última revisão, aciona sdd-architecture-check e gera o REVIEW.md.
+  Etapa 6 do SDD (review) em modo manual (sem CLI), em sessão limpa, sem alterar
+  código nem teste, quando todas as tasks estão prontas. Compara a SPEC.md com o
+  diff desde a última revisão, aciona sdd-architecture-check e gera o REVIEW.md.
 ---
 
 # Review (`sdd-review`, etapa 6)
@@ -13,7 +13,7 @@ description: >-
 2. Não altere código nem teste. Escreva só em `REVIEW.md` e, ao fechar a spec, em `SPEC.md`.
 
 ## 2. Juntar evidências
-1. Leia a `SPEC.md` inteira. Rode `git diff <intervalo> -- ':!specs/'` com o "Diff do review" do relatório de `sdd-define-state`; se a origem estiver `ausente`, pare. Inclua o que ainda não foi commitado (`git status --short`, `git diff`).
+1. Leia a `SPEC.md` inteira. Rode `git diff <intervalo> -- ':!specs/'` com o "Diff do review" do relatório de `sdd-define-state`; se a origem estiver `ausente`, pare. Inclua o que ainda não foi commitado (`git status --short`, `git diff`, `git diff --cached`).
 2. Acima de ~2.000 linhas (`--shortstat`), revise em partes, por camada ou grupo de tasks.
 3. Acione `sdd-architecture-check` sobre o mesmo diff, em subagente se houver, e não repita a auditoria dela.
 4. Para cada critério de aceite da `SPEC.md`, ache a evidência: teste, arquivo ou comando.

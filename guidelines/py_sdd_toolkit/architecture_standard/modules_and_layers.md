@@ -6,15 +6,7 @@ Guia detalhado dos papéis canônicos de arquivo, fachada em 1 nível e rigor gr
 
 ## 1. Papéis Canônicos de Arquivo (Opcionais, Exceto `dtos.py` em `domain/`)
 
-Crie cada arquivo somente quando houver conteúdo conceitual real — nunca crie arquivos vazios ou fragmentados por mera simetria:
-
-- **`dtos.py`:** envelopes tipados e imutáveis de fronteira (`<Operacao>Input`, `<Operacao>Output`, `pydantic.BaseModel(frozen=True)`).
-- **`models.py`:** entidades, *value objects* e estruturas de dados do negócio (`BaseModel(frozen=True)` quando valida/serializa; `@dataclass(frozen=True)` para estruturas internas leves).
-- **`protocols.py`:** contratos de comportamento via `typing.Protocol` para fronteiras de I/O em `domain/` ou no caso de uso (ou polimorfismo real com múltiplas implementações).
-- **`constants.py`:** enums (`Enum`/`StrEnum`) e constantes globais estritamente imutáveis (`Final`, `tuple`, `frozenset`, `MappingProxyType`, literais).
-- **`exceptions.py`:** exceções locais herdando da stdlib Python (em `domain/` e `integrations/`) ou da hierarquia de `application/`.
-
-Consulte [../code_conventions/dtos_and_models.md](../code_conventions/dtos_and_models.md), [../code_conventions/config_and_globals.md](../code_conventions/config_and_globals.md) e [../code_conventions/exceptions.md](../code_conventions/exceptions.md) para detalhes de escrita.
+Os arquivos canônicos (`dtos.py`, `models.py`, `protocols.py`, `constants.py`, `exceptions.py`) são opcionais — exceto `dtos.py` em `domain/` — e criados apenas com conteúdo real (criação e promoção a subpacote: [../code_conventions/granularity.md](../code_conventions/granularity.md)). Detalhes de escrita: [../code_conventions/dtos_and_models.md](../code_conventions/dtos_and_models.md), [../code_conventions/config_and_globals.md](../code_conventions/config_and_globals.md) e [../code_conventions/exceptions.md](../code_conventions/exceptions.md).
 
 ---
 
@@ -37,12 +29,8 @@ Regras de negócio puras, isoladas de infraestrutura e organizadas por `<grupo>/
   - Só o próprio grupo o importa, além do `composer.py`, que o monta quando ele depende de I/O. Seus DTOs não aparecem na saída da operação.
 - **Isolamento da operação (`domain/<grupo>/<operacao>/`):**
   - Importa apenas `utils/`, `domain/<grupo>/{models,constants}.py`, `domain/<grupo>/shared/`, stdlib e tipos puros — nunca outras operações de `domain/`, nem `integrations/`, `application/` ou `<interface>/`.
-  - Usa `dtos.py` (`frozen=True`) na fronteira (`<Operacao>Input` e `<Operacao>Output`), evitando `dict` genérico, múltiplos argumentos soltos ou vazamento de modelos externos.
-  - Declara toda dependência externa ou de I/O por meio de `typing.Protocol` em `protocols.py`.
-- **`service.py` — Classe Callable vs. Função Nomeada:**
-  - Operações compostas ou com dependências injetadas no `__init__` usam uma classe callable em `service.py`: recebe dependências no `__init__`, executa via `__call__(self, input_dto: <Operacao>Input) -> <Operacao>Output` como roteiro semântico e mantém auxiliares privados (`_helper`, sem expor outros métodos públicos além de `__call__`).
-  - Operações puras, *stateless* (sem DI no `__init__`) e curtas (~10–15 linhas) **devem** ser funções nomeadas em vez de classes cerimoniais com `__call__` (ver [../code_conventions/classes.md](../code_conventions/classes.md) e [../code_conventions/functions_and_methods.md](../code_conventions/functions_and_methods.md)).
-- Qualquer arquivo pode ser promovido a subpacote com `__init__.py` seguindo SRP + OCP (ver [../code_conventions/granularity.md](../code_conventions/granularity.md)).
+  - Fronteira obrigatória em `dtos.py` e toda dependência externa ou de I/O declarada via `typing.Protocol` em `protocols.py` (ver [../code_conventions/dtos_and_models.md](../code_conventions/dtos_and_models.md)).
+- **`service.py`:** classe callable com `__call__` ou função nomeada conforme complexidade e DI (ver [../code_conventions/functions_and_methods.md](../code_conventions/functions_and_methods.md)).
 
 ---
 
@@ -52,8 +40,8 @@ Adaptadores para recursos externos (banco de dados, Git, filesystem, APIs HTTP, 
 
 - **Arquivo principal `client.py`:** admite classe com `__call__` ou métodos coesos do recurso, ou função simples quando a integração for direta.
 - **DTOs pragmáticos:** mantém `dtos.py` tipados (`frozen=True`) para integrações estruturadas ou complexas, dispensando DTO wrapper de 1 campo para métodos triviais sobre um tipo básico.
-- **Sem cerimônia de DI interna:** dispensa `composer.py` próprio e dispensa `protocols.py` interno para embrulhar o próprio `client.py` (protocolos de abstração de I/O vivem no consumidor, em `domain/` ou no caso de uso, quando necessário).
-- **Exceções e dependências:** lança exceções semânticas herdando da stdlib Python (`exceptions.py` opcional) e importa apenas `utils/` e bibliotecas externas — nunca `domain/`, `application/` ou `<interface>/`.
+- **Sem cerimônia de DI interna:** dispensa `composer.py` próprio e dispensa `protocols.py` interno para embrulhar o próprio `client.py` (protocolos de abstração de I/O vivem no consumidor, em `domain/` ou no caso de uso que chama o client direto).
+- **Dependências:** importa apenas `utils/` e bibliotecas externas — nunca `domain/`, `application/` ou `<interface>/` (exceções locais: ver [../code_conventions/exceptions.md](../code_conventions/exceptions.md)).
 
 ---
 
