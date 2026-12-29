@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 spec_version: 4
 base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
 ---
@@ -158,19 +158,19 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 
 ## 6. Critérios de Aceite Macro
 
-- [ ] 1. Toda combinação de estado tem próximo passo na tabela de `sdd-workflow` ou cai no "pare e descreva o estado".
-- [ ] 2. Nenhum frontmatter em `specs/` e nenhuma skill ou guideline usa os campos que saíram (4.1).
-- [ ] 3. Há caminho escrito e aprovado para mudar teste travado nos quatro casos de 4.3, em `sdd-breakdown`, `sdd-tdd`, `sdd-implementation` e `sdd-refactor`.
-- [ ] 4. Task criada depois do review leva a um novo review, que parte de `reviewed_commit`.
-- [ ] 5. Bugfix que não muda contrato cabe em uma sessão, com uma aprovação.
-- [ ] 6. As contradições C1 a C14 têm uma regra só, conferida uma a uma na task 05.
-- [ ] 7. O ruff aceita o marcador `# sdd-task:` acima de 100 colunas e continua recusando outras linhas longas.
-- [ ] 8. O Claude Code e o Antigravity recusam os oito comandos listados na task 02, a partir de uma lista só.
-- [ ] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 07.
-- [ ] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
-- [ ] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
-- [ ] 12. `src/` e `tests/` não mudaram, e os dois comandos do projeto passam.
-- [ ] 13. `sdd-breakdown` pede aprovação só da divisão, e toda task fora do fast-track é aprovada sozinha, em `sdd-task-review`.
+- [x] 1. Toda combinação de estado tem próximo passo na tabela de `sdd-workflow` ou cai no "pare e descreva o estado".
+- [x] 2. Nenhum frontmatter em `specs/` e nenhuma skill ou guideline usa os campos que saíram (4.1).
+- [x] 3. Há caminho escrito e aprovado para mudar teste travado nos quatro casos de 4.3, em `sdd-breakdown`, `sdd-tdd`, `sdd-implementation` e `sdd-refactor`.
+- [x] 4. Task criada depois do review leva a um novo review, que parte de `reviewed_commit`.
+- [x] 5. Bugfix que não muda contrato cabe em uma sessão, com uma aprovação.
+- [x] 6. As contradições C1 a C14 têm uma regra só, conferida uma a uma na task 05.
+- [x] 7. O ruff aceita o marcador `# sdd-task:` acima de 100 colunas e continua recusando outras linhas longas.
+- [x] 8. O Claude Code e o Antigravity recusam os oito comandos listados na task 02, a partir de uma lista só.
+- [x] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 07.
+- [x] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
+- [x] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
+- [x] 12. `src/` e `tests/` não mudaram, e os dois comandos do projeto passam.
+- [x] 13. `sdd-breakdown` pede aprovação só da divisão, e toda task fora do fast-track é aprovada sozinha, em `sdd-task-review`.
 
 ---
 
