@@ -229,6 +229,18 @@ def build_cli_runner(
 ## 7. Painel de Tasks
 
 <!-- SDD-TASKS-START -->
+| Task | Entrega | Tipo | Spec Version | Depende de | Status |
+|---|---|---|---|---|---|
+| [00_04_01_documentos_do_projeto](tasks/00_04_01_documentos_do_projeto/TASK.md) | `architecture.md` e `testing.md` completos, com aviso de transição | `chore` | `1` | `-` | `draft` |
+| [00_04_02_testes_ponta_a_ponta](tasks/00_04_02_testes_ponta_a_ponta/TASK.md) | Proteção pela `main` e pela `main_agent`, com ação de teste em fixture única | `task` | `1` | `00_04_01_documentos_do_projeto` | `draft` |
+| [00_04_03_mover_para_application](tasks/00_04_03_mover_para_application/TASK.md) | `app/` vira `application/`, com testes, imports e marcadores | `refactor` | `1` | `00_04_02_testes_ponta_a_ponta` | `draft` |
+| [00_04_04_resposta_de_erro_unica](tasks/00_04_04_resposta_de_erro_unica/TASK.md) | Uma só conversão de exceção em resposta, com o `command` certo | `task` | `1` | `00_04_03_mover_para_application` | `draft` |
+| [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `draft` |
+| [00_04_06_execucao_sem_estado](tasks/00_04_06_execucao_sem_estado/TASK.md) | `UseCaseExecution`, `add_warning()` e rollback também no Ctrl+C | `task` | `1` | `00_04_05_proxima_acao_tolerante` | `draft` |
+| [00_04_07_erro_sobe_do_caso_de_uso](tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md) | `run()` só devolve sucesso e o erro sobe com contexto, estado e avisos | `task` | `1` | `00_04_04_resposta_de_erro_unica`, `00_04_06_execucao_sem_estado` | `draft` |
+| [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `use_case_factory`, `build_shared_context()` e fachadas vazias | `task` | `1` | `00_04_07_erro_sobe_do_caso_de_uso` | `draft` |
+| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `1` | `00_04_04_resposta_de_erro_unica` | `draft` |
+| [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `1` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---
