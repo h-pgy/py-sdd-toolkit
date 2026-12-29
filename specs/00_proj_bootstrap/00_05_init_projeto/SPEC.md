@@ -390,4 +390,5 @@ Não aplicável (`requires_ui_mock: false`).
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-17` | Versão inicial da especificação (revisada e conciliada em `2026-12-23` com os contratos da Spec `00_01_contratos_cli` antes da aprovação/breakdown). |
+| `1` | `2026-12-29` | Revisão pedida pela `00_04_refatoracao_application` (versão `1`): `app/` vira `application/`; `BaseContainer` e `BaseOrchestrator` dão lugar a `BaseComposer`; `ReversibleCommand` sai (usar `BaseCommand`); `self._run_command` e `self._warnings` viram `execution.run_command()` e `execution.add_warning()`; o caso de uso levanta o erro em vez de devolver resultado de erro; `cli/router/` e as factories saem, e o binding entra em `build_cli_runner()`. Contratos na `SPEC.md` dela, seção 4. |
 <!-- SDD-VERSIONS-END -->

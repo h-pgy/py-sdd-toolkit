@@ -140,4 +140,5 @@ cli/ (parse de JSON de entrada + impressao de JSON simples de saida)
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-15` | Versão inicial da especificação. |
+| `1` | `2026-12-29` | Revisão pedida pela `00_04_refatoracao_application` (versão `1`): `app/` vira `application/`, e `BaseComposer` substitui container e orchestrator. Os caminhos `app/`, `app/orchestrators/` e `app/container.py` deixam de valer. Contratos na `SPEC.md` dela, seção 4. |
 <!-- SDD-VERSIONS-END -->
