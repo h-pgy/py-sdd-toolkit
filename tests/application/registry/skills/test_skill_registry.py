@@ -53,7 +53,7 @@ def test_skill_exceptions_inherit_expected_hierarchy_and_codes() -> None:
     assert "sdd-planning" in str(duplicate)
 
 
-def test_skill_registry_registers_queries_lists_and_validates_skills() -> None:
+def test_skill_registry_registers_queries_and_lists_skills() -> None:
     registry = SkillRegistry()
     tdd_skill = SkillDescriptor(name="sdd-tdd", description="Etapa de testes TDD.")
     impl_skill = SkillDescriptor(name="sdd-implementation", description="Etapa Green.")
@@ -73,14 +73,11 @@ def test_skill_registry_registers_queries_lists_and_validates_skills() -> None:
     assert isinstance(registry.skills, tuple)
     assert registry.skills == (tdd_skill, impl_skill)
 
-    registry.validate_skill(tdd_skill)
-
 
 def test_skill_registry_rejects_duplicate_registration_and_unknown_skills() -> None:
     registry = SkillRegistry()
     original = SkillDescriptor(name="sdd-tdd", description="Descricao original.")
     duplicate = SkillDescriptor(name="sdd-tdd", description="Descricao duplicada.")
-    unknown = SkillDescriptor(name="skill-inexistente", description="Nao registrada.")
 
     registry.register(original)
 
@@ -91,9 +88,6 @@ def test_skill_registry_rejects_duplicate_registration_and_unknown_skills() -> N
 
     with pytest.raises(SkillNotFoundError):
         registry.get("skill-inexistente")
-
-    with pytest.raises(SkillNotFoundError):
-        registry.validate_skill(unknown)
 
 
 def test_skill_registry_batch_setter_replaces_atomically_and_rejects_duplicates() -> None:

@@ -3,22 +3,21 @@ import sys
 from typing import Any, ClassVar
 
 import pytest
+from pydantic import BaseModel
 
 import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.base as base_pkg
 import py_sdd_toolkit.application.base.use_case as use_case_pkg
+from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.command_executor import CommandExecutor
 from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
-from py_sdd_toolkit.application.base.use_case.ports import (
-    LoggerPort,
-    NextActionValidatorPort,
-    SkillValidatorPort,
-)
+from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
 from py_sdd_toolkit.application.commands.base import IrreversibleCommand, ReversibleCommand
+from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -26,7 +25,8 @@ from py_sdd_toolkit.application.error_handling.exceptions import (
     InternalApplicationError,
 )
 from py_sdd_toolkit.application.error_handling.models import ErrorViolation
-from py_sdd_toolkit.application.registry.skills.exceptions import SkillNotFoundError
+from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
+from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
@@ -54,18 +54,26 @@ class _FakeLogger:
         self.exceptions.append((msg, args))
 
 
-class _FakeActionRegistry:
-    def __init__(self, registered_actions: set[str]) -> None:
-        self._registered_actions = registered_actions
-        self.validated: list[NextAction] = []
+def _make_action_registry(action: str) -> ActionRegistry:
+    def _unused_factory(context: SharedContext) -> BaseOrchestrator[Any, Any]:
+        raise NotImplementedError
 
-    def validate_next_action(self, next_action: NextAction) -> None:
-        self.validated.append(next_action)
-        if not next_action.is_external and next_action.action not in self._registered_actions:
-            raise BlockedActionError(
-                code=ErrorCode.INVALID_ARGUMENT,
-                message=f"Ação não registrada: '{next_action.action}'.",
-            )
+    registry = ActionRegistry()
+    registry.register(
+        ActionDescriptor(
+            action=action,
+            description="Ação de teste.",
+            input_model=BaseModel,
+            orchestrator_factory=_unused_factory,
+        )
+    )
+    return registry
+
+
+def _make_skill_registry(skill: SkillDescriptor) -> SkillRegistry:
+    registry = SkillRegistry()
+    registry.register(skill)
+    return registry
 
 
 class _CustomInitialState(AbstractState):
@@ -633,152 +641,131 @@ def test_use_case_logger_factory_rejects_unsupported_logger_type() -> None:
     assert "stdout" in exc_info.value.message
 
 
-def test_next_action_validator_accepts_none_unconfigured_registries_and_valid_next_action() -> None:
-    skill = SkillDescriptor(name="sdd-implementation", description="Etapa 5 Green Phase")
-    skill_registry = SkillRegistry()
-    skill_registry.register(skill)
-    skill_validator_port: SkillValidatorPort = skill_registry
-    action_registry = _FakeActionRegistry({"implement"})
+class _SuggestingUseCase(BaseUseCase[NextAction, str]):
+    """Roda um comando e sugere, no sucesso, a próxima ação recebida na entrada."""
 
-    unconfigured = NextActionValidator()
-    assert unconfigured(None) is None
+    def __init__(self, events: list[str], *, action_registry: ActionRegistry) -> None:
+        super().__init__(logger=_FakeLogger(), action_registry=action_registry)
+        self._events = events
+        self._suggested: NextAction | None = None
 
-    no_skill_action = NextAction(actor=ActionActor.AGENT, action="implement")
-    assert unconfigured(no_skill_action) == no_skill_action
+    @property
+    def action(self) -> str:
+        return "suggesting_action"
 
-    configured = NextActionValidator(
-        action_registry=action_registry,
-        skill_registry=skill_validator_port,
-    )
-    assert configured(no_skill_action) == no_skill_action
+    def _execute(self, input_dto: NextAction) -> str:
+        self._suggested = input_dto
+        return self._run_command(_RecordingReversibleCommand("cmd1", self._events), "a")
 
-    full_next_action = NextAction(actor=ActionActor.AGENT, action="implement", skill=skill)
-
-    class _NextActionUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "plan_next"
-
-        def _execute(self, input_dto: str) -> str:
-            return input_dto
-
-        def _build_next_action(self, output: str) -> NextAction | None:
-            return full_next_action
-
-    logger = _FakeLogger()
-    result = _NextActionUseCase(
-        logger=logger,
-        action_registry=action_registry,
-        skill_registry=skill_registry,
-    ).run("ok")
-
-    assert result.status is ResultStatus.OK
-    assert result.next_action == full_next_action
-    assert action_registry.validated[-1] == full_next_action
+    def _build_next_action(self, output: str) -> NextAction | None:
+        return self._suggested
 
 
-def test_next_action_validation_failure_on_success_triggers_rollback_and_returns_blocked() -> None:
-    registered_skill = SkillDescriptor(name="sdd-review", description="Etapa 6 Revisão")
-    missing_skill = SkillDescriptor(name="sdd-inexistente", description="Skill ausente")
-    skill_registry = SkillRegistry()
-    skill_registry.register(registered_skill)
-    action_registry = _FakeActionRegistry({"review"})
+class _FailingWithSuggestionUseCase(BaseUseCase[NextAction, None]):
+    """Roda um comando irreversível, se pedido, e falha sugerindo a próxima ação recebida."""
 
-    events_skill: list[str] = []
-
-    class _BadSkillNextActionUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "bad_skill_next"
-
-        def _execute(self, input_dto: str) -> str:
-            self._run_command(_RecordingReversibleCommand("step1", events_skill), input_dto)
-            return input_dto
-
-        def _build_next_action(self, output: str) -> NextAction | None:
-            return NextAction(actor=ActionActor.AGENT, action="review", skill=missing_skill)
-
-    logger = _FakeLogger()
-    skill_result = _BadSkillNextActionUseCase(
-        logger=logger,
-        action_registry=action_registry,
-        skill_registry=skill_registry,
-    ).run("run-1")
-
-    assert events_skill == ["execute:step1:run-1", "undo:step1"]
-    assert skill_result.status is ResultStatus.BLOCKED
-    assert skill_result.error is not None
-    assert skill_result.error.code is ErrorCode.INVALID_ARGUMENT
-
-    events_action: list[str] = []
-
-    class _BadActionNextActionUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "bad_action_next"
-
-        def _execute(self, input_dto: str) -> str:
-            self._run_command(_RecordingReversibleCommand("step1", events_action), input_dto)
-            return input_dto
-
-        def _build_next_action(self, output: str) -> NextAction | None:
-            return NextAction(
-                actor=ActionActor.AGENT,
-                action="unregistered_action",
-                skill=registered_skill,
-            )
-
-    action_result = _BadActionNextActionUseCase(
-        logger=logger,
-        action_registry=action_registry,
-        skill_registry=skill_registry,
-    ).run("run-2")
-
-    assert events_action == ["execute:step1:run-2", "undo:step1"]
-    assert action_result.status is ResultStatus.BLOCKED
-    assert action_result.error is not None
-    assert action_result.error.code is ErrorCode.INVALID_ARGUMENT
-
-
-def test_next_action_validation_runs_on_application_error_next_action() -> None:
-    registered_skill = SkillDescriptor(name="sdd-tdd", description="Etapa 4 TDD")
-    missing_skill = SkillDescriptor(name="sdd-desconhecida", description="Ausente")
-    skill_registry = SkillRegistry()
-    skill_registry.register(registered_skill)
-    action_registry = _FakeActionRegistry({"tdd"})
-
-    valid_next = NextAction(actor=ActionActor.AGENT, action="tdd", skill=registered_skill)
-    invalid_next = NextAction(actor=ActionActor.AGENT, action="tdd", skill=missing_skill)
-
-    class _ErrorWithNextActionUseCase(BaseUseCase[NextAction, None]):
-        @property
-        def action(self) -> str:
-            return "error_with_next"
-
-        def _execute(self, input_dto: NextAction) -> None:
-            raise BlockedActionError(
-                code=ErrorCode.GATE_PRECONDITION_FAILED,
-                message="Pré-condição ausente.",
-                next_action=input_dto,
-            )
-
-    logger = _FakeLogger()
-    ok_error_result = _ErrorWithNextActionUseCase(
-        logger=logger,
-        action_registry=action_registry,
-        skill_registry=skill_registry,
-    ).run(valid_next)
-
-    assert ok_error_result.status is ResultStatus.BLOCKED
-    assert ok_error_result.next_action == valid_next
-    assert action_registry.validated == [valid_next]
-
-    with pytest.raises(SkillNotFoundError):
-        _ErrorWithNextActionUseCase(
-            logger=logger,
+    def __init__(
+        self,
+        *,
+        action_registry: ActionRegistry,
+        skill_registry: SkillRegistry,
+        run_irreversible: bool = False,
+    ) -> None:
+        super().__init__(
+            logger=_FakeLogger(),
             action_registry=action_registry,
             skill_registry=skill_registry,
-        ).run(invalid_next)
+        )
+        self._run_irreversible = run_irreversible
+
+    @property
+    def action(self) -> str:
+        return "failing_action"
+
+    def _execute(self, input_dto: NextAction) -> None:
+        if self._run_irreversible:
+            self._run_command(_RecordingIrreversibleCommand("cmd1", []), "a")
+        raise BlockedActionError(
+            code=ErrorCode.GATE_PRECONDITION_FAILED,
+            message="Pré-condição ausente.",
+            next_action=input_dto,
+        )
+
+
+def test_unregistered_next_action_on_success_keeps_result_and_commands() -> None:
+    events: list[str] = []
+    use_case = _SuggestingUseCase(events, action_registry=_make_action_registry("review"))
+
+    result = use_case.run(NextAction(actor=ActionActor.AGENT, action="desconhecida"))
+
+    assert result.status is ResultStatus.OK
+    assert result.error is None
+    assert result.data == "done:cmd1:a"
+    assert result.next_action is None
+    assert result.warnings == (
+        WarningItem(
+            code="NEXT_ACTION_UNREGISTERED",
+            message="Próxima ação omitida: a ação 'desconhecida' não está registrada.",
+            target="desconhecida",
+        ),
+    )
+    assert events == ["execute:cmd1:a"]
+
+
+def test_next_action_warning_does_not_leak_into_next_run() -> None:
+    use_case = _SuggestingUseCase([], action_registry=_make_action_registry("review"))
+    registered = NextAction(actor=ActionActor.AGENT, action="review")
+
+    first = use_case.run(NextAction(actor=ActionActor.AGENT, action="desconhecida"))
+    second = use_case.run(registered)
+
+    assert [warning.code for warning in first.warnings] == ["NEXT_ACTION_UNREGISTERED"]
+    assert second.warnings == ()
+    assert second.next_action == registered
+
+
+def test_unregistered_next_action_on_error_keeps_original_error() -> None:
+    registered_skill = SkillDescriptor(name="sdd-tdd", description="Etapa 4 TDD")
+    missing_skill = SkillDescriptor(name="sdd-desconhecida", description="Ausente")
+    use_case = _FailingWithSuggestionUseCase(
+        action_registry=_make_action_registry("tdd"),
+        skill_registry=_make_skill_registry(registered_skill),
+        run_irreversible=True,
+    )
+
+    result = use_case.run(
+        NextAction(actor=ActionActor.AGENT, action="tdd", skill=missing_skill)
+    )
+
+    assert result.status is ResultStatus.BLOCKED
+    assert result.error is not None
+    assert result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert result.error.message == "Pré-condição ausente."
+    assert result.next_action is None
+    assert [warning.code for warning in result.warnings] == [
+        "ROLLBACK_IRREVERSIBLE",
+        "NEXT_ACTION_UNREGISTERED",
+    ]
+    assert result.warnings[1] == WarningItem(
+        code="NEXT_ACTION_UNREGISTERED",
+        message="Próxima ação omitida: a skill 'sdd-desconhecida' não está registrada.",
+        target="sdd-desconhecida",
+    )
+
+
+def test_registered_next_action_on_error_is_kept() -> None:
+    skill = SkillDescriptor(name="sdd-tdd", description="Etapa 4 TDD")
+    registered = NextAction(actor=ActionActor.AGENT, action="tdd", skill=skill)
+    use_case = _FailingWithSuggestionUseCase(
+        action_registry=_make_action_registry("tdd"),
+        skill_registry=_make_skill_registry(skill),
+    )
+
+    result = use_case.run(registered)
+
+    assert result.status is ResultStatus.BLOCKED
+    assert result.next_action == registered
+    assert result.warnings == ()
 
 
 def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
@@ -788,8 +775,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
         "LoggerPort": LoggerPort,
         "LoggerType": LoggerType,
         "NextActionValidator": NextActionValidator,
-        "NextActionValidatorPort": NextActionValidatorPort,
-        "SkillValidatorPort": SkillValidatorPort,
         "StatePreconditionValidator": StatePreconditionValidator,
         "UseCaseErrorHandler": UseCaseErrorHandler,
         "UseCaseLoggerFactory": UseCaseLoggerFactory,
@@ -806,8 +791,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
     expected_app_reexports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
         "LoggerPort": LoggerPort,
-        "NextActionValidatorPort": NextActionValidatorPort,
-        "SkillValidatorPort": SkillValidatorPort,
     }
     assert set(expected_app_reexports.keys()).issubset(set(app_pkg.__all__))
     for symbol_name, expected_obj in expected_app_reexports.items():

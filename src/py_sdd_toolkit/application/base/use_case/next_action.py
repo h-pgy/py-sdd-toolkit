@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_08_ciclo_de_vida_app/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 """Colaborador callable para validação de NextAction contra registries."""
 
 from py_sdd_toolkit.application.base.use_case.ports import (
@@ -6,6 +7,7 @@ from py_sdd_toolkit.application.base.use_case.ports import (
     SkillValidatorPort,
 )
 from py_sdd_toolkit.application.results.models.next_action import NextAction
+from py_sdd_toolkit.application.results.models.warning import WarningItem
 
 
 class NextActionValidator:
@@ -20,7 +22,9 @@ class NextActionValidator:
         self._action_registry = action_registry
         self._skill_registry = skill_registry
 
-    def __call__(self, next_action: NextAction | None) -> NextAction | None:
+    def __call__(
+        self, next_action: NextAction | None
+    ) -> tuple[NextAction | None, tuple[WarningItem, ...]]:
         if next_action is None:
             return None
         if self._action_registry is not None:

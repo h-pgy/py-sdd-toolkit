@@ -9,8 +9,7 @@ import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.registry as registry_pkg
 import py_sdd_toolkit.application.registry.actions as actions_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
-from py_sdd_toolkit.application.base.use_case import BaseUseCase, NextActionValidator
-from py_sdd_toolkit.application.base.use_case.ports import NextActionValidatorPort
+from py_sdd_toolkit.application.base.use_case import BaseUseCase
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -23,7 +22,6 @@ from py_sdd_toolkit.application.registry.actions.exceptions import (
 from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import AbstractSpecState, NeutralState
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
@@ -182,53 +180,6 @@ def test_action_registry_generates_deterministic_input_schema_and_fails_for_unkn
 
     with pytest.raises(ActionNotFoundError):
         registry.input_schema("desconhecida")
-
-
-def test_action_registry_validates_internal_next_actions_and_satisfies_validator_port() -> None:
-    registry = ActionRegistry()
-    registry.register(_make_descriptor("gate"))
-
-    validator_port: NextActionValidatorPort = registry
-    next_action_validator = NextActionValidator(action_registry=validator_port)
-
-    agent_next = NextAction(actor=ActionActor.AGENT, action="gate")
-    human_next = NextAction(actor=ActionActor.HUMAN, action="gate")
-    unknown_next = NextAction(actor=ActionActor.AGENT, action="desconhecida")
-
-    registry.validate_next_action(agent_next)
-    registry.validate_next_action(human_next)
-    assert next_action_validator(agent_next) == agent_next
-    assert next_action_validator(human_next) == human_next
-
-    with pytest.raises(ActionNotFoundError):
-        registry.validate_next_action(unknown_next)
-
-    with pytest.raises(ActionNotFoundError):
-        next_action_validator(unknown_next)
-
-
-def test_action_registry_validates_external_next_actions_for_human_and_rejects_agent() -> None:
-    registry = ActionRegistry()
-
-    human_external = NextAction(
-        actor=ActionActor.HUMAN,
-        action="git commit",
-        is_external=True,
-    )
-    registry.validate_next_action(human_external)
-
-    agent_external = NextAction.model_construct(
-        actor=ActionActor.AGENT,
-        action="git commit",
-        params={},
-        skill=None,
-        is_external=True,
-    )
-    with pytest.raises(BlockedActionError) as exc_info:
-        registry.validate_next_action(agent_external)
-
-    assert exc_info.value.status is ResultStatus.BLOCKED
-    assert exc_info.value.code is ErrorCode.INVALID_ARGUMENT
 
 
 def test_action_input_validator_accepts_valid_json_string_and_mapping_payloads() -> None:

@@ -181,8 +181,6 @@ def test_base_facade_exports_container_preserving_existing_base_and_app_exports(
         "LoggerPort",
         "LoggerType",
         "NextActionValidator",
-        "NextActionValidatorPort",
-        "SkillValidatorPort",
         "StatePreconditionValidator",
         "UseCaseErrorHandler",
         "UseCaseLoggerFactory",
