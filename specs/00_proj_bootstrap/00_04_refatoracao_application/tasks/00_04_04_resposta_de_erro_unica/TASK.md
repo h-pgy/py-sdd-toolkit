@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 1
 depends_on:
@@ -123,10 +123,10 @@ Nos dispatchers, `except ApplicationError` vira `except Exception`. O nome usado
 Para detalhar: `_dispatch()` dos dois modos e `CliBootstrapErrorHandler._handle()`.
 
 ## 6. Critérios de conclusão
-- [ ] `build_error_result` preserva código, status, mensagem, violações, `log_path` e próxima ação nos três tipos de `ApplicationError`.
-- [ ] Ele usa `context`, `state` e `warnings` do erro e, se vazios, o valor padrão.
-- [ ] Exceção comum vira `INTERNAL_ERROR` com status `error`.
-- [ ] Exceção inesperada fora do caso de uso, com comando conhecido, responde com esse comando em `sdd` e em `sdd_agent`, com traceback em `stderr`.
-- [ ] `ApplicationError` na montagem do contexto responde `bootstrap`, com o próprio código e status e sem traceback.
-- [ ] Sem comando válido, `command` continua `cli` no `sdd` e `agent` no `sdd_agent`.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] `build_error_result` preserva código, status, mensagem, violações, `log_path` e próxima ação nos três tipos de `ApplicationError`.
+- [x] Ele usa `context`, `state` e `warnings` do erro e, se vazios, o valor padrão.
+- [x] Exceção comum vira `INTERNAL_ERROR` com status `error`.
+- [x] Exceção inesperada fora do caso de uso, com comando conhecido, responde com esse comando em `sdd` e em `sdd_agent`, com traceback em `stderr`.
+- [x] `ApplicationError` na montagem do contexto responde `bootstrap`, com o próprio código e status e sem traceback.
+- [x] Sem comando válido, `command` continua `cli` no `sdd` e `agent` no `sdd_agent`.
+- [x] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

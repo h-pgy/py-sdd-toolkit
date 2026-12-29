@@ -1,13 +1,11 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 """Dispatcher do modo humano da CLI."""
 
 from collections.abc import Mapping, Sequence
 
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
-from py_sdd_toolkit.application.error_handling.exceptions import (
-    ApplicationError,
-    BlockedActionError,
-)
+from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
 from py_sdd_toolkit.cli.formatters.models import ResultFormatterProtocol
 from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
 from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
@@ -49,7 +47,7 @@ class HumanModeDispatcher(CliModeDispatcherProtocol):
         emitter = self._select_emitter(invocation.as_json)
         try:
             return self._dispatch_invocation(invocation, emitter, io)
-        except ApplicationError as exc:
+        except Exception as exc:
             return emitter.emit_error(invocation.action or "cli", exc, io=io)
 
     def _dispatch_invocation(

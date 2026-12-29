@@ -1,9 +1,9 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 """Dispatcher do modo agente da CLI."""
 
 from collections.abc import Mapping, Sequence
 
-from py_sdd_toolkit.application.error_handling.exceptions import ApplicationError
 from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
 from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
@@ -47,7 +47,7 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
         try:
             invocation = self._argv_parser(argv)
             return self._solve_invocation(invocation, io)
-        except ApplicationError as exc:
+        except Exception as exc:
             return self._emit_error(invocation, exc, io)
 
     def _solve_invocation(self, invocation: AgentInvocation, io: CliIO) -> int:
@@ -72,7 +72,7 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
     def _emit_error(
         self,
         invocation: AgentInvocation | None,
-        exc: ApplicationError,
+        exc: Exception,
         io: CliIO,
     ) -> int:
         action = invocation.action if invocation is not None else "agent"

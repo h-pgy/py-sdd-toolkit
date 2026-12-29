@@ -1,11 +1,11 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 """Protocolos centrais de emissão e despacho do roteador CLI."""
 
 from abc import abstractmethod
 from collections.abc import Sequence
 from typing import Any, Protocol
 
-from py_sdd_toolkit.application.error_handling.exceptions import ApplicationError
 from py_sdd_toolkit.application.results.protocol import ResultProtocol
 from py_sdd_toolkit.cli.formatters.models import ResultFormatterProtocol
 from py_sdd_toolkit.cli.router.streams.models import CliIO
@@ -24,7 +24,7 @@ class CliResultEmitterProtocol(Protocol):
     ) -> int: ...
 
     @abstractmethod
-    def emit_error(self, action: str, exc: ApplicationError, *, io: CliIO) -> int: ...
+    def emit_error(self, action: str, exc: Exception, *, io: CliIO) -> int: ...
 
 
 class CliModeDispatcherProtocol(Protocol):

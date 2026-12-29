@@ -1,13 +1,11 @@
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 """Fachada pública do subpacote composicional de roteamento CLI."""
 
 from py_sdd_toolkit.cli.router.dispatchers import (
     AgentModeDispatcher,
     HumanModeDispatcher,
 )
-from py_sdd_toolkit.cli.router.emitters import (
-    CliResultEmitter,
-    map_application_error,
-)
+from py_sdd_toolkit.cli.router.emitters import CliResultEmitter
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
 from py_sdd_toolkit.cli.router.factory import CliRouterFactory
 from py_sdd_toolkit.cli.router.models import (
@@ -67,5 +65,4 @@ __all__ = [
     "StdinResolverProtocol",
     "StdoutWriter",
     "StreamWriterProtocol",
-    "map_application_error",
 ]

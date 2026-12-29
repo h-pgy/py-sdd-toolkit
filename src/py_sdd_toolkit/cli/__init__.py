@@ -1,3 +1,4 @@
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 """Fachada pública da camada CLI do py-sdd-toolkit."""
 
 from py_sdd_toolkit.cli.formatters import (
@@ -42,7 +43,6 @@ from py_sdd_toolkit.cli.router import (
     StdinResolverProtocol,
     StdoutWriter,
     StreamWriterProtocol,
-    map_application_error,
 )
 from py_sdd_toolkit.cli.runner import (
     DEFAULT_MODE_SPECS,
@@ -109,7 +109,6 @@ __all__ = [
     "StreamWriterProtocol",
     "build_agent_io",
     "build_human_io",
-    "map_application_error",
     "params_to_cli_flags",
     "resolve_exit_code",
     "serialize_json",
