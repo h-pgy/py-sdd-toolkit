@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: task
 spec_version: 1
 depends_on:
@@ -64,6 +64,9 @@ def run_cli(monkeypatch: pytest.MonkeyPatch) -> RunCli:
 **Ação `demo`.** Exige um estado próprio, para o envelope mostrar um estado que não é o padrão. O estado corrompido vem do validador, como virá na vida real, e os outros erros vêm de `_execute`.
 
 ```python
+class DemoInput(BaseModel):
+    name: str = "padrao"   # sem binding próprio, `sdd demo` sempre envia {}
+
 class _DemoUseCase(BaseUseCase[DemoInput, dict[str, str]]):
     required_states = (_DemoState,)
 
@@ -82,10 +85,10 @@ Para detalhar: `_demo_context()`, o descritor da ação e os dois métodos de `_
 
 ## 5. Critérios de conclusão
 - [ ] Sucesso: `sdd demo` escreve texto em `stdout`; `sdd demo --json` e `sdd_agent demo --input` escrevem o envelope completo, com exit code `0`.
-- [ ] Entrada por pipe no `sdd_agent` chega ao caso de uso.
+- [ ] Entrada do `sdd_agent`: o pipe chega ao caso de uso; `--input` vence o pipe; sem nenhum dos dois, vale `{}`.
 - [ ] `schema demo` e `demo --schema` devolvem a mesma resposta.
 - [ ] Bloqueio (`1`) e estado corrompido (`2`): texto em `stderr`; JSON em `stdout`, com `stderr` vazio.
-- [ ] Exceção inesperada no caso de uso: exit code `3`, `INTERNAL_ERROR`, `command` igual a `demo`, um único JSON em `stdout` e traceback em `stderr`.
+- [ ] Exceção inesperada no caso de uso: exit code `3`, `INTERNAL_ERROR`, `command` igual a `demo`, um único JSON em `stdout` e traceback em `stderr`. Em texto, `stdout` vazio, com traceback e erro em `stderr`; o teste não compara o `stderr` inteiro, porque a linha de log do logger próprio sai na spec.
 - [ ] JSON inválido em `--input`: `INVALID_ARGUMENT` e exit code `1`.
 - [ ] Os testes não verificam o que a seção 4.2 da `SPEC.md` muda. Na exceção inesperada, ficam fora `context`, `state` e avisos.
 - [ ] Cada teste novo falhou com o código quebrado de propósito, e `git diff -- src` termina vazio.

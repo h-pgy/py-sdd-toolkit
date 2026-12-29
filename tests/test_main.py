@@ -2,12 +2,14 @@ import ast
 import io
 import json
 import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import py_sdd_toolkit.main as main_mod
+from conftest import CliRun, Outcome, RunCli
 from py_sdd_toolkit.app.bootstrap import SharedContextFactory
 from py_sdd_toolkit.app.context import SharedContext
 from py_sdd_toolkit.app.error_handling.codes import ErrorCode
@@ -26,6 +28,33 @@ _EXPECTED_ENVELOPE_KEYS = {
     "error",
     "next_action",
 }
+
+_Entrypoint = Callable[[Sequence[str]], int]
+
+_NEUTRAL_STATE = {
+    "name": "NEUTRAL",
+    "is_neutral": True,
+    "spec_state": None,
+    "task_state": None,
+}
+_DEMO_STATE = {**_NEUTRAL_STATE, "name": "DEMO", "is_neutral": False}
+
+
+def _demo_envelope(**fields: Any) -> dict[str, Any]:
+    """Envelope completo de um sucesso de `demo`, com os campos informados trocados."""
+    return {
+        "schema_version": "1.0",
+        "status": "ok",
+        "exit_code": 0,
+        "command": "demo",
+        "context": {"branch": None, "epic": None, "spec_dir": None, "task_dir": None},
+        "state": _DEMO_STATE,
+        "data": None,
+        "warnings": [],
+        "error": None,
+        "next_action": None,
+        **fields,
+    }
 
 
 def test_main_human_text_mode_writes_error_to_stderr(
@@ -152,3 +181,179 @@ def test_main_entrypoint_structure_and_layer_boundaries() -> None:
         isinstance(node, (ast.Try, ast.TryStar, ast.ClassDef))
         for node in ast.walk(main_tree)
     )
+
+
+def test_text_success_is_written_to_stdout(run_cli: RunCli) -> None:
+    result = run_cli(main, ["demo"])
+
+    assert result == CliRun(
+        exit_code=0,
+        stdout='[OK] demo\nDados: {"name": "padrao"}\n',
+        stderr="",
+    )
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "argv", "name"),
+    [
+        pytest.param(main, ["demo", "--json"], "padrao", id="sdd"),
+        pytest.param(main_agent, ["demo", "--input", '{"name": "ana"}'], "ana", id="sdd_agent"),
+    ],
+)
+def test_json_success_writes_full_envelope(
+    run_cli: RunCli, entrypoint: _Entrypoint, argv: list[str], name: str
+) -> None:
+    result = run_cli(entrypoint, argv)
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert json.loads(result.stdout) == _demo_envelope(data={"name": name})
+
+
+@pytest.mark.parametrize(
+    ("argv", "stdin", "name"),
+    [
+        pytest.param(["demo"], '{"name": "pipe"}', "pipe", id="pipe"),
+        pytest.param(
+            ["demo", "--input", '{"name": "input"}'],
+            '{"name": "pipe"}',
+            "input",
+            id="input_vence_pipe",
+        ),
+        pytest.param(["demo"], "", "padrao", id="sem_entrada"),
+    ],
+)
+def test_agent_input_follows_precedence(
+    run_cli: RunCli, argv: list[str], stdin: str, name: str
+) -> None:
+    result = run_cli(main_agent, argv, stdin=stdin)
+
+    assert json.loads(result.stdout)["data"] == {"name": name}
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        pytest.param(["schema", "demo"], id="prefixo"),
+        pytest.param(["demo", "--schema"], id="flag"),
+    ],
+)
+def test_agent_schema_forms_return_same_response(run_cli: RunCli, argv: list[str]) -> None:
+    result = run_cli(main_agent, argv)
+
+    json_schema = {
+        "title": "DemoInput",
+        "type": "object",
+        "properties": {"name": {"title": "Name", "type": "string", "default": "padrao"}},
+    }
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert json.loads(result.stdout) == _demo_envelope(
+        state=_NEUTRAL_STATE,
+        data={"action": "demo", "json_schema": json_schema},
+    )
+
+
+def test_agent_invalid_json_input_is_blocked(run_cli: RunCli) -> None:
+    result = run_cli(main_agent, ["demo", "--input", '{"name": '])
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    payload = json.loads(result.stdout)
+    assert (payload["status"], payload["command"]) == ("blocked", "demo")
+    assert payload["error"]["code"] == ErrorCode.INVALID_ARGUMENT.value
+
+
+@pytest.mark.parametrize(
+    ("outcome", "exit_code", "stderr"),
+    [
+        pytest.param(
+            "blocked",
+            1,
+            "[BLOCKED] demo\nErro [GATE_PRECONDITION_FAILED]: bloqueado\n",
+            id="bloqueio",
+        ),
+        pytest.param(
+            "corrupted",
+            2,
+            "[CORRUPTED] demo\nErro [INVARIANT_VIOLATION]: corrompido\n",
+            id="estado_corrompido",
+        ),
+    ],
+)
+def test_text_application_error_is_written_to_stderr(
+    run_cli: RunCli, outcome: Outcome, exit_code: int, stderr: str
+) -> None:
+    result = run_cli(main, ["demo"], outcome=outcome)
+
+    assert result == CliRun(exit_code=exit_code, stdout="", stderr=stderr)
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "argv"),
+    [
+        pytest.param(main, ["demo", "--json"], id="sdd"),
+        pytest.param(main_agent, ["demo"], id="sdd_agent"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("outcome", "exit_code", "code", "message", "state"),
+    [
+        pytest.param(
+            "blocked", 1, "GATE_PRECONDITION_FAILED", "bloqueado", _DEMO_STATE, id="bloqueio"
+        ),
+        pytest.param(
+            "corrupted",
+            2,
+            "INVARIANT_VIOLATION",
+            "corrompido",
+            _NEUTRAL_STATE,
+            id="estado_corrompido",
+        ),
+    ],
+)
+def test_json_application_error_writes_full_envelope_to_stdout(
+    run_cli: RunCli,
+    entrypoint: _Entrypoint,
+    argv: list[str],
+    outcome: Outcome,
+    exit_code: int,
+    code: str,
+    message: str,
+    state: dict[str, Any],
+) -> None:
+    result = run_cli(entrypoint, argv, outcome=outcome)
+
+    assert (result.exit_code, result.stderr) == (exit_code, "")
+    assert json.loads(result.stdout) == _demo_envelope(
+        status=outcome,
+        exit_code=exit_code,
+        state=state,
+        error={"code": code, "message": message, "violations": [], "log_path": None},
+    )
+
+
+def test_text_unexpected_error_is_written_to_stderr_with_traceback(run_cli: RunCli) -> None:
+    result = run_cli(main, ["demo"], outcome="crash")
+
+    assert (result.exit_code, result.stdout) == (3, "")
+    assert "Traceback (most recent call last):" in result.stderr
+    assert "[ERROR] demo\nErro [INTERNAL_ERROR]: falha inesperada\n" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "argv"),
+    [
+        pytest.param(main, ["demo", "--json"], id="sdd"),
+        pytest.param(main_agent, ["demo"], id="sdd_agent"),
+    ],
+)
+def test_json_unexpected_error_writes_single_envelope_and_traceback(
+    run_cli: RunCli, entrypoint: _Entrypoint, argv: list[str]
+) -> None:
+    result = run_cli(entrypoint, argv, outcome="crash")
+
+    assert result.exit_code == 3
+    assert "Traceback (most recent call last):" in result.stderr
+    payload = json.loads(result.stdout)
+    assert set(payload) == _EXPECTED_ENVELOPE_KEYS
+    assert (payload["status"], payload["exit_code"]) == ("error", 3)
+    assert payload["command"] == "demo"
+    assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
