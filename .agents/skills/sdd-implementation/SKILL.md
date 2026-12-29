@@ -12,15 +12,15 @@ description: >-
 1. Confira o gate comum (`sdd-workflow`, seção 3). `refactor` vai para `sdd-refactor`.
 2. Em `task` e `bugfix`, `TESTS.md` está em `locked`, `sha256sum -c <spec_dir>/tests.sha256` passa e `SDD_TEST_CMD` falha só nos testes novos e antigos reescritos pelo contrato.
 3. Em `chore`, `SDD_TEST_CMD` está verde e `sha256sum -c <spec_dir>/tests.sha256` passa, se o arquivo existir.
-4. Leia a `TASK.md` e a `SPEC.md`. Para escrever código, leia também `guidelines/project/architecture.md` e só os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicarem para o que vai escrever.
+4. Leia a `TASK.md`, a `SPEC.md` e, se houver, o `TESTS.md`. Para escrever código, leia também `guidelines/project/architecture.md` e só os guias que `guidelines/py_sdd_toolkit/architecture_standard/reading_guide.md` e `guidelines/py_sdd_toolkit/code_conventions/reading_guide.md` indicarem para o que vai escrever.
 
 ## 2. Implementar
 1. Faça só o que está na `TASK.md`, reutilizando o código que ela aponta. Melhoria fora do escopo vai para o resumo final.
-2. Só edite arquivo existente em `allowed_existing_files` e ponha `# sdd-task: <caminho da TASK.md>` no topo dos arquivos novos e editados em `src/`. Se precisar de outro arquivo, siga `guidelines/py_sdd_toolkit/code_conventions/task_isolation.md`.
+2. Só edite arquivo existente em `allowed_existing_files` e ponha `# sdd-task: <caminho da TASK.md>` no topo dos arquivos de código novos e editados em `src/`. Se precisar de outro arquivo, siga `guidelines/py_sdd_toolkit/code_conventions/task_isolation.md`.
 3. O usuário leu e aprovou a lógica central mostrada na `TASK.md`. Se precisar mudá-la, diga no resumo final o que mudou e por quê.
 4. Não altere teste. Se um estiver errado ou faltar, pare e siga a seção 4 de `guidelines/py_sdd_toolkit/testing_standard.md`.
-5. Se uma `chore` precisar de lógica testável, pare: ela é uma `task`.
-6. Em UI, use os tokens e componentes de `guidelines/project/design_system.md`.
+5. Se uma `chore` precisar de lógica testável, pare: ela vira `task` em `sdd-breakdown`, seção 5.
+6. Em UI, siga o `mock.html` aprovado e use os tokens e componentes de `guidelines/project/design_system.md`.
 
 ## 3. Fechar
 1. Rode `SDD_TEST_CMD` e `SDD_CHECK_CMD` até passarem. Depois de 3 tentativas sem avanço, pare e mostre o diagnóstico, o que tentou e o erro.

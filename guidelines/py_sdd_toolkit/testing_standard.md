@@ -66,11 +66,17 @@ O passo a passo do TDD está na skill `sdd-tdd`. Ao fim da fase Red, os testes d
 
 Teste travado só muda ou sai nos casos abaixo, com a mudança escrita e aprovada pelo usuário. Nunca apague nem afrouxe um teste para a suíte passar. Acrescentar teste novo a um arquivo já travado é permitido: basta regravar o hash.
 
+Teste de comportamento que já existe (lógica sem teste, guarda antes de um `refactor`) passa de primeira. Marque-o assim no `TESTS.md` e prove que ele detecta o erro: quebre o código por um instante, veja-o falhar e desfaça.
+
 | Caso | O que fazer |
 |---|---|
-| O teste contradiz a `TASK.md` ou a `SPEC.md` | Pare, mostre o erro e peça o "Sim" antes de corrigir |
+| O teste contradiz a `TASK.md` ou a `SPEC.md`, ou não passa no linter | Pare, mostre o erro e peça o "Sim" antes de corrigir |
 | Um comportamento da `TASK.md` ficou sem teste | Pare, proponha o teste e peça o "Sim". Ele precisa falhar sem a implementação |
 | Uma `task` troca um contrato | A `TASK.md` lista os testes que saem ou são reescritos e por quê. A troca acontece na fase Red |
-| Um `refactor` move ou renomeia | A `TASK.md` lista os arquivos. Mudam só caminho, imports e nomes. Prove com a contagem de testes coletados, igual antes e depois, e com o diff de cada arquivo, sem asserção alterada |
+| Um `refactor` move ou renomeia teste ou o código que ele importa | A `TASK.md` lista os arquivos. Mudam só caminho, imports e nomes, inclusive em texto. Prove com `pytest --collect-only -q`, igual antes e depois, e com `diff <(git show HEAD:<antigo>) <novo>`, sem mudar o que a asserção verifica |
 
-Depois de mudar, regrave o hash em `<spec_dir>/tests.sha256` (ao mover ou renomear, remova a linha do caminho antigo) e cite a mudança no resumo final. Em `refactor`, inclua a lista antes -> depois.
+Depois de mudar:
+- regrave o hash em todo `tests.sha256` que lista o arquivo, mesmo o de outra spec (`grep -l <arquivo> specs/*/*/tests.sha256`);
+- se o arquivo mudou de lugar ou saiu, remova a linha antiga; se o `tests.sha256` ficar vazio, apague-o;
+- em `refactor`, não trave teste que não estava travado;
+- cite a mudança no resumo final; em `refactor`, com a lista antes -> depois.

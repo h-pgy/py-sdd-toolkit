@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 3
+spec_version: 4
 base_commit: "459693d669fffd1be43aa9d527669ecfe37678d9413e4601d1a48cb394b4837e"
 ---
 
@@ -123,12 +123,12 @@ Cada célula traz a leitura obrigatória da etapa / o pior caso, com todos os gu
 
 `sdd-define-state` fica fora desta conta e do total de palavras: roda em subagente, devolve só o relatório e sai quando a CLI existir. Em ferramenta sem subagente, ela soma à carga da sessão.
 
-Item é cada item de lista ou linha de tabela. A frase também conta, porque juntar duas regras em um item baixa os itens sem tirar instrução. É o que se vê no pior caso de breakdown, implementation e refactor: com os rascunhos, os itens caem, mas as frases quase não mudam. O volume ali está nos guias, que repetem as mesmas regras. A task 05 corta essa repetição para chegar aos tetos:
+Item é cada item de lista ou linha de tabela. A frase também conta, porque juntar duas regras em um item baixa os itens sem tirar instrução. É o que se vê no pior caso de breakdown, implementation e refactor: com os rascunhos, os itens caem, mas as frases quase não mudam. O volume ali está nos guias, que repetem as mesmas regras. A task 05 cortou essa repetição para chegar aos tetos da versão 1. Eles ficaram apertados: a auditoria de 29/12/2026 achou uma instrução perdida no corte, e regra nova só cabia espremida em frase longa. Os tetos desde a versão 4:
 
-- até 120 itens na leitura obrigatória e até 180 no pior caso;
-- até 320 frases no pior caso;
-- nenhuma etapa com mais frases ou palavras do que hoje;
-- skills `sdd-*` e guidelines com até 11.500 palavras no total (hoje, 16.993; com os rascunhos, 12.080);
+- até 130 itens na leitura obrigatória e até 200 no pior caso (eram 120 e 180), para uma lista clara não perder para um parágrafo denso;
+- até 350 frases no pior caso (eram 320);
+- nenhuma etapa com mais palavras do que no commit `459693d` (a comparação de frases saiu);
+- skills `sdd-*` e guidelines com até 13.000 palavras no total (eram 11.500; no commit `459693d`, 16.993);
 - nenhum item com mais de 60 palavras, porque item longo esconde várias instruções.
 
 ### 4.6 Regras que saem das skills
@@ -166,7 +166,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 - [ ] 6. As contradições C1 a C14 têm uma regra só, conferida uma a uma na task 05.
 - [ ] 7. O ruff aceita o marcador `# sdd-task:` acima de 100 colunas e continua recusando outras linhas longas.
 - [ ] 8. O Claude Code e o Antigravity recusam os oito comandos listados na task 02, a partir de uma lista só.
-- [ ] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 05.
+- [ ] 9. Os tetos de 4.5 são cumpridos, com a medição final registrada na task 07.
 - [ ] 10. Uma sessão sem contexto responde certo aos cenários da task 05.
 - [ ] 11. A spec de refatoração existe como `00_04`, e as duas seguintes foram renumeradas.
 - [ ] 12. `src/` e `tests/` não mudaram, e os dois comandos do projeto passam.
@@ -185,6 +185,7 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | [00_03_04_arquitetura_alvo](tasks/00_03_04_arquitetura_alvo/TASK.md) | `chore` | `1` | `00_03_02_configuracao_e_raiz`, `00_03_03_padrao_de_codigo` | `done` |
 | [00_03_05_revisao_de_instrucoes](tasks/00_03_05_revisao_de_instrucoes/TASK.md) | `chore` | `3` | todas as anteriores | `done` |
 | [00_03_06_ajustes_auditoria_skills](tasks/00_03_06_ajustes_auditoria_skills/TASK.md) | `chore` | `3` | `00_03_05_revisao_de_instrucoes` | `done` |
+| [00_03_07_ajustes_auditoria_etapas](tasks/00_03_07_ajustes_auditoria_etapas/TASK.md) | `chore` | `4` | `00_03_06_ajustes_auditoria_skills` | `done` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -197,4 +198,5 @@ Os rascunhos foram comparados com as skills de hoje, regra por regra. Fora o que
 | `1` | `2026-12-25` | Versão inicial da especificação. |
 | `2` | `2026-12-26` | O bloqueio de Git passa a valer também no Antigravity, por um hook no repositório, e inclui `gh pr create`. As notas históricas entram no escopo e já foram limpas, a pedido do usuário. Só afeta a task 02. |
 | `3` | `2026-12-26` | A task 03 ganha quatro trechos que ainda diziam a regra antiga de C4, C5 e C9, a pedido do usuário. Só afeta a task 03. |
+| `4` | `2026-12-29` | Os tetos da seção 4.5 ganham folga, a pedido do usuário: 13.000 palavras, 350 frases e 130/200 itens. Só afeta a task 07. |
 <!-- SDD-VERSIONS-END -->

@@ -42,6 +42,8 @@ spec=specs/<EE>_<epico>/<EE>_<SS>_<spec>
 [ -f $spec/SPEC.md ] && sed -n '/SDD-TASKS-START/,/SDD-TASKS-END/p' $spec/SPEC.md | cut -d'|' -f2 |
   grep -oE "[0-9]{2}_[0-9]{2}_[0-9]{2}_[a-z0-9_]+" | sort -u |
   while read -r task; do [ -f "$spec/tasks/$task/TASK.md" ] || echo "sem TASK.md: $task"; done
+[ -f $spec/SPEC.md ] && sed -n '/SDD-VERSIONS-START/,/SDD-VERSIONS-END/p' $spec/SPEC.md | grep "(breakdown pendente)"
+git cat-file -e "<reviewed_commit ou, sem ele, base_commit>^{commit}" && echo "origem ok"
 [ -f $spec/tests.sha256 ] && sha256sum -c --quiet $spec/tests.sha256 && echo "hashes ok"
 ```
 
@@ -56,7 +58,7 @@ Uma task está **liberada** quando tudo isto vale; senão, escreva o primeiro mo
 - branch `main`, `master` ou fora do formato `<EE>_<epico>`;
 - arquivo que existe, mas com `status` ausente ou fora dos valores da seção 2 de `.agents/skills/sdd-workflow/SKILL.md`;
 - `depends_on` que cita task inexistente;
-- `Hashes dos testes: falhou` (exceto quando a etapa autorizar retomada).
+- spec pedida fora do épico da branch.
 
 ## 4. Relatório
 Devolva só isto, com todas as linhas:
@@ -69,9 +71,10 @@ Spec detalhada: <EE>_<SS>_<spec, ou "nenhuma" (omita o bloco da spec se não hou
 - MOCK.md: <status>
 - SPEC.md: <status>, spec_version: <n>, base_commit: <hash>
 - REVIEW.md: <status>, reviewed_commit: <hash>, aprovados sem task: <códigos, ou "nenhum">
-- Diff do review: <origem>..<HEAD> (origem: reviewed_commit ou base_commit; sem origem ou sem commits, "ausente")
+- Diff do review: <origem>..<HEAD> (origem: reviewed_commit ou base_commit; sem origem, ou com origem que não existe no Git, "ausente")
 - No painel, sem `TASK.md`: <tasks, ou "nenhuma">
 - Afetadas por nova `spec_version`: <tasks fora de done afetadas pelo Registro de Versões, ou "nenhuma">
+- Breakdown pendente: <sim ou não>
 - Hashes dos testes: ok | falhou em <arquivos> | sem arquivo
 
 | Task | Tipo | Versão | fast_track | status | TESTS.md | Liberada |

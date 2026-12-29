@@ -10,12 +10,9 @@ description: >-
 # Agente de Prototipação Visual e Atomic Design (sdd-ui-mock - Etapa 1.5)
 
 ## 1. Pré-Condição Obrigatória (Validação Manual de Gate)
-1. Valide antes de iniciar (via inspeção direta de `specs/`):
-   - `git branch --show-current` corresponde ao nome exato do épico (`<EE>_<epico>`) e não é `main`/`master`.
-   - `<spec_dir>/IDEACAO.md` existe e tem no frontmatter YAML `status: approved` e `requires_ui_mock: true`.
-   - Se qualquer pré-condição falhar, PARE imediatamente e informe o bloqueio ao usuário.
+1. Confira o gate comum (`sdd-workflow`, seção 3) e `IDEACAO.md` em `approved` com `requires_ui_mock: true`. Se já houver `MOCK.md` ou `mock.html` em `draft`, continue deles.
 2. Consulte no `AGENTS.md` (ou `CLAUDE.md`) a localização do catálogo de Design System (`guidelines/project/design_system.md`) e de eventuais guardrails técnicos de front-end/plataforma.
-3. Inspecione o catálogo existente antes de criar qualquer componente. Reutilize primeiro e mapeie apenas o delta (itens novos).
+3. Inspecione o catálogo existente antes de criar qualquer componente. Reutilize primeiro e mapeie apenas o delta (itens novos). Sem catálogo, tudo é delta.
 
 ## 2. Camada 0: Design Tokens Mínimos Obrigatórios
 Todo componente deve consumir tokens semânticos declarados no formato nativo da stack do projeto (ex.: `@theme`, variáveis CSS `:root`, JSON de tokens). Nunca use valores literais hardcoded nos componentes. As 6 categorias mínimas obrigatórias são:
@@ -43,7 +40,7 @@ Estruture o mock e o contrato em `MOCK.md` respeitando rigorosamente a hierarqui
    ```
    Contendo: inventário de reuso por camada, delta de novos itens propostos, mapeamento de tokens e checklist de aderência aos guardrails do projeto.
 2. NÃO altere ainda o catálogo vivo do Design System do projeto (`guidelines/project/design_system.md`) nesta etapa. Os itens novos permanecem registrados apenas como delta em `MOCK.md` até a consolidação e aprovação da `SPEC.md` em `sdd-planning`, evitando poluição do catálogo caso restrições técnicas exijam revisão do mock.
-3. Apresente o mock ao usuário e pergunte objetivamente se está aprovado (`Sim / Não`) ou se deseja ajustes pontuais.
+3. Apresente o mock ao usuário e pergunte objetivamente se está aprovado (`Sim / Não`) ou se deseja ajustes pontuais. Sem o "Sim", ajuste, mantenha `draft` e pergunte de novo.
 4. Após confirmação explícita (`Sim`):
    - Atualize para `status: approved` no frontmatter de `<spec_dir>/MOCK.md`.
    - NUNCA execute `git commit`. Oriente o usuário a limpar o contexto (`/clear`) antes de iniciar `sdd-planning`.
