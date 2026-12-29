@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 1
 depends_on:
@@ -84,12 +84,12 @@ class _DemoStateValidator:   # fase 1 levanta CorruptedStateError com outcome="c
 Para detalhar: `_demo_context()`, o descritor da ação e os dois métodos de `_DemoStateValidator`.
 
 ## 5. Critérios de conclusão
-- [ ] Sucesso: `sdd demo` escreve texto em `stdout`; `sdd demo --json` e `sdd_agent demo --input` escrevem o envelope completo, com exit code `0`.
-- [ ] Entrada do `sdd_agent`: o pipe chega ao caso de uso; `--input` vence o pipe; sem nenhum dos dois, vale `{}`.
-- [ ] `schema demo` e `demo --schema` devolvem a mesma resposta.
-- [ ] Bloqueio (`1`) e estado corrompido (`2`): texto em `stderr`; JSON em `stdout`, com `stderr` vazio.
-- [ ] Exceção inesperada no caso de uso: exit code `3`, `INTERNAL_ERROR`, `command` igual a `demo`, um único JSON em `stdout` e traceback em `stderr`. Em texto, `stdout` vazio, com traceback e erro em `stderr`; o teste não compara o `stderr` inteiro, porque a linha de log do logger próprio sai na spec.
-- [ ] JSON inválido em `--input`: `INVALID_ARGUMENT` e exit code `1`.
-- [ ] Os testes não verificam o que a seção 4.2 da `SPEC.md` muda. Na exceção inesperada, ficam fora `context`, `state` e avisos.
-- [ ] Cada teste novo falhou com o código quebrado de propósito, e `git diff -- src` termina vazio.
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] Sucesso: `sdd demo` escreve texto em `stdout`; `sdd demo --json` e `sdd_agent demo --input` escrevem o envelope completo, com exit code `0`.
+- [x] Entrada do `sdd_agent`: o pipe chega ao caso de uso; `--input` vence o pipe; sem nenhum dos dois, vale `{}`.
+- [x] `schema demo` e `demo --schema` devolvem a mesma resposta.
+- [x] Bloqueio (`1`) e estado corrompido (`2`): texto em `stderr`; JSON em `stdout`, com `stderr` vazio.
+- [x] Exceção inesperada no caso de uso: exit code `3`, `INTERNAL_ERROR`, `command` igual a `demo`, um único JSON em `stdout` e traceback em `stderr`. Em texto, `stdout` vazio, com traceback e erro em `stderr`; o teste não compara o `stderr` inteiro, porque a linha de log do logger próprio sai na spec.
+- [x] JSON inválido em `--input`: `INVALID_ARGUMENT` e exit code `1`.
+- [x] Os testes não verificam o que a seção 4.2 da `SPEC.md` muda. Na exceção inesperada, ficam fora `context`, `state` e avisos.
+- [x] Cada teste novo falhou com o código quebrado de propósito, e `git diff -- src` termina vazio.
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

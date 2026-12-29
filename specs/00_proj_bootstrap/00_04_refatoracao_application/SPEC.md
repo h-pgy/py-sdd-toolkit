@@ -232,7 +232,7 @@ def build_cli_runner(
 | Task | Entrega | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|---|
 | [00_04_01_documentos_do_projeto](tasks/00_04_01_documentos_do_projeto/TASK.md) | `architecture.md` e `testing.md` completos, com aviso de transição | `chore` | `1` | `-` | `done` |
-| [00_04_02_testes_ponta_a_ponta](tasks/00_04_02_testes_ponta_a_ponta/TASK.md) | Proteção pela `main` e pela `main_agent`, com ação de teste em fixture única | `task` | `1` | `00_04_01_documentos_do_projeto` | `approved` |
+| [00_04_02_testes_ponta_a_ponta](tasks/00_04_02_testes_ponta_a_ponta/TASK.md) | Proteção pela `main` e pela `main_agent`, com ação de teste em fixture única | `task` | `1` | `00_04_01_documentos_do_projeto` | `done` |
 | [00_04_03_mover_para_application](tasks/00_04_03_mover_para_application/TASK.md) | `app/` vira `application/`, com testes, imports e marcadores | `refactor` | `1` | `00_04_02_testes_ponta_a_ponta` | `draft` |
 | [00_04_04_resposta_de_erro_unica](tasks/00_04_04_resposta_de_erro_unica/TASK.md) | Uma só conversão de exceção em resposta, com o `command` certo | `task` | `1` | `00_04_03_mover_para_application` | `draft` |
 | [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `draft` |
