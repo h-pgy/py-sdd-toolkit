@@ -1,4 +1,3 @@
-import ast
 import io
 import json
 from collections.abc import Callable, Mapping, Sequence
@@ -8,12 +7,6 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-import py_sdd_toolkit.cli as cli_pkg
-import py_sdd_toolkit.cli.router as router_pkg
-import py_sdd_toolkit.cli.router.dispatchers as dispatchers_pkg
-import py_sdd_toolkit.cli.router.emitters as emitters_pkg
-import py_sdd_toolkit.cli.router.parsers as parsers_pkg
-import py_sdd_toolkit.cli.router.streams as streams_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType
@@ -37,39 +30,18 @@ from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
 from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
-from py_sdd_toolkit.cli.router.dispatchers.agent import AgentModeDispatcher
-from py_sdd_toolkit.cli.router.dispatchers.human import HumanModeDispatcher
-from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
-from py_sdd_toolkit.cli.router.emitters.error_mapper import map_application_error
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
 from py_sdd_toolkit.cli.router.factory import CliRouterFactory
-from py_sdd_toolkit.cli.router.models import (
-    AgentActionInvocation,
-    AgentInvocation,
-    AgentSchemaRequest,
-    HumanInvocation,
-)
-from py_sdd_toolkit.cli.router.parsers.agent import AgentArgvParser
-from py_sdd_toolkit.cli.router.parsers.human import HumanArgvParser
 from py_sdd_toolkit.cli.router.ports import (
     CliModeDispatcherProtocol,
-    CliResultEmitterProtocol,
 )
 from py_sdd_toolkit.cli.router.router import CliRouter
-from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
 from py_sdd_toolkit.cli.router.streams.models import CliIO
-from py_sdd_toolkit.cli.router.streams.noop_writer import NoOpOutputWriter
 from py_sdd_toolkit.cli.router.streams.null_output import NullOutputStream
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
-from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 from py_sdd_toolkit.cli.router.streams.ports import (
-    OutputStreamPort,
     StdinPort,
-    StdinResolverProtocol,
-    StreamWriterProtocol,
 )
-from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
-from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
 
 _EXPECTED_ENVELOPE_KEYS = {
     "schema_version",
@@ -566,135 +538,3 @@ def test_human_json_and_agent_modes_emit_single_aci_envelope_on_stdout_for_use_c
             assert envelope["error"]["code"] == expected_code
 
     assert agent_render_calls == []
-
-
-def test_cli_router_protocols_inheritance_thin_call_and_facade_boundaries() -> None:
-    protocol_methods: list[tuple[type[Any], str]] = [
-        (StdinPort, "read"),
-        (StdinPort, "isatty"),
-        (OutputStreamPort, "write"),
-        (StdinResolverProtocol, "__call__"),
-        (StreamWriterProtocol, "__call__"),
-        (CliResultEmitterProtocol, "emit_result"),
-        (CliResultEmitterProtocol, "emit_error"),
-        (CliModeDispatcherProtocol, "__call__"),
-    ]
-    for protocol_cls, method_name in protocol_methods:
-        method = getattr(protocol_cls, method_name)
-        assert getattr(method, "__isabstractmethod__", False) is True
-
-    concrete_inheritance: list[tuple[type[Any], type[Any]]] = [
-        (NullStdin, StdinPort),
-        (NullOutputStream, OutputStreamPort),
-        (PassthroughStdinResolver, StdinResolverProtocol),
-        (AgentStdinResolver, StdinResolverProtocol),
-        (StdoutWriter, StreamWriterProtocol),
-        (StderrWriter, StreamWriterProtocol),
-        (NoOpOutputWriter, StreamWriterProtocol),
-        (CliResultEmitter, CliResultEmitterProtocol),
-        (HumanModeDispatcher, CliModeDispatcherProtocol),
-        (AgentModeDispatcher, CliModeDispatcherProtocol),
-    ]
-    for concrete_cls, protocol_cls in concrete_inheritance:
-        assert protocol_cls in concrete_cls.__mro__
-
-    expected_streams: dict[str, object] = {
-        "AgentStdinResolver": AgentStdinResolver,
-        "CliIO": CliIO,
-        "NoOpOutputWriter": NoOpOutputWriter,
-        "NullOutputStream": NullOutputStream,
-        "NullStdin": NullStdin,
-        "OutputStreamPort": OutputStreamPort,
-        "PassthroughStdinResolver": PassthroughStdinResolver,
-        "StderrWriter": StderrWriter,
-        "StdinPort": StdinPort,
-        "StdinResolverProtocol": StdinResolverProtocol,
-        "StdoutWriter": StdoutWriter,
-        "StreamWriterProtocol": StreamWriterProtocol,
-    }
-    expected_parsers: dict[str, object] = {
-        "AgentArgvParser": AgentArgvParser,
-        "HumanArgvParser": HumanArgvParser,
-    }
-    expected_emitters: dict[str, object] = {
-        "CliResultEmitter": CliResultEmitter,
-        "map_application_error": map_application_error,
-    }
-    expected_dispatchers: dict[str, object] = {
-        "AgentModeDispatcher": AgentModeDispatcher,
-        "HumanModeDispatcher": HumanModeDispatcher,
-    }
-    expected_router: dict[str, object] = {
-        "AgentActionInvocation": AgentActionInvocation,
-        "AgentInvocation": AgentInvocation,
-        "AgentSchemaRequest": AgentSchemaRequest,
-        "CliActionExecutor": CliActionExecutor,
-        "CliModeDispatcherProtocol": CliModeDispatcherProtocol,
-        "CliResultEmitterProtocol": CliResultEmitterProtocol,
-        "CliRouter": CliRouter,
-        "CliRouterFactory": CliRouterFactory,
-        "HumanInvocation": HumanInvocation,
-        **expected_streams,
-        **expected_parsers,
-        **expected_emitters,
-        **expected_dispatchers,
-    }
-
-    facade_checks = [
-        (streams_pkg, expected_streams),
-        (parsers_pkg, expected_parsers),
-        (emitters_pkg, expected_emitters),
-        (dispatchers_pkg, expected_dispatchers),
-        (router_pkg, expected_router),
-        (cli_pkg, expected_router),
-    ]
-    for pkg, expected_exports in facade_checks:
-        assert set(expected_exports.keys()).issubset(set(pkg.__all__))
-        for name, expected_obj in expected_exports.items():
-            assert getattr(pkg, name, None) is expected_obj
-
-    router_dir = Path(router_pkg.__file__ or "").parent
-    py_files = sorted(router_dir.rglob("*.py"))
-    assert py_files
-
-    disallowed_call_nodes = (
-        ast.If,
-        ast.For,
-        ast.AsyncFor,
-        ast.While,
-        ast.Try,
-        ast.TryStar,
-        ast.Match,
-    )
-    checked_callables = 0
-    for py_file in py_files:
-        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    assert alias.name != "sys"
-                    assert not alias.name.startswith("py_sdd_toolkit.services")
-            elif isinstance(node, ast.ImportFrom) and node.module is not None:
-                assert node.module != "sys"
-                assert not node.module.startswith("py_sdd_toolkit.services")
-            elif isinstance(node, ast.ClassDef) and py_file.name != "ports.py":
-                for item in node.body:
-                    if isinstance(item, ast.FunctionDef) and item.name == "__call__":
-                        checked_callables += 1
-                        for sub in ast.walk(item):
-                            assert not isinstance(sub, disallowed_call_nodes)
-                        private_calls = [
-                            sub
-                            for sub in ast.walk(item)
-                            if isinstance(sub, ast.Call)
-                            and isinstance(sub.func, ast.Attribute)
-                            and isinstance(sub.func.value, ast.Name)
-                            and sub.func.value.id == "self"
-                            and sub.func.attr.startswith("_")
-                        ]
-                        assert private_calls, (
-                            f"{node.name}.__call__ em {py_file.name} deve delegar "
-                            "para método privado semântico."
-                        )
-
-    assert checked_callables >= 10

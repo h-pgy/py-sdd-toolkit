@@ -8,13 +8,10 @@ from py_sdd_toolkit.application.error_handling.exceptions import (
     CorruptedStateError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.application.error_handling.models import ErrorViolation, ExecutionError
+from py_sdd_toolkit.application.error_handling.models import ExecutionError
 from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.application.results.protocol import ResultProtocol
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
-from py_sdd_toolkit.cli.router.emitters.error_mapper import map_application_error
 from py_sdd_toolkit.cli.router.streams.models import CliIO
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
 from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
@@ -40,51 +37,6 @@ def _build_memory_io() -> tuple[CliIO, io.StringIO, io.StringIO]:
         stderr=stderr_buf,
     )
     return cli_io, stdout_buf, stderr_buf
-
-
-def test_map_application_error_preserves_status_metadata_and_next_action() -> None:
-    violation = ErrorViolation(rule="required", target="spec", detail="ausente")
-    next_action = NextAction(actor=ActionActor.AGENT, action="gate")
-
-    blocked_exc = BlockedActionError(
-        code=ErrorCode.GATE_PRECONDITION_FAILED,
-        message="Pré-condição falhou.",
-        violations=(violation,),
-        log_path="/tmp/blocked.log",
-        next_action=next_action,
-    )
-    corrupted_exc = CorruptedStateError(
-        message="Estado inconsistente.",
-        violations=(violation,),
-        next_action=next_action,
-    )
-    internal_exc = InternalApplicationError("Falha interna.", log_path="/tmp/internal.log")
-
-    blocked_res = map_application_error("demo", blocked_exc)
-    corrupted_res = map_application_error("demo", corrupted_exc)
-    internal_res = map_application_error("demo", internal_exc)
-
-    assert blocked_res.action == "demo"
-    assert blocked_res.status == ResultStatus.BLOCKED
-    assert blocked_res.error is not None
-    assert blocked_res.error.code == ErrorCode.GATE_PRECONDITION_FAILED
-    assert blocked_res.error.message == "Pré-condição falhou."
-    assert blocked_res.error.violations == (violation,)
-    assert blocked_res.error.log_path == "/tmp/blocked.log"
-    assert blocked_res.next_action == next_action
-
-    assert corrupted_res.action == "demo"
-    assert corrupted_res.status == ResultStatus.CORRUPTED
-    assert corrupted_res.error is not None
-    assert corrupted_res.error.code == ErrorCode.INVARIANT_VIOLATION
-    assert corrupted_res.error.violations == (violation,)
-    assert corrupted_res.next_action == next_action
-
-    assert internal_res.action == "demo"
-    assert internal_res.status == ResultStatus.ERROR
-    assert internal_res.error is not None
-    assert internal_res.error.code == ErrorCode.INTERNAL_ERROR
-    assert internal_res.error.log_path == "/tmp/internal.log"
 
 
 def test_cli_result_emitter_composes_formatters_writers_and_renderer_override() -> None:

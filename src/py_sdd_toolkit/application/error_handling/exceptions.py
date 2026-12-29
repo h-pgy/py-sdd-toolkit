@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_01_gestao_de_erros/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -9,10 +10,21 @@ from py_sdd_toolkit.application.error_handling.models import ErrorViolation
 
 if TYPE_CHECKING:
     from py_sdd_toolkit.application.results.models.next_action import NextAction
+    from py_sdd_toolkit.application.results.models.warning import WarningItem
+    from py_sdd_toolkit.application.state.models.context import WorkflowContext
+    from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 
 
 class ApplicationError(Exception):
-    """Excecao raiz para falhas tratadas na camada de aplicacao."""
+    """Excecao raiz para falhas tratadas na camada de aplicacao.
+
+    `context`, `state` e `warnings` ficam fora do construtor: quem levanta o erro nao os
+    conhece, e o caso de uso os preenche antes de deixar o erro subir.
+    """
+
+    context: WorkflowContext | None = None
+    state: StateSnapshot | None = None
+    warnings: tuple[WarningItem, ...] = ()
 
     def __init__(
         self,

@@ -46,6 +46,8 @@ class RunCli(Protocol):
         *,
         outcome: Outcome = "ok",
         stdin: str = "",
+        context_error: Exception | None = None,
+        composition_error: Exception | None = None,
     ) -> CliRun: ...
 
 
@@ -108,24 +110,31 @@ class _DemoUseCase(BaseUseCase[DemoInput, dict[str, str]]):
 class _DemoOrchestrator(BaseOrchestrator[DemoInput, dict[str, str]]):
     """Monta o caso de uso `demo` a partir do contexto compartilhado."""
 
-    def __init__(self, context: SharedContext, outcome: Outcome) -> None:
+    def __init__(
+        self, context: SharedContext, outcome: Outcome, composition_error: Exception | None
+    ) -> None:
         self._context = context
         self._outcome = outcome
+        self._composition_error = composition_error
 
     def create_use_case(self) -> _DemoUseCase:
+        if self._composition_error is not None:
+            raise self._composition_error
         return _DemoUseCase(
             outcome=self._outcome, state_validator=self._context.state_validator
         )
 
 
-def _demo_context(outcome: Outcome) -> SharedContext:
+def _demo_context(outcome: Outcome, composition_error: Exception | None) -> SharedContext:
     action_registry = ActionRegistry()
     action_registry.register(
         ActionDescriptor(
             action="demo",
             description="Acao de teste.",
             input_model=DemoInput,
-            orchestrator_factory=lambda context: _DemoOrchestrator(context, outcome),
+            orchestrator_factory=lambda context: _DemoOrchestrator(
+                context, outcome, composition_error
+            ),
             required_states=_DemoUseCase.required_states,
         )
     )
@@ -147,14 +156,19 @@ def run_cli(monkeypatch: pytest.MonkeyPatch) -> RunCli:
         *,
         outcome: Outcome = "ok",
         stdin: str = "",
+        context_error: Exception | None = None,
+        composition_error: Exception | None = None,
     ) -> CliRun:
+        def _create_context() -> SharedContext:
+            if context_error is not None:
+                raise context_error
+            return _demo_context(outcome, composition_error)
+
         stdout, stderr = io.StringIO(), io.StringIO()
         monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
         monkeypatch.setattr(sys, "stdout", stdout)
         monkeypatch.setattr(sys, "stderr", stderr)
-        monkeypatch.setattr(
-            SharedContextFactory, "create", staticmethod(lambda: _demo_context(outcome))
-        )
+        monkeypatch.setattr(SharedContextFactory, "create", staticmethod(_create_context))
         exit_code = entrypoint(argv)
         return CliRun(exit_code, stdout.getvalue(), stderr.getvalue())
 

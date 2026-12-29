@@ -13,6 +13,7 @@ from conftest import CliRun, Outcome, RunCli
 from py_sdd_toolkit.application.bootstrap import SharedContextFactory
 from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
 from py_sdd_toolkit.main import main, main_agent
 
@@ -357,3 +358,98 @@ def test_json_unexpected_error_writes_single_envelope_and_traceback(
     assert (payload["status"], payload["exit_code"]) == ("error", 3)
     assert payload["command"] == "demo"
     assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
+
+
+def test_text_unexpected_error_outside_use_case_names_the_command(run_cli: RunCli) -> None:
+    result = run_cli(main, ["demo"], composition_error=RuntimeError("falha de montagem"))
+
+    assert (result.exit_code, result.stdout) == (3, "")
+    assert result.stderr.count("Traceback (most recent call last):") == 1
+    assert result.stderr.endswith(
+        "[ERROR] demo\nErro [INTERNAL_ERROR]: falha de montagem\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "argv"),
+    [
+        pytest.param(main, ["demo", "--json"], id="sdd"),
+        pytest.param(main_agent, ["demo"], id="sdd_agent"),
+    ],
+)
+def test_json_unexpected_error_outside_use_case_names_the_command(
+    run_cli: RunCli, entrypoint: _Entrypoint, argv: list[str]
+) -> None:
+    result = run_cli(entrypoint, argv, composition_error=RuntimeError("falha de montagem"))
+
+    assert result.exit_code == 3
+    assert result.stderr.count("Traceback (most recent call last):") == 1
+    assert json.loads(result.stdout) == _demo_envelope(
+        status="error",
+        exit_code=3,
+        state=_NEUTRAL_STATE,
+        error={
+            "code": "INTERNAL_ERROR",
+            "message": "falha de montagem",
+            "violations": [],
+            "log_path": None,
+        },
+    )
+
+
+def test_text_application_error_building_context_keeps_code_and_status(
+    run_cli: RunCli,
+) -> None:
+    error = BlockedActionError(code=ErrorCode.CONFIG_MISSING, message="sem config")
+
+    result = run_cli(main, ["demo"], context_error=error)
+
+    assert result == CliRun(
+        exit_code=1,
+        stdout="",
+        stderr="[BLOCKED] bootstrap\nErro [CONFIG_MISSING]: sem config\n",
+    )
+
+
+@pytest.mark.parametrize(
+    ("entrypoint", "argv"),
+    [
+        pytest.param(main, ["demo", "--json"], id="sdd"),
+        pytest.param(main_agent, ["demo"], id="sdd_agent"),
+    ],
+)
+def test_json_application_error_building_context_keeps_code_and_status(
+    run_cli: RunCli, entrypoint: _Entrypoint, argv: list[str]
+) -> None:
+    error = BlockedActionError(code=ErrorCode.CONFIG_MISSING, message="sem config")
+
+    result = run_cli(entrypoint, argv, context_error=error)
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    assert json.loads(result.stdout) == _demo_envelope(
+        status="blocked",
+        exit_code=1,
+        command="bootstrap",
+        state=_NEUTRAL_STATE,
+        error={
+            "code": "CONFIG_MISSING",
+            "message": "sem config",
+            "violations": [],
+            "log_path": None,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        pytest.param([], id="sem_argumentos"),
+        pytest.param(["--input", "{}"], id="opcao_no_lugar_do_comando"),
+    ],
+)
+def test_agent_without_valid_command_answers_as_agent(run_cli: RunCli, argv: list[str]) -> None:
+    result = run_cli(main_agent, argv)
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    payload = json.loads(result.stdout)
+    assert (payload["command"], payload["error"]["code"]) == ("agent", "INVALID_ARGUMENT")
