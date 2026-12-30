@@ -6,12 +6,12 @@ import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.commands as commands_pkg
 from py_sdd_toolkit.application.commands.base import BaseCommand, IrreversibleCommand
 from py_sdd_toolkit.application.commands.exceptions import IrreversibleCommandError
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.application.results.status import ResultStatus
 
 
 def test_base_command_enforces_abstract_execute_and_undo() -> None:
@@ -116,7 +116,6 @@ def test_commands_public_facades_export_all_contracts_and_preserve_app_exports()
 
     assert {
         "ExecutionResult",
-        "ExecutionResultFactory",
         "NeutralState",
         "SkillRegistry",
     }.issubset(set(app_pkg.__all__))

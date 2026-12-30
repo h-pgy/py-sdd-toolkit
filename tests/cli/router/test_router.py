@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
-from py_sdd_toolkit.application.base.use_case.logger import LoggerType
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
@@ -26,8 +26,6 @@ from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
 from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
@@ -135,7 +133,7 @@ class _RaisingOrchestrator(BaseOrchestrator[Any, Any]):
 
 class _FailingUseCase(BaseUseCase[_EmptyInput, dict[str, str]]):
     def __init__(self, *, action_name: str, exc: Exception) -> None:
-        super().__init__(logger_type=LoggerType.NULL)
+        super().__init__()
         self._action_name = action_name
         self._exc = exc
 
@@ -274,7 +272,7 @@ def _build_error_router(
         if human_render_calls is not None:
 
             def _human_render(
-                result: ResultProtocol[Any],
+                result: ExecutionResult[Any],
                 *,
                 calls: list[str] = human_render_calls,
             ) -> str:
@@ -288,7 +286,7 @@ def _build_error_router(
         if agent_render_calls is not None:
 
             def _agent_render(
-                result: ResultProtocol[Any],
+                result: ExecutionResult[Any],
                 *,
                 calls: list[str] = agent_render_calls,
             ) -> str:
@@ -527,7 +525,10 @@ def test_human_json_and_agent_modes_emit_single_aci_envelope_on_stdout_for_use_c
             exit_code = router.dispatch(mode, [action_name, *extra_args], io=cli_io)
 
             assert exit_code == expected_exit_code
-            assert stderr_buf.getvalue() == ""
+            traceback_count = 1 if action_name == "fail_error" else 0
+            stderr_output = stderr_buf.getvalue()
+            assert stderr_output.count("Traceback (most recent call last):") == traceback_count
+            assert bool(stderr_output) is bool(traceback_count)
             raw_stdout = stdout_buf.getvalue().strip()
             assert len(raw_stdout.splitlines()) == 1
             envelope = json.loads(raw_stdout)

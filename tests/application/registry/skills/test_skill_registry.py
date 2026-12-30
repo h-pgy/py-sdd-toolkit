@@ -6,6 +6,7 @@ from pydantic import ValidationError
 import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.registry as registry_pkg
 import py_sdd_toolkit.application.registry.skills as skills_pkg
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -17,7 +18,6 @@ from py_sdd_toolkit.application.registry.skills.exceptions import (
 )
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
-from py_sdd_toolkit.application.results.status import ResultStatus
 
 
 def test_skill_descriptor_enforces_immutability_and_field_validation() -> None:

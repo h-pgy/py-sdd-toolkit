@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 import py_sdd_toolkit.application.error_handling as error_handling
 import py_sdd_toolkit.application.results as results
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
@@ -14,7 +15,6 @@ from py_sdd_toolkit.application.error_handling.exceptions import (
     InternalApplicationError,
 )
 from py_sdd_toolkit.application.error_handling.models import ErrorViolation, ExecutionError
-from py_sdd_toolkit.application.results.status import ResultStatus
 
 
 def test_error_code_catalog_is_exact() -> None:

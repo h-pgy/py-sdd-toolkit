@@ -7,23 +7,10 @@ import py_sdd_toolkit.application.base as base_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
-from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.commands.base import IrreversibleCommand
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
-from py_sdd_toolkit.application.results.status import ResultStatus
-
-
-class _FakeLogger:
-    def __init__(self) -> None:
-        self.warnings: list[tuple[object, tuple[object, ...]]] = []
-        self.exceptions: list[tuple[object, tuple[object, ...]]] = []
-
-    def warning(self, msg: object, *args: object) -> None:
-        self.warnings.append((msg, args))
-
-    def exception(self, msg: object, *args: object) -> None:
-        self.exceptions.append((msg, args))
 
 
 class _RecordingIrreversibleCommand(IrreversibleCommand[str, str]):
@@ -65,27 +52,22 @@ def test_orchestrator_creates_fresh_use_case_per_execution_without_residual_stat
             return "second-run-ok"
 
     class _SampleOrchestrator(BaseOrchestrator[bool, str]):
-        def __init__(self, logger: LoggerPort) -> None:
-            self._logger = logger
-
         def create_use_case(self) -> BaseUseCase[bool, str]:
-            use_case = _StatefulFlowUseCase(logger=self._logger)
+            use_case = _StatefulFlowUseCase()
             created_instances.append(use_case)
             return use_case
 
-    logger = _FakeLogger()
-    orchestrator = _SampleOrchestrator(logger=logger)
+    orchestrator = _SampleOrchestrator()
 
-    first_result = orchestrator.execute(True)
+    with pytest.raises(BlockedActionError) as exc_info:
+        orchestrator.execute(True)
     second_result = orchestrator.execute(False)
 
     assert len(created_instances) == 2
     assert created_instances[0] is not created_instances[1]
 
-    assert first_result.status is ResultStatus.BLOCKED
-    assert first_result.has_warnings is True
-    assert len(first_result.warnings) == 1
-    assert first_result.warnings[0].code == "ROLLBACK_IRREVERSIBLE"
+    assert exc_info.value.status is ResultStatus.BLOCKED
+    assert [warning.code for warning in exc_info.value.warnings] == ["ROLLBACK_IRREVERSIBLE"]
 
     assert second_result.status is ResultStatus.OK
     assert second_result.data == "second-run-ok"
@@ -103,7 +85,6 @@ def test_base_facade_exports_orchestrator_preserving_app_exports() -> None:
     assert {
         "BaseCommand",
         "ExecutionResult",
-        "ExecutionResultFactory",
         "IrreversibleCommand",
         "IrreversibleCommandError",
         "NeutralState",

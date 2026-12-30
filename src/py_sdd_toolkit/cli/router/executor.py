@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_18_refactor_arquitetura_e_simplicidade/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
 """Pipeline comum de execução de ações da CLI."""
 
 from typing import Any, TypeVar
@@ -10,7 +11,7 @@ from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
 
 TInput = TypeVar("TInput")
@@ -35,7 +36,7 @@ class CliActionExecutor:
         action_name: str,
         raw_input: TInput,
         binding: CliCommandBindingProtocol[TInput],
-    ) -> ResultProtocol[Any]:
+    ) -> ExecutionResult[Any]:
         return self._execute(action_name, raw_input, binding)
 
     def input_schema(self, action_name: str) -> dict[str, Any]:
@@ -46,7 +47,7 @@ class CliActionExecutor:
         action_name: str,
         raw_input: TInput,
         binding: CliCommandBindingProtocol[TInput],
-    ) -> ResultProtocol[Any]:
+    ) -> ExecutionResult[Any]:
         descriptor = self._action_registry.get(action_name)
         input_dto = self._build_input_dto(descriptor, raw_input, binding)
         return self._execute_action(descriptor, input_dto)
@@ -64,6 +65,6 @@ class CliActionExecutor:
         self,
         descriptor: ActionDescriptor,
         input_dto: BaseModel,
-    ) -> ResultProtocol[Any]:
+    ) -> ExecutionResult[Any]:
         orchestrator = descriptor.orchestrator_factory(self._context)
         return orchestrator.execute(input_dto)

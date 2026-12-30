@@ -3,9 +3,9 @@ from typing import Any
 
 import pytest
 
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.cli.router.models import (
     AgentActionInvocation,
     AgentSchemaRequest,

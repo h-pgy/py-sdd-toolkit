@@ -1,6 +1,7 @@
 import io
 from typing import Any
 
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
@@ -9,8 +10,7 @@ from py_sdd_toolkit.application.error_handling.exceptions import (
     InternalApplicationError,
 )
 from py_sdd_toolkit.application.error_handling.models import ExecutionError
-from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
+from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
 from py_sdd_toolkit.cli.router.streams.models import CliIO
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
@@ -21,9 +21,9 @@ from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
 class _SpyFormatter:
     def __init__(self, prefix: str) -> None:
         self._prefix = prefix
-        self.calls: list[ResultProtocol[Any]] = []
+        self.calls: list[ExecutionResult[Any]] = []
 
-    def __call__(self, result: ResultProtocol[Any]) -> str:
+    def __call__(self, result: ExecutionResult[Any]) -> str:
         self.calls.append(result)
         return f"{self._prefix}:{result.status.value}:{result.action}"
 
@@ -40,13 +40,13 @@ def _build_memory_io() -> tuple[CliIO, io.StringIO, io.StringIO]:
 
 
 def test_cli_result_emitter_composes_formatters_writers_and_renderer_override() -> None:
-    def _default_fmt(result: ResultProtocol[Any]) -> str:
+    def _default_fmt(result: ExecutionResult[Any]) -> str:
         return f"DEFAULT:{result.action}:{result.status.value}"
 
-    def _custom_fmt(result: ResultProtocol[Any]) -> str:
+    def _custom_fmt(result: ExecutionResult[Any]) -> str:
         return f"CUSTOM:{result.action}:{result.status.value}"
 
-    def _error_fmt(result: ResultProtocol[Any]) -> str:
+    def _error_fmt(result: ExecutionResult[Any]) -> str:
         code = result.error.code.value if result.error is not None else "NONE"
         return f"ERR:{result.action}:{result.status.value}:{code}"
 
@@ -56,7 +56,7 @@ def test_cli_result_emitter_composes_formatters_writers_and_renderer_override() 
         result_writer=StdoutWriter(),
         error_writer=StderrWriter(),
     )
-    ok_result = ExecutionResultFactory.ok(action="status")
+    ok_result = ExecutionResult[Any](status=ResultStatus.OK, action="status")
 
     io_default, stdout_default, stderr_default = _build_memory_io()
     assert emitter.emit_result(ok_result, io=io_default) == 0
@@ -105,7 +105,8 @@ def test_cli_result_emitter_routes_non_ok_results_to_error_formatter_and_writer(
 
     non_ok_cases = [
         (
-            ExecutionResultFactory.blocked(
+            ExecutionResult[Any](
+                status=ResultStatus.BLOCKED,
                 action="gate",
                 error=ExecutionError(
                     code=ErrorCode.GATE_PRECONDITION_FAILED,
@@ -116,7 +117,8 @@ def test_cli_result_emitter_routes_non_ok_results_to_error_formatter_and_writer(
             "ERROR:blocked:gate",
         ),
         (
-            ExecutionResultFactory.corrupted(
+            ExecutionResult[Any](
+                status=ResultStatus.CORRUPTED,
                 action="check",
                 error=ExecutionError(
                     code=ErrorCode.INVARIANT_VIOLATION,
@@ -127,7 +129,8 @@ def test_cli_result_emitter_routes_non_ok_results_to_error_formatter_and_writer(
             "ERROR:corrupted:check",
         ),
         (
-            ExecutionResultFactory.failed(
+            ExecutionResult[Any](
+                status=ResultStatus.ERROR,
                 action="run",
                 error=ExecutionError(
                     code=ErrorCode.INTERNAL_ERROR,
@@ -156,7 +159,7 @@ def test_cli_result_emitter_routes_non_ok_results_to_error_formatter_and_writer(
 
     ok_stdout = io.StringIO()
     ok_stderr = io.StringIO()
-    ok_result = ExecutionResultFactory.ok(action="status", data={"ok": True})
+    ok_result = ExecutionResult[Any](status=ResultStatus.OK, action="status", data={"ok": True})
     ok_exit_code = emitter.emit_result(
         ok_result,
         io=CliIO(stdout=ok_stdout, stderr=ok_stderr),

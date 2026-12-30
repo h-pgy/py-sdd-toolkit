@@ -171,7 +171,6 @@ def test_app_facade_exports_context_preserving_existing_app_exports() -> None:
         "BaseOrchestrator",
         "BaseUseCase",
         "ExecutionResult",
-        "ExecutionResultFactory",
         "NeutralState",
         "SkillRegistry",
         "StateValidatorPort",

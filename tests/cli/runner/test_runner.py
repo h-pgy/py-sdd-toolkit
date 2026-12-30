@@ -13,13 +13,13 @@ import pytest
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.runner as runner_pkg
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
     InternalApplicationError,
 )
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
-from py_sdd_toolkit.application.results.status import ResultStatus
+from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.router.router import CliRouter
 from py_sdd_toolkit.cli.router.streams.models import CliIO
@@ -92,9 +92,9 @@ class _RecordingRouter(CliRouter):
 class _StubHumanFormatter:
     def __init__(self, rendered: str) -> None:
         self._rendered = rendered
-        self.received: list[ResultProtocol[Any]] = []
+        self.received: list[ExecutionResult[Any]] = []
 
-    def __call__(self, result: ResultProtocol[Any]) -> str:
+    def __call__(self, result: ExecutionResult[Any]) -> str:
         self.received.append(result)
         return self._rendered
 

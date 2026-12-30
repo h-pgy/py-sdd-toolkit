@@ -12,12 +12,12 @@ from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 
@@ -178,13 +178,9 @@ def test_base_facade_exports_container_preserving_existing_base_and_app_exports(
     assert {
         "BaseOrchestrator",
         "BaseUseCase",
-        "LoggerPort",
-        "LoggerType",
         "NextActionValidator",
         "StatePreconditionValidator",
-        "UseCaseErrorHandler",
         "UseCaseExecution",
-        "UseCaseLoggerFactory",
     }.issubset(set(base_pkg.__all__))
 
     assert "BaseContainer" in app_pkg.__all__

@@ -4,7 +4,6 @@ from py_sdd_toolkit.application.enums import ActionActor, ResultStatus
 from py_sdd_toolkit.application.results.models.next_action import (
     ActionActor as ReexportedActionActor,
 )
-from py_sdd_toolkit.application.results.status import ResultStatus as ReexportedResultStatus
 
 
 def test_result_status_exposes_exact_canonical_members() -> None:
@@ -18,7 +17,6 @@ def test_result_status_exposes_exact_canonical_members() -> None:
     }
     assert {(member.name, member.value) for member in ResultStatus} == expected_statuses
     assert all(isinstance(member, str) for member in ResultStatus)
-    assert ReexportedResultStatus is ResultStatus
 
 
 def test_action_actor_exposes_exact_canonical_members() -> None:

@@ -7,9 +7,9 @@ import pytest
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.parser as parser_pkg
-from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.enums import ResultStatus
+from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
@@ -25,12 +25,13 @@ def test_cli_human_command_binding_defaults_custom_callables_and_immutability() 
     assert binding_a.parse_args(["--qualquer", "valor"]) == {}
     assert isinstance(binding_a.render, HumanResultFormatter)
     assert binding_a.render is not binding_b.render
-    assert binding_a.render(ExecutionResultFactory.ok(action="status")) == "[OK] status"
+    status_result = ExecutionResult[Any](status=ResultStatus.OK, action="status")
+    assert binding_a.render(status_result) == "[OK] status"
 
     def _custom_parse(args: Sequence[str]) -> Mapping[str, Any]:
         return {"args": list(args)}
 
-    def _custom_render(result: ResultProtocol[Any]) -> str:
+    def _custom_render(result: ExecutionResult[Any]) -> str:
         return f"CUSTOM:{result.action}"
 
     custom_binding = CliHumanCommandBinding(
@@ -39,7 +40,8 @@ def test_cli_human_command_binding_defaults_custom_callables_and_immutability() 
         render=_custom_render,
     )
     assert custom_binding.parse_args(["--force"]) == {"args": ["--force"]}
-    assert custom_binding.render(ExecutionResultFactory.ok(action="init")) == "CUSTOM:init"
+    init_result = ExecutionResult[Any](status=ResultStatus.OK, action="init")
+    assert custom_binding.render(init_result) == "CUSTOM:init"
 
     mutable_binding: Any = binding_a
     with pytest.raises(FrozenInstanceError):
@@ -55,7 +57,8 @@ def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() 
     assert isinstance(binding_a.render, JsonResultFormatter)
     assert binding_a.render is not binding_b.render
 
-    result = ExecutionResultFactory.ok(
+    result = ExecutionResult[Any](
+        status=ResultStatus.OK,
         action="status",
         next_action=NextAction(actor=ActionActor.AGENT, action="gate"),
     )
@@ -66,7 +69,7 @@ def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() 
     def _custom_parse(raw: str) -> Mapping[str, Any]:
         return {"raw_len": len(raw)}
 
-    def _custom_render(result: ResultProtocol[Any]) -> str:
+    def _custom_render(result: ExecutionResult[Any]) -> str:
         return f"AGENT_CUSTOM:{result.action}"
 
     custom_binding = CliAgentCommandBinding(
@@ -75,7 +78,8 @@ def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() 
         render=_custom_render,
     )
     assert custom_binding.parse_args("{}") == {"raw_len": 2}
-    assert custom_binding.render(ExecutionResultFactory.ok(action="init")) == "AGENT_CUSTOM:init"
+    init_result = ExecutionResult[Any](status=ResultStatus.OK, action="init")
+    assert custom_binding.render(init_result) == "AGENT_CUSTOM:init"
 
     mutable_binding: Any = binding_a
     with pytest.raises(FrozenInstanceError):

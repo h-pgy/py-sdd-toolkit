@@ -21,7 +21,6 @@ from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
 from py_sdd_toolkit.cli.models import CliMode
@@ -267,7 +266,7 @@ def test_human_mode_dispatcher_executes_with_custom_and_default_bindings() -> No
     def _parse_custom(args: Sequence[str]) -> Mapping[str, Any]:
         return {"name": args[0], "count": len(args)}
 
-    def _render_custom(result: ResultProtocol[Any]) -> str:
+    def _render_custom(result: ExecutionResult[Any]) -> str:
         return f"CUSTOM_RENDER:{result.action}:{result.data}"
 
     dispatcher = _build_human_dispatcher(
@@ -418,7 +417,7 @@ def test_agent_mode_dispatcher_executes_from_flag_stdin_and_default_payload() ->
         loaded = json.loads(raw_payload)
         return {"name": loaded["alias"], "count": 7}
 
-    def _custom_render(result: ResultProtocol[Any]) -> str:
+    def _custom_render(result: ExecutionResult[Any]) -> str:
         return json.dumps(
             {"custom_agent": True, "action": result.action, "data": result.data},
             ensure_ascii=False,

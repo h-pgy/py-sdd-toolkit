@@ -1,5 +1,4 @@
 import logging
-import sys
 from typing import Any, ClassVar, Literal
 
 import pytest
@@ -10,14 +9,12 @@ import py_sdd_toolkit.application.base as base_pkg
 import py_sdd_toolkit.application.base.use_case as use_case_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
-from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
-from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
-from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
 from py_sdd_toolkit.application.commands.base import BaseCommand, IrreversibleCommand
 from py_sdd_toolkit.application.context import SharedContext
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -31,7 +28,6 @@ from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.application.results.models.warning import WarningItem
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import (
     AbstractSpecState,
     AbstractState,
@@ -44,18 +40,6 @@ from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 _USE_CASE_WARNING = WarningItem(
     code="FILE_KEPT", message="Arquivo existente mantido.", target="README.md"
 )
-
-
-class _FakeLogger:
-    def __init__(self) -> None:
-        self.warnings: list[tuple[object, tuple[object, ...]]] = []
-        self.exceptions: list[tuple[object, tuple[object, ...]]] = []
-
-    def warning(self, msg: object, *args: object) -> None:
-        self.warnings.append((msg, args))
-
-    def exception(self, msg: object, *args: object) -> None:
-        self.exceptions.append((msg, args))
 
 
 def _make_action_registry(action: str) -> ActionRegistry:
@@ -207,9 +191,8 @@ def test_use_case_call_delegates_to_run() -> None:
         def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return f"echo:{input_dto}"
 
-    logger = _FakeLogger()
-    via_call = _EchoUseCase(logger=logger)("hello")
-    via_run = _EchoUseCase(logger=logger).run("hello")
+    via_call = _EchoUseCase()("hello")
+    via_run = _EchoUseCase().run("hello")
 
     assert via_call == via_run
     assert via_call.status is ResultStatus.OK
@@ -231,8 +214,7 @@ def test_use_case_neutral_state_executes_without_validator_and_resolves_context(
         def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return f"ok:{input_dto}"
 
-    logger = _FakeLogger()
-    default_result = _NeutralUseCase(logger=logger).run("payload-1")
+    default_result = _NeutralUseCase().run("payload-1")
 
     assert default_result.status is ResultStatus.OK
     assert default_result.is_ok is True
@@ -244,7 +226,7 @@ def test_use_case_neutral_state_executes_without_validator_and_resolves_context(
     assert default_result.state.is_neutral is True
 
     custom_state = _CustomInitialState()
-    custom_result = _NeutralUseCase(logger=logger, initial_state=custom_state).run("payload-2")
+    custom_result = _NeutralUseCase(initial_state=custom_state).run("payload-2")
 
     assert custom_result.status is ResultStatus.OK
     assert custom_result.context == expected_context
@@ -267,14 +249,13 @@ def test_use_case_non_neutral_state_fails_when_state_validator_is_missing() -> N
             executed = True
             return input_dto
 
-    logger = _FakeLogger()
-    result = _ProtectedUseCase(logger=logger, state_validator=None).run("payload")
+    with pytest.raises(InternalApplicationError) as exc_info:
+        _ProtectedUseCase(state_validator=None).run("payload")
 
     assert executed is False
-    assert result.status is ResultStatus.ERROR
-    assert result.error is not None
-    assert result.error.code is ErrorCode.INTERNAL_ERROR
-    assert "protected_action" in result.error.message
+    assert exc_info.value.status is ResultStatus.ERROR
+    assert exc_info.value.code is ErrorCode.INTERNAL_ERROR
+    assert "protected_action" in exc_info.value.message
 
 
 def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_and_uses_evaluated_snapshot() -> None:  # noqa: E501
@@ -294,18 +275,14 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
             executed_inputs.append(input_dto)
             return f"ran:{input_dto}"
 
-    logger = _FakeLogger()
-
     corrupted_validator = _FakeStateValidator(
         invariants_error=CorruptedStateError(message="Frontmatter inconsistente.")
     )
-    corrupted_result = _SpecUseCase(
-        logger=logger, state_validator=corrupted_validator
-    ).run("case-corrupted")
+    with pytest.raises(CorruptedStateError) as corrupted_info:
+        _SpecUseCase(state_validator=corrupted_validator).run("case-corrupted")
 
-    assert corrupted_result.status is ResultStatus.CORRUPTED
-    assert corrupted_result.error is not None
-    assert corrupted_result.error.code is ErrorCode.INVARIANT_VIOLATION
+    assert corrupted_info.value.status is ResultStatus.CORRUPTED
+    assert corrupted_info.value.code is ErrorCode.INVARIANT_VIOLATION
     assert corrupted_validator.calls == ["invariants:proj_bootstrap"]
     assert executed_inputs == []
 
@@ -315,13 +292,11 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
             message="Estado atual não permitido.",
         )
     )
-    blocked_result = _SpecUseCase(
-        logger=logger, state_validator=blocked_validator
-    ).run("case-blocked")
+    with pytest.raises(BlockedActionError) as blocked_info:
+        _SpecUseCase(state_validator=blocked_validator).run("case-blocked")
 
-    assert blocked_result.status is ResultStatus.BLOCKED
-    assert blocked_result.error is not None
-    assert blocked_result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert blocked_info.value.status is ResultStatus.BLOCKED
+    assert blocked_info.value.code is ErrorCode.GATE_PRECONDITION_FAILED
     assert blocked_validator.calls == [
         "invariants:proj_bootstrap",
         "preconditions:proj_bootstrap:_SpecReadyState",
@@ -330,7 +305,7 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
 
     evaluated_state = _SpecReadyState()
     ok_validator = _FakeStateValidator(evaluated_state=evaluated_state)
-    ok_result = _SpecUseCase(logger=logger, state_validator=ok_validator).run("case-ok")
+    ok_result = _SpecUseCase(state_validator=ok_validator).run("case-ok")
 
     assert ok_result.status is ResultStatus.OK
     assert ok_result.data == "ran:case-ok"
@@ -342,7 +317,7 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
     assert executed_inputs == ["case-ok"]
 
 
-def test_use_case_translates_application_errors_preserving_status_metadata_and_warnings() -> None:
+def test_application_errors_rise_with_metadata_context_state_and_warnings() -> None:
     events: list[str] = []
     violation = ErrorViolation(rule="R01", target="TASK.md", detail="Campo inválido")
     suggested = NextAction(actor=ActionActor.HUMAN, action="git status", is_external=True)
@@ -385,149 +360,64 @@ def test_use_case_translates_application_errors_preserving_status_metadata_and_w
         def _execute(self, input_dto: None, execution: UseCaseExecution) -> None:
             raise InternalApplicationError("Erro interno controlado.", log_path="/tmp/internal.log")
 
-    logger = _FakeLogger()
+    with pytest.raises(BlockedActionError) as blocked_info:
+        _BlockedUseCase().run(None)
+    blocked = blocked_info.value
+    assert blocked.status is ResultStatus.BLOCKED
+    assert blocked.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert blocked.message == "Bloqueado no gate."
+    assert blocked.violations == (violation,)
+    assert blocked.log_path == "/tmp/gate.log"
+    assert blocked.next_action == suggested
+    assert blocked.context == ctx
+    assert blocked.state == NeutralState().to_snapshot()
+    assert [warning.code for warning in blocked.warnings] == ["ROLLBACK_IRREVERSIBLE"]
 
-    blocked_result = _BlockedUseCase(logger=logger).run(None)
-    assert blocked_result.status is ResultStatus.BLOCKED
-    assert blocked_result.data is None
-    assert blocked_result.error is not None
-    assert blocked_result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
-    assert blocked_result.error.message == "Bloqueado no gate."
-    assert blocked_result.error.violations == (violation,)
-    assert blocked_result.error.log_path == "/tmp/gate.log"
-    assert blocked_result.next_action == suggested
-    assert blocked_result.context == ctx
-    assert blocked_result.state == NeutralState().to_snapshot()
-    assert len(blocked_result.warnings) == 1
-    assert blocked_result.warnings[0].code == "ROLLBACK_IRREVERSIBLE"
+    with pytest.raises(CorruptedStateError) as corrupted_info:
+        _CorruptedUseCase().run(None)
+    corrupted = corrupted_info.value
+    assert corrupted.status is ResultStatus.CORRUPTED
+    assert corrupted.code is ErrorCode.INVARIANT_VIOLATION
+    assert corrupted.violations == (violation,)
 
-    corrupted_result = _CorruptedUseCase(logger=logger).run(None)
-    assert corrupted_result.status is ResultStatus.CORRUPTED
-    assert corrupted_result.data is None
-    assert corrupted_result.error is not None
-    assert corrupted_result.error.code is ErrorCode.INVARIANT_VIOLATION
-    assert corrupted_result.error.violations == (violation,)
-
-    internal_result = _InternalUseCase(logger=logger).run(None)
-    assert internal_result.status is ResultStatus.ERROR
-    assert internal_result.data is None
-    assert internal_result.error is not None
-    assert internal_result.error.code is ErrorCode.INTERNAL_ERROR
-    assert internal_result.error.log_path == "/tmp/internal.log"
-
-    assert logger.exceptions == []
+    with pytest.raises(InternalApplicationError) as internal_info:
+        _InternalUseCase().run(None)
+    internal = internal_info.value
+    assert internal.status is ResultStatus.ERROR
+    assert internal.code is ErrorCode.INTERNAL_ERROR
+    assert internal.log_path == "/tmp/internal.log"
 
 
-def test_use_case_translates_unexpected_exception_to_internal_error_with_rollback_and_logging() -> (
-    None
-):
+def test_unexpected_exception_rises_unwrapped_with_rollback_warnings_in_log(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     events: list[str] = []
-    ctx = WorkflowContext(branch="proj_bootstrap", task_dir="tasks/08")
+    error = RuntimeError("falha inesperada")
 
     class _CrashingUseCase(BaseUseCase[str, str]):
         @property
         def action(self) -> str:
             return "crashing_action"
 
-        def _resolve_context(self, input_dto: str) -> WorkflowContext:
-            return ctx
-
         def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             execution.run_command(_RecordingReversibleCommand("cmd1", events), "a")
             execution.run_command(_RecordingIrreversibleCommand("cmd2", events), "b")
-            raise RuntimeError("falha inesperada")
+            raise error
 
-    logger = _FakeLogger()
-    result = _CrashingUseCase(logger=logger).run("boom")
+    with pytest.raises(RuntimeError) as exc_info:
+        _CrashingUseCase().run("boom")
 
+    assert exc_info.value is error
     assert events == ["execute:cmd1:a", "execute:cmd2:b", "undo:cmd1"]
-    assert result.status is ResultStatus.ERROR
-    assert result.data is None
-    assert result.error is not None
-    assert result.error.code is ErrorCode.INTERNAL_ERROR
-    assert result.error.message == "falha inesperada"
-    assert result.context == ctx
-    assert len(result.warnings) == 1
-    assert result.warnings[0].code == "ROLLBACK_IRREVERSIBLE"
-    assert len(logger.exceptions) == 1
-
-
-def test_use_case_logger_factory_configures_stderr_null_propagate_and_avoids_duplicate_handlers(
-) -> None:
-    logger_name = "py_sdd_toolkit.tests.isolated_logger_factory"
-
-    class _DefaultStderrUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "stderr_case"
-
-        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
-            return input_dto
-
-    class _NullLoggerUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "null_case"
-
-        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
-            return input_dto
-
-    stderr_uc_logger_name = (
-        f"{_DefaultStderrUseCase.__module__}.{_DefaultStderrUseCase.__qualname__}"
-    )
-    null_uc_logger_name = f"{_NullLoggerUseCase.__module__}.{_NullLoggerUseCase.__qualname__}"
-
-    try:
-        stderr_logger = UseCaseLoggerFactory.create(logger_name)
-        stderr_logger = UseCaseLoggerFactory.create(logger_name, logger_type=LoggerType.STDERR)
-        logger_port: LoggerPort = stderr_logger
-        assert logger_port is stderr_logger
-        assert len(stderr_logger.handlers) == 1
-        assert isinstance(stderr_logger.handlers[0], logging.StreamHandler)
-        assert stderr_logger.handlers[0].stream is sys.stderr
-        assert stderr_logger.handlers[0].formatter is not None
-        assert stderr_logger.propagate is True
-
-        null_logger = UseCaseLoggerFactory.create(logger_name, logger_type=LoggerType.NULL)
-        assert len(null_logger.handlers) == 1
-        assert isinstance(null_logger.handlers[0], logging.NullHandler)
-        assert null_logger.propagate is False
-
-        prop_logger = UseCaseLoggerFactory.create(logger_name, logger_type=LoggerType.PROPAGATE)
-        assert prop_logger.handlers == []
-        assert prop_logger.propagate is True
-
-        _DefaultStderrUseCase()
-        uc_stderr_logger = logging.getLogger(stderr_uc_logger_name)
-        assert len(uc_stderr_logger.handlers) == 1
-        assert isinstance(uc_stderr_logger.handlers[0], logging.StreamHandler)
-        assert uc_stderr_logger.handlers[0].stream is sys.stderr
-
-        _NullLoggerUseCase(logger_type=LoggerType.NULL)
-        uc_null_logger = logging.getLogger(null_uc_logger_name)
-        assert len(uc_null_logger.handlers) == 1
-        assert isinstance(uc_null_logger.handlers[0], logging.NullHandler)
-        assert uc_null_logger.propagate is False
-    finally:
-        for name in (logger_name, stderr_uc_logger_name, null_uc_logger_name):
-            logging.getLogger(name).handlers.clear()
-
-
-def test_use_case_logger_factory_rejects_unsupported_logger_type() -> None:
-    invalid_type: Any = "stdout"
-
-    with pytest.raises(InternalApplicationError) as exc_info:
-        UseCaseLoggerFactory.create("py_sdd_toolkit.tests.invalid_logger", logger_type=invalid_type)
-
-    assert exc_info.value.code is ErrorCode.INTERNAL_ERROR
-    assert "stdout" in exc_info.value.message
+    assert [record.levelno for record in caplog.records] == [logging.WARNING]
+    assert "_RecordingIrreversibleCommand" in caplog.text
 
 
 class _SuggestingUseCase(BaseUseCase[NextAction, str]):
     """Roda um comando e sugere, no sucesso, a próxima ação recebida na entrada."""
 
     def __init__(self, events: list[str], *, action_registry: ActionRegistry) -> None:
-        super().__init__(logger=_FakeLogger(), action_registry=action_registry)
+        super().__init__(action_registry=action_registry)
         self._events = events
         self._suggested: NextAction | None = None
 
@@ -554,7 +444,6 @@ class _FailingWithSuggestionUseCase(BaseUseCase[NextAction, None]):
         run_irreversible: bool = False,
     ) -> None:
         super().__init__(
-            logger=_FakeLogger(),
             action_registry=action_registry,
             skill_registry=skill_registry,
         )
@@ -615,20 +504,19 @@ def test_unregistered_next_action_on_error_keeps_original_error() -> None:
         run_irreversible=True,
     )
 
-    result = use_case.run(
-        NextAction(actor=ActionActor.AGENT, action="tdd", skill=missing_skill)
-    )
+    with pytest.raises(BlockedActionError) as exc_info:
+        use_case.run(NextAction(actor=ActionActor.AGENT, action="tdd", skill=missing_skill))
 
-    assert result.status is ResultStatus.BLOCKED
-    assert result.error is not None
-    assert result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
-    assert result.error.message == "Pré-condição ausente."
-    assert result.next_action is None
-    assert [warning.code for warning in result.warnings] == [
+    error = exc_info.value
+    assert error.status is ResultStatus.BLOCKED
+    assert error.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert error.message == "Pré-condição ausente."
+    assert error.next_action is None
+    assert [warning.code for warning in error.warnings] == [
         "ROLLBACK_IRREVERSIBLE",
         "NEXT_ACTION_UNREGISTERED",
     ]
-    assert result.warnings[1] == WarningItem(
+    assert error.warnings[1] == WarningItem(
         code="NEXT_ACTION_UNREGISTERED",
         message="Próxima ação omitida: a skill 'sdd-desconhecida' não está registrada.",
         target="sdd-desconhecida",
@@ -643,18 +531,19 @@ def test_registered_next_action_on_error_is_kept() -> None:
         skill_registry=_make_skill_registry(skill),
     )
 
-    result = use_case.run(registered)
+    with pytest.raises(BlockedActionError) as exc_info:
+        use_case.run(registered)
 
-    assert result.status is ResultStatus.BLOCKED
-    assert result.next_action == registered
-    assert result.warnings == ()
+    assert exc_info.value.status is ResultStatus.BLOCKED
+    assert exc_info.value.next_action == registered
+    assert exc_info.value.warnings == ()
 
 
 class _RepeatedUseCase(BaseUseCase[str, str]):
     """Roda um comando com o nome recebido e falha quando a entrada é `failing_input`."""
 
     def __init__(self, events: list[str], *, failing_input: str) -> None:
-        super().__init__(logger=_FakeLogger())
+        super().__init__()
         self._events = events
         self._failing_input = failing_input
 
@@ -691,19 +580,98 @@ def test_failure_after_success_undoes_only_its_own_commands() -> None:
     use_case = _RepeatedUseCase(events, failing_input="cmd2")
 
     use_case.run("cmd1")
-    use_case.run("cmd2")
+    with pytest.raises(BlockedActionError):
+        use_case.run("cmd2")
 
     assert events == ["execute:cmd1:a", "execute:cmd2:a", "undo:cmd2"]
 
 
-@pytest.mark.parametrize("second_input", ["ok", "fail"])
-def test_warnings_do_not_leak_into_next_run(second_input: Literal["ok", "fail"]) -> None:
-    use_case = _WarningUseCase(logger=_FakeLogger())
+def test_warnings_do_not_leak_into_next_run() -> None:
+    use_case = _WarningUseCase()
 
     first = use_case.run("warn")
-    second = use_case.run(second_input)
+    second = use_case.run("ok")
 
     assert (first.warnings, second.warnings) == ((_USE_CASE_WARNING,), ())
+
+
+def test_warnings_do_not_leak_into_next_failure() -> None:
+    use_case = _WarningUseCase()
+
+    first = use_case.run("warn")
+    with pytest.raises(BlockedActionError) as exc_info:
+        use_case.run("fail")
+
+    assert (first.warnings, exc_info.value.warnings) == ((_USE_CASE_WARNING,), ())
+
+
+def test_application_error_rises_after_undoing_commands_in_lifo_order() -> None:
+    events: list[str] = []
+    error = BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Falha após os comandos.")
+
+    class _TwoCommandsUseCase(BaseUseCase[str, None]):
+        @property
+        def action(self) -> str:
+            return "two_commands_action"
+
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> None:
+            execution.run_command(_RecordingReversibleCommand("cmd1", events), input_dto)
+            execution.run_command(_RecordingReversibleCommand("cmd2", events), input_dto)
+            raise error
+
+    with pytest.raises(BlockedActionError) as exc_info:
+        _TwoCommandsUseCase().run("a")
+
+    assert exc_info.value is error
+    assert events == ["execute:cmd1:a", "execute:cmd2:a", "undo:cmd2", "undo:cmd1"]
+
+
+def test_application_error_carries_warnings_of_use_case_rollback_and_next_action() -> None:
+    class _WarnedFailureUseCase(BaseUseCase[str, None]):
+        @property
+        def action(self) -> str:
+            return "warned_failure_action"
+
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> None:
+            execution.add_warning(_USE_CASE_WARNING)
+            execution.run_command(_RecordingIrreversibleCommand("cmd1", []), input_dto)
+            raise BlockedActionError(
+                code=ErrorCode.CHECK_FAILED,
+                message="Falha com sugestão.",
+                next_action=NextAction(actor=ActionActor.AGENT, action="desconhecida"),
+            )
+
+    with pytest.raises(BlockedActionError) as exc_info:
+        _WarnedFailureUseCase(action_registry=_make_action_registry("review")).run("a")
+
+    assert exc_info.value.next_action is None
+    assert [warning.code for warning in exc_info.value.warnings] == [
+        "FILE_KEPT",
+        "ROLLBACK_IRREVERSIBLE",
+        "NEXT_ACTION_UNREGISTERED",
+    ]
+
+
+def test_same_error_raised_twice_does_not_accumulate_warnings() -> None:
+    error = BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Sempre o mesmo erro.")
+
+    class _SameErrorUseCase(BaseUseCase[WarningItem, None]):
+        @property
+        def action(self) -> str:
+            return "same_error_action"
+
+        def _execute(self, input_dto: WarningItem, execution: UseCaseExecution) -> None:
+            execution.add_warning(input_dto)
+            raise error
+
+    use_case = _SameErrorUseCase()
+    second_warning = WarningItem(code="SEGUNDO", message="Aviso da segunda execução.")
+
+    for warning in (_USE_CASE_WARNING, second_warning):
+        with pytest.raises(BlockedActionError):
+            use_case.run(warning)
+
+    assert error.warnings == (second_warning,)
 
 
 @pytest.mark.parametrize("interruption", [KeyboardInterrupt(), SystemExit(1)], ids=repr)
@@ -725,7 +693,7 @@ def test_interruption_undoes_completed_commands_and_keeps_rising(
             )
 
     with pytest.raises(type(interruption)) as exc_info:
-        _InterruptedUseCase(logger=_FakeLogger()).run("a")
+        _InterruptedUseCase().run("a")
 
     assert exc_info.value is interruption
     assert events == [
@@ -738,7 +706,7 @@ def test_interruption_undoes_completed_commands_and_keeps_rising(
 
 
 def test_warning_added_by_use_case_appears_on_success() -> None:
-    result = _WarningUseCase(logger=_FakeLogger()).run("warn")
+    result = _WarningUseCase().run("warn")
 
     assert result.status is ResultStatus.OK
     assert result.data == "done:warn"
@@ -767,31 +735,30 @@ def test_context_and_state_do_not_leak_into_next_run() -> None:
 
     spec_ready = _SpecReadyState()
     use_case = _ContextUseCase(
-        logger=_FakeLogger(),
         state_validator=_FakeStateValidator(evaluated_state=spec_ready),
         initial_state=initial_state,
     )
 
     first = use_case.run("proj_bootstrap")
-    second = use_case.run("sem-contexto")
+    with pytest.raises(BlockedActionError) as exc_info:
+        use_case.run("sem-contexto")
 
     assert (first.context, first.state) == (
         WorkflowContext(branch="proj_bootstrap"),
         spec_ready.to_snapshot(),
     )
-    assert (second.context, second.state) == (WorkflowContext(), initial_state.to_snapshot())
+    assert (exc_info.value.context, exc_info.value.state) == (
+        WorkflowContext(),
+        initial_state.to_snapshot(),
+    )
 
 
 def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
     expected_use_case_exports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
-        "LoggerPort": LoggerPort,
-        "LoggerType": LoggerType,
         "NextActionValidator": NextActionValidator,
         "StatePreconditionValidator": StatePreconditionValidator,
-        "UseCaseErrorHandler": UseCaseErrorHandler,
         "UseCaseExecution": UseCaseExecution,
-        "UseCaseLoggerFactory": UseCaseLoggerFactory,
     }
 
     assert set(use_case_pkg.__all__) == set(expected_use_case_exports.keys())
@@ -804,7 +771,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
 
     expected_app_reexports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
-        "LoggerPort": LoggerPort,
     }
     assert set(expected_app_reexports.keys()).issubset(set(app_pkg.__all__))
     for symbol_name, expected_obj in expected_app_reexports.items():
@@ -813,7 +779,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
     assert {
         "BaseCommand",
         "ExecutionResult",
-        "ExecutionResultFactory",
         "IrreversibleCommand",
         "IrreversibleCommandError",
         "NeutralState",
@@ -821,7 +786,7 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
     }.issubset(set(app_pkg.__all__))
 
 
-def test_resolve_context_application_errors_are_translated_to_execution_result() -> None:
+def test_resolve_context_application_errors_rise_with_initial_state() -> None:
     violation = ErrorViolation(
         rule="R_BRANCH",
         target="git",
@@ -873,51 +838,46 @@ def test_resolve_context_application_errors_are_translated_to_execution_result()
             executed = True
             return input_dto
 
-    logger = _FakeLogger()
     validator = _FakeStateValidator()
 
-    blocked_result = _BlockedContextUseCase(
-        logger=logger,
-        state_validator=validator,
-    ).run("payload-1")
+    with pytest.raises(BlockedActionError) as blocked_info:
+        _BlockedContextUseCase(state_validator=validator).run("payload-1")
 
+    blocked = blocked_info.value
     assert executed is False
     assert validator.calls == []
-    assert logger.exceptions == []
-    assert blocked_result.status is ResultStatus.BLOCKED
-    assert blocked_result.data is None
-    assert blocked_result.error is not None
-    assert blocked_result.error.code is ErrorCode.BRANCH_MISMATCH
-    assert blocked_result.error.message == "Branch divergente."
-    assert blocked_result.error.violations == (violation,)
-    assert blocked_result.error.log_path == "/tmp/branch.log"
-    assert blocked_result.next_action == suggested
-    assert blocked_result.context == WorkflowContext()
-    assert blocked_result.state == NeutralState().to_snapshot()
+    assert blocked.status is ResultStatus.BLOCKED
+    assert blocked.code is ErrorCode.BRANCH_MISMATCH
+    assert blocked.message == "Branch divergente."
+    assert blocked.violations == (violation,)
+    assert blocked.log_path == "/tmp/branch.log"
+    assert blocked.next_action == suggested
+    assert blocked.context == WorkflowContext()
+    assert blocked.state == NeutralState().to_snapshot()
 
     custom_initial = _CustomInitialState()
-    corrupted_result = _CorruptedContextUseCase(
-        logger=logger,
-        state_validator=validator,
-        initial_state=custom_initial,
-    ).run("payload-2")
+    with pytest.raises(CorruptedStateError) as corrupted_info:
+        _CorruptedContextUseCase(
+            state_validator=validator,
+            initial_state=custom_initial,
+        ).run("payload-2")
 
+    corrupted = corrupted_info.value
     assert executed is False
     assert validator.calls == []
-    assert logger.exceptions == []
-    assert corrupted_result.status is ResultStatus.CORRUPTED
-    assert corrupted_result.data is None
-    assert corrupted_result.error is not None
-    assert corrupted_result.error.code is ErrorCode.INVARIANT_VIOLATION
-    assert corrupted_result.error.message == "Metadados de contexto corrompidos."
-    assert corrupted_result.error.violations == (violation,)
-    assert corrupted_result.context == WorkflowContext()
-    assert corrupted_result.state == custom_initial.to_snapshot()
+    assert corrupted.status is ResultStatus.CORRUPTED
+    assert corrupted.code is ErrorCode.INVARIANT_VIOLATION
+    assert corrupted.message == "Metadados de contexto corrompidos."
+    assert corrupted.violations == (violation,)
+    assert corrupted.context == WorkflowContext()
+    assert corrupted.state == custom_initial.to_snapshot()
 
 
-def test_resolve_context_unexpected_exception_returns_internal_error_with_logging() -> None:
+def test_resolve_context_unexpected_exception_rises_unwrapped(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     executed = False
-    custom_initial = _CustomInitialState()
+    error = RuntimeError("falha ao resolver branch")
 
     class _CrashingContextUseCase(BaseUseCase[str, str]):
         @property
@@ -925,28 +885,19 @@ def test_resolve_context_unexpected_exception_returns_internal_error_with_loggin
             return "crashing_context_action"
 
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
-            raise RuntimeError("falha ao resolver branch")
+            raise error
 
         def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
 
-    logger = _FakeLogger()
-    result = _CrashingContextUseCase(
-        logger=logger,
-        initial_state=custom_initial,
-    ).run("payload")
+    with pytest.raises(RuntimeError) as exc_info:
+        _CrashingContextUseCase().run("payload")
 
+    assert exc_info.value is error
     assert executed is False
-    assert len(logger.exceptions) == 1
-    assert result.status is ResultStatus.ERROR
-    assert result.data is None
-    assert result.error is not None
-    assert result.error.code is ErrorCode.INTERNAL_ERROR
-    assert result.error.message == "falha ao resolver branch"
-    assert result.context == WorkflowContext()
-    assert result.state == custom_initial.to_snapshot()
+    assert caplog.records == []
 
 
 def test_phase2_blocked_error_preserves_phase1_evaluated_state_snapshot() -> None:
@@ -976,23 +927,19 @@ def test_phase2_blocked_error_preserves_phase1_evaluated_state_snapshot() -> Non
             message="Pré-condição da Fase 2 não atendida.",
         ),
     )
-    logger = _FakeLogger()
 
-    result = _ProtectedUseCase(logger=logger, state_validator=validator).run("payload")
+    with pytest.raises(BlockedActionError) as exc_info:
+        _ProtectedUseCase(state_validator=validator).run("payload")
 
     assert executed is False
     assert validator.calls == [
         "invariants:proj_bootstrap",
         "preconditions:proj_bootstrap:_TaskReadyState",
     ]
-    assert result.status is ResultStatus.BLOCKED
-    assert result.data is None
-    assert result.error is not None
-    assert result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
-    assert result.context == resolved_context
-    assert result.state == phase1_state.to_snapshot()
-    assert result.state.is_neutral is False
-    assert result.state.name == "SPEC_IN_PROGRESS"
+    assert exc_info.value.status is ResultStatus.BLOCKED
+    assert exc_info.value.code is ErrorCode.GATE_PRECONDITION_FAILED
+    assert exc_info.value.context == resolved_context
+    assert exc_info.value.state == phase1_state.to_snapshot()
 
 
 def test_phase1_corrupted_error_keeps_initial_state_snapshot_and_skips_callback() -> None:
@@ -1032,30 +979,29 @@ def test_phase1_corrupted_error_keeps_initial_state_snapshot_and_skips_callback(
             executed = True
             return input_dto
 
-    logger = _FakeLogger()
-    default_result = _CorruptedPhase1UseCase(
-        logger=logger,
-        state_validator=_FakeStateValidator(
-            invariants_error=CorruptedStateError(message="Estado corrompido.")
-        ),
-    ).run("case-default")
+    with pytest.raises(CorruptedStateError) as default_info:
+        _CorruptedPhase1UseCase(
+            state_validator=_FakeStateValidator(
+                invariants_error=CorruptedStateError(message="Estado corrompido.")
+            ),
+        ).run("case-default")
 
     assert executed is False
-    assert default_result.status is ResultStatus.CORRUPTED
-    assert default_result.state == NeutralState().to_snapshot()
+    assert default_info.value.status is ResultStatus.CORRUPTED
+    assert default_info.value.state == NeutralState().to_snapshot()
 
     custom_initial = _CustomInitialState()
-    custom_result = _CorruptedPhase1UseCase(
-        logger=logger,
-        state_validator=_FakeStateValidator(
-            invariants_error=CorruptedStateError(message="Estado corrompido.")
-        ),
-        initial_state=custom_initial,
-    ).run("case-custom")
+    with pytest.raises(CorruptedStateError) as custom_info:
+        _CorruptedPhase1UseCase(
+            state_validator=_FakeStateValidator(
+                invariants_error=CorruptedStateError(message="Estado corrompido.")
+            ),
+            initial_state=custom_initial,
+        ).run("case-custom")
 
     assert executed is False
-    assert custom_result.status is ResultStatus.CORRUPTED
-    assert custom_result.state == custom_initial.to_snapshot()
+    assert custom_info.value.status is ResultStatus.CORRUPTED
+    assert custom_info.value.state == custom_initial.to_snapshot()
 
 
 def test_state_precondition_validator_preserves_backward_compatibility_without_callback() -> None:
@@ -1125,7 +1071,6 @@ def test_phase2_refined_state_overrides_phase1_snapshot_on_success() -> None:
         preconditions_state=phase2_state,
     )
     result = _RefinedStateUseCase(
-        logger=_FakeLogger(),
         state_validator=uc_validator,
     ).run("payload")
 

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 import py_sdd_toolkit.cli as cli_pkg
-from py_sdd_toolkit.application.results.status import ResultStatus
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.cli.models import STATUS_TO_EXIT_CODE, CliMode
 
 

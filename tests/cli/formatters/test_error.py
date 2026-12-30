@@ -2,6 +2,7 @@ from typing import Any, ClassVar
 
 import pytest
 
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     ApplicationError,
@@ -13,7 +14,6 @@ from py_sdd_toolkit.application.error_handling.models import ErrorViolation, Exe
 from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.application.results.models.warning import WarningItem
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.application.state.models import StateSnapshot, WorkflowContext
 from py_sdd_toolkit.cli.formatters import build_error_result

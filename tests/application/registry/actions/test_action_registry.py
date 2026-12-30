@@ -11,6 +11,7 @@ import py_sdd_toolkit.application.registry.actions as actions_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -23,7 +24,6 @@ from py_sdd_toolkit.application.registry.actions.exceptions import (
 from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import AbstractSpecState, NeutralState
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 

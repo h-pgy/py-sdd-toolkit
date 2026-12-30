@@ -8,16 +8,14 @@ from pydantic import BaseModel, ValidationError
 
 import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.formatters as formatters_pkg
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.models import ErrorViolation, ExecutionError
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
 from py_sdd_toolkit.application.results.execution import ExecutionResult
-from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.application.results.models.warning import WarningItem
-from py_sdd_toolkit.application.results.protocol import ResultProtocol
-from py_sdd_toolkit.application.results.status import ResultStatus
-from py_sdd_toolkit.application.state.base import AbstractSpecState, NeutralState
+from py_sdd_toolkit.application.state.base import AbstractSpecState
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
@@ -57,63 +55,6 @@ class _SampleSpecState(AbstractSpecState):
 
     def to_snapshot(self) -> StateSnapshot:
         return StateSnapshot(state=self, spec_state=self)
-
-
-class _FakeProtocolResult:
-    def __init__(
-        self,
-        *,
-        action: str,
-        next_action: NextAction | None = None,
-    ) -> None:
-        self._action = action
-        self._next_action = next_action
-        self._context = WorkflowContext(branch="proj_bootstrap", epic="proj_bootstrap")
-        self._state = NeutralState().to_snapshot()
-
-    @property
-    def status(self) -> ResultStatus:
-        return ResultStatus.OK
-
-    @property
-    def action(self) -> str:
-        return self._action
-
-    @property
-    def data(self) -> dict[str, str]:
-        return {"origem": "protocolo"}
-
-    @property
-    def error(self) -> ExecutionError | None:
-        return None
-
-    @property
-    def warnings(self) -> tuple[WarningItem, ...]:
-        return ()
-
-    @property
-    def next_action(self) -> NextAction | None:
-        return self._next_action
-
-    @property
-    def context(self) -> WorkflowContext:
-        return self._context
-
-    @property
-    def state(self) -> StateSnapshot:
-        return self._state
-
-    @property
-    def is_ok(self) -> bool:
-        return True
-
-    @property
-    def has_errors(self) -> bool:
-        return False
-
-    @property
-    def has_warnings(self) -> bool:
-        return False
 
 
 class _SpyNextActionFormatter(NextActionFormatter):
@@ -283,7 +224,8 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
         spec_dir="specs/proj_bootstrap/01_contratos_cli",
         task_dir="tasks/11_cli_models_e_formatter",
     )
-    ok_result = ExecutionResultFactory.ok(
+    ok_result = ExecutionResult[Any](
+        status=ResultStatus.OK,
         action="status",
         data=_SamplePayload(
             title="Resumo",
@@ -293,7 +235,8 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
         warnings=(WarningItem(code="W_INFO", message="Aviso leve", target="cli"),),
         context=context,
     )
-    blocked_result = ExecutionResultFactory.blocked(
+    blocked_result = ExecutionResult[Any](
+        status=ResultStatus.BLOCKED,
         action="gate",
         error=ExecutionError(
             code=ErrorCode.INVALID_ARGUMENT,
@@ -303,7 +246,8 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
             ),
         ),
     )
-    corrupted_result = ExecutionResultFactory.corrupted(
+    corrupted_result = ExecutionResult[Any](
+        status=ResultStatus.CORRUPTED,
         action="doctor",
         error=ExecutionError(
             code=ErrorCode.INVARIANT_VIOLATION,
@@ -311,7 +255,8 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
         ),
         state=_SampleSpecState().to_snapshot(),
     )
-    error_result = ExecutionResultFactory.failed(
+    error_result = ExecutionResult[Any](
+        status=ResultStatus.ERROR,
         action="init",
         error=ExecutionError(
             code=ErrorCode.INTERNAL_ERROR,
@@ -320,7 +265,7 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
         ),
     )
 
-    cases: list[tuple[ResultProtocol[Any], str, int]] = [
+    cases: list[tuple[ExecutionResult[Any], str, int]] = [
         (ok_result, "ok", 0),
         (blocked_result, "blocked", 1),
         (corrupted_result, "corrupted", 2),
@@ -369,7 +314,8 @@ def test_json_result_formatter_builds_ten_key_aci_envelope_across_statuses() -> 
 
 def test_json_result_formatter_adapts_next_action_by_mode_and_handles_none() -> None:
     skill = SkillDescriptor(name="sdd-tdd", description="Etapa TDD.")
-    with_next = ExecutionResultFactory.ok(
+    with_next = ExecutionResult[Any](
+        status=ResultStatus.OK,
         action="status",
         next_action=NextAction(
             actor=ActionActor.AGENT,
@@ -378,7 +324,7 @@ def test_json_result_formatter_adapts_next_action_by_mode_and_handles_none() -> 
             skill=skill,
         ),
     )
-    without_next = ExecutionResultFactory.ok(action="status")
+    without_next = ExecutionResult[Any](status=ResultStatus.OK, action="status")
 
     human_formatter = JsonResultFormatter(mode=CliMode.HUMAN)
     agent_formatter = JsonResultFormatter(mode=CliMode.AGENT)
@@ -397,10 +343,12 @@ def test_json_result_formatter_adapts_next_action_by_mode_and_handles_none() -> 
     assert json.loads(agent_formatter(without_next))["next_action"] is None
 
 
-def test_json_result_formatter_accepts_custom_result_protocol_and_next_action_formatter() -> None:
+def test_json_result_formatter_uses_injected_next_action_formatter() -> None:
     next_action = NextAction(actor=ActionActor.AGENT, action="gate")
-    protocol_result: ResultProtocol[dict[str, str]] = _FakeProtocolResult(
+    result = ExecutionResult[dict[str, str]](
+        status=ResultStatus.OK,
         action="custom",
+        data={"origem": "resultado"},
         next_action=next_action,
     )
     spy = _SpyNextActionFormatter(
@@ -412,11 +360,11 @@ def test_json_result_formatter_accepts_custom_result_protocol_and_next_action_fo
     )
     formatter = JsonResultFormatter(mode=CliMode.AGENT, next_action_formatter=spy)
 
-    parsed = json.loads(formatter(protocol_result))
+    parsed = json.loads(formatter(result))
     assert spy.calls == [(next_action, CliMode.AGENT)]
     assert set(parsed.keys()) == _EXPECTED_ENVELOPE_KEYS
     assert parsed["command"] == "custom"
-    assert parsed["data"] == {"origem": "protocolo"}
+    assert parsed["data"] == {"origem": "resultado"}
     assert parsed["next_action"] == {
         "actor": "agent",
         "command": "custom-command",
@@ -427,7 +375,7 @@ def test_json_result_formatter_accepts_custom_result_protocol_and_next_action_fo
 def test_human_result_formatter_renders_minimal_and_complete_results() -> None:
     formatter: ResultFormatterProtocol = HumanResultFormatter()
 
-    minimal = ExecutionResultFactory.ok(action="status")
+    minimal = ExecutionResult[Any](status=ResultStatus.OK, action="status")
     assert formatter(minimal) == "[OK] status"
 
     skill = SkillDescriptor(name="sdd-tdd", description="Etapa TDD.")
@@ -484,7 +432,7 @@ def test_human_result_formatter_omits_skill_suffix_when_absent_and_uses_injected
         )
     )
     formatter = HumanResultFormatter(next_action_formatter=spy)
-    result = ExecutionResultFactory.ok(action="plan", next_action=next_action)
+    result = ExecutionResult[Any](status=ResultStatus.OK, action="plan", next_action=next_action)
 
     rendered = formatter(result)
     assert spy.calls == [(next_action, CliMode.HUMAN)]

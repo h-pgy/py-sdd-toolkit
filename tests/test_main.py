@@ -360,6 +360,33 @@ def test_json_unexpected_error_writes_single_envelope_and_traceback(
     assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
 
 
+@pytest.mark.parametrize(
+    ("entrypoint", "argv"),
+    [
+        pytest.param(main, ["demo", "--json"], id="sdd"),
+        pytest.param(main_agent, ["demo"], id="sdd_agent"),
+    ],
+)
+def test_json_unexpected_error_in_use_case_uses_default_context_and_state(
+    run_cli: RunCli, entrypoint: _Entrypoint, argv: list[str]
+) -> None:
+    result = run_cli(entrypoint, argv, outcome="crash")
+
+    assert result.exit_code == 3
+    assert result.stderr.count("Traceback (most recent call last):") == 1
+    assert json.loads(result.stdout) == _demo_envelope(
+        status="error",
+        exit_code=3,
+        state=_NEUTRAL_STATE,
+        error={
+            "code": "INTERNAL_ERROR",
+            "message": "falha inesperada",
+            "violations": [],
+            "log_path": None,
+        },
+    )
+
+
 def test_text_unexpected_error_outside_use_case_names_the_command(run_cli: RunCli) -> None:
     result = run_cli(main, ["demo"], composition_error=RuntimeError("falha de montagem"))
 
