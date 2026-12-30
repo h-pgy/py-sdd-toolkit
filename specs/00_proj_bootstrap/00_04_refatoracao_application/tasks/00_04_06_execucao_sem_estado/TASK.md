@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: task
 spec_version: 1
 depends_on:
@@ -73,9 +73,10 @@ tests/
 
 ## 4. Testes que mudam
 - Todo caso de uso de teste passa a declarar `_execute(self, input_dto, execution)` e a chamar `execution.run_command(...)`. Nesses, as asserções não mudam.
-- `test_command_executor_and_use_case_rollback_reversible_commands_in_lifo_order_idempotently`, `test_rollback_records_warning_for_irreversible_command_and_continues_unwinding` e `test_rollback_records_warning_for_undo_exception_and_continues_unwinding`: vão para `test_execution.py`, sem `use_case.rollback()` e com `caplog` no lugar do logger falso.
+- `test_command_executor_and_use_case_rollback_reversible_commands_in_lifo_order_idempotently`, `test_rollback_records_warning_for_irreversible_command_and_continues_unwinding` e `test_rollback_records_warning_for_undo_exception_and_continues_unwinding`: vão para `test_execution.py` e passam a testar `UseCaseExecution` direto. Verificam os mesmos eventos, em `execution.warnings` em vez de `result.warnings`, com `caplog` no lugar do logger falso e sem as asserções de `result.status` e `result.error`.
 - `test_use_case_public_facades_export_all_contracts_and_preserve_app_exports`, `test_base_facade_exports_container_preserving_existing_base_and_app_exports`, `test_base_facade_exports_orchestrator_preserving_app_exports` e `test_commands_public_facades_export_all_contracts_and_preserve_app_exports`: listas de nomes atualizadas.
 - `test_base_command_and_reversible_command_enforce_abstract_execute_and_undo` e `test_reversible_command_executes_typed_io_and_reverts_state_on_undo`: passam a usar `BaseCommand`.
+- `test_irreversible_command_requires_only_execute_and_raises_on_undo`: perde só a asserção que cita `ReversibleCommand`.
 
 ## 5. Snippets
 
@@ -84,6 +85,7 @@ tests/
 ```python
 class UseCaseExecution:
     def __init__(self, *, state: StateSnapshot) -> None:
+        # Vazio até _resolve_context() responder; é o que o erro leva se ela falhar.
         self.context = WorkflowContext()
         self.state = state
         self._warnings: list[WarningItem] = []
@@ -112,7 +114,7 @@ class UseCaseExecution:
             self.add_warning(WarningItem(code="ROLLBACK_FAILED", message=str(exc), target=name))
 ```
 
-**`run()`.** Ctrl+C não é `Exception`, por isso o segundo `except`: ele desfaz e deixa subir. Um segundo Ctrl+C durante o rollback o interrompe, e o que falta fica por desfazer.
+**`run()`.** Ctrl+C (`KeyboardInterrupt`) e `sys.exit()` (`SystemExit`) não herdam de `Exception`, por isso o segundo `except`: ele desfaz e deixa subir. Um segundo Ctrl+C durante o rollback o interrompe, e o que falta fica por desfazer.
 
 ```python
 @final
@@ -123,7 +125,7 @@ def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
     except Exception as exc:
         execution.rollback()
         return self._handle_error(exc, execution)
-    except BaseException:
+    except (KeyboardInterrupt, SystemExit):
         execution.rollback()
         raise
 ```

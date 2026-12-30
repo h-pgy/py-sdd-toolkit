@@ -90,7 +90,7 @@ A lista usa `**` porque quase todo arquivo de teste importa `ExecutionResultFact
 
 ## 5. Snippets
 
-**`run()`.** Um `except` só, para desfazer em qualquer falha, inclusive Ctrl+C. Só `ApplicationError` recebe os dados da execução.
+**`run()`.** Um `except` só, para desfazer em qualquer falha. Ctrl+C (`KeyboardInterrupt`) e `sys.exit()` (`SystemExit`) aparecem pelo nome, como na task 06, porque não herdam de `Exception`. Só `ApplicationError` recebe os dados da execução.
 
 ```python
 @final
@@ -98,7 +98,7 @@ def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
     execution = UseCaseExecution(state=self._initial_state.to_snapshot())
     try:
         return self._run_steps(input_dto, execution)
-    except BaseException as exc:
+    except (Exception, KeyboardInterrupt, SystemExit) as exc:
         execution.rollback()
         if isinstance(exc, ApplicationError):
             self._attach_execution(exc, execution)
