@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_08_ciclo_de_vida_app/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 """Colaborador callable para tradução de erros de BaseUseCase em ExecutionResult."""
 
 from typing import Never
@@ -50,7 +51,7 @@ class UseCaseErrorHandler:
         state: StateSnapshot,
         warnings: tuple[WarningItem, ...],
     ) -> ExecutionResult[Never]:
-        next_action = self._next_action_validator(exc.next_action)
+        next_action, extra = self._next_action_validator(exc.next_action)
         return ExecutionResult[Never](
             status=exc.status,
             action=action,
@@ -60,7 +61,7 @@ class UseCaseErrorHandler:
                 violations=exc.violations,
                 log_path=exc.log_path,
             ),
-            warnings=warnings,
+            warnings=(*warnings, *extra),
             next_action=next_action,
             context=context,
             state=state,

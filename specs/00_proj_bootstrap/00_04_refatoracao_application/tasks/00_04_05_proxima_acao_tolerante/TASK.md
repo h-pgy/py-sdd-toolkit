@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 1
 depends_on:
@@ -135,13 +135,13 @@ warnings = (*warnings, *extra)
 ```
 
 ## 6. Critérios de conclusão
-- [ ] Ação não registrada e skill não registrada: próxima ação vazia e um aviso `NEXT_ACTION_UNREGISTERED`, com o nome em `target`.
-- [ ] Ação e skill não registradas ao mesmo tempo: dois avisos, primeiro o da ação e depois o da skill.
-- [ ] Ação externa não é procurada no registro.
-- [ ] No sucesso, o status continua `ok`, os dados ficam e nenhum comando é desfeito.
-- [ ] No erro, código, mensagem e status originais ficam, com o aviso junto dos de rollback.
-- [ ] `grep -rnE "validate_next_action|validate_skill|NextActionValidatorPort|SkillValidatorPort" src tests` sai vazio.
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] Ação não registrada e skill não registrada: próxima ação vazia e um aviso `NEXT_ACTION_UNREGISTERED`, com o nome em `target`.
+- [x] Ação e skill não registradas ao mesmo tempo: dois avisos, primeiro o da ação e depois o da skill.
+- [x] Ação externa não é procurada no registro.
+- [x] No sucesso, o status continua `ok`, os dados ficam e nenhum comando é desfeito.
+- [x] No erro, código, mensagem e status originais ficam, com o aviso junto dos de rollback.
+- [x] `grep -rnE "validate_next_action|validate_skill|NextActionValidatorPort|SkillValidatorPort" src tests` sai vazio.
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
 ## 7. A conferir
 `SkillRegistry.validate_skill` não está na tabela 3.3 da `IDEACAO.md`. Ele sai porque só o validador antigo o chamava.

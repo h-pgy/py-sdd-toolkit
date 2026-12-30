@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_02_skill_registry/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 from collections.abc import Iterable
 
 from py_sdd_toolkit.application.registry.skills.exceptions import (
@@ -40,7 +41,3 @@ class SkillRegistry:
 
     def has(self, name: str) -> bool:
         return name in self._skills
-
-    def validate_skill(self, skill: SkillDescriptor) -> None:
-        if not self.has(skill.name):
-            raise SkillNotFoundError(skill.name)

@@ -1,3 +1,4 @@
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 """Camada de aplicacao do py-sdd-toolkit."""
 
 from py_sdd_toolkit.application.base import (
@@ -5,8 +6,6 @@ from py_sdd_toolkit.application.base import (
     BaseOrchestrator,
     BaseUseCase,
     LoggerPort,
-    NextActionValidatorPort,
-    SkillValidatorPort,
 )
 from py_sdd_toolkit.application.bootstrap import SharedContextFactory
 from py_sdd_toolkit.application.commands import (
@@ -70,7 +69,6 @@ __all__ = [
     "LoggerPort",
     "NeutralState",
     "NextAction",
-    "NextActionValidatorPort",
     "ResultProtocol",
     "ReversibleCommand",
     "SharedContext",
@@ -78,7 +76,6 @@ __all__ = [
     "SkillDescriptor",
     "SkillNotFoundError",
     "SkillRegistry",
-    "SkillValidatorPort",
     "StateSnapshot",
     "StateValidatorPort",
     "WarningItem",

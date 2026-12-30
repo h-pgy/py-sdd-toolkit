@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_08_ciclo_de_vida_app/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_16_bugfix_use_case_lifecycle/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 """Template base para execução determinística de casos de uso da camada application/."""
 
 from __future__ import annotations
@@ -11,13 +12,11 @@ from py_sdd_toolkit.application.base.use_case.command_executor import CommandExe
 from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
-from py_sdd_toolkit.application.base.use_case.ports import (
-    LoggerPort,
-    NextActionValidatorPort,
-    SkillValidatorPort,
-)
+from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
 from py_sdd_toolkit.application.commands.base import BaseCommand
+from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
+from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.application.results.models.next_action import NextAction
@@ -60,8 +59,8 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         self,
         *,
         state_validator: StateValidatorPort | None = None,
-        action_registry: NextActionValidatorPort | None = None,
-        skill_registry: SkillValidatorPort | None = None,
+        action_registry: ActionRegistry | None = None,
+        skill_registry: SkillRegistry | None = None,
         logger: LoggerPort | None = None,
         logger_type: LoggerType = LoggerType.STDERR,
         initial_state: AbstractState | None = None,
@@ -109,8 +108,8 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
 
     def _build_next_action_validator(
         self,
-        action_registry: NextActionValidatorPort | None,
-        skill_registry: SkillValidatorPort | None,
+        action_registry: ActionRegistry | None,
+        skill_registry: SkillRegistry | None,
     ) -> NextActionValidator:
         return NextActionValidator(
             action_registry=action_registry,
@@ -174,11 +173,11 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             on_state_evaluated=self._update_state_snapshot,
         )
         output = self._execute(input_dto)
-        next_action = self._build_and_validate_next_action(output)
+        next_action, extra = self._next_action_validator(self._build_next_action(output))
         return ExecutionResultFactory.ok(
             action=self.action,
             data=output,
-            warnings=tuple(self._warnings),
+            warnings=(*self._warnings, *extra),
             next_action=next_action,
             context=context,
             state=self._state_snapshot,
@@ -186,9 +185,6 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
 
     def _update_state_snapshot(self, snapshot: StateSnapshot) -> None:
         self._state_snapshot = snapshot
-
-    def _build_and_validate_next_action(self, output: TOutput) -> NextAction | None:
-        return self._next_action_validator(self._build_next_action(output))
 
     def _handle_error(
         self,

@@ -235,7 +235,7 @@ def build_cli_runner(
 | [00_04_02_testes_ponta_a_ponta](tasks/00_04_02_testes_ponta_a_ponta/TASK.md) | Proteção pela `main` e pela `main_agent`, com ação de teste em fixture única | `task` | `1` | `00_04_01_documentos_do_projeto` | `done` |
 | [00_04_03_mover_para_application](tasks/00_04_03_mover_para_application/TASK.md) | `app/` vira `application/`, com testes, imports e marcadores | `refactor` | `1` | `00_04_02_testes_ponta_a_ponta` | `done` |
 | [00_04_04_resposta_de_erro_unica](tasks/00_04_04_resposta_de_erro_unica/TASK.md) | Uma só conversão de exceção em resposta, com o `command` certo | `task` | `1` | `00_04_03_mover_para_application` | `done` |
-| [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `approved` |
+| [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `done` |
 | [00_04_06_execucao_sem_estado](tasks/00_04_06_execucao_sem_estado/TASK.md) | `UseCaseExecution`, `add_warning()` e rollback também no Ctrl+C | `task` | `1` | `00_04_05_proxima_acao_tolerante` | `draft` |
 | [00_04_07_erro_sobe_do_caso_de_uso](tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md) | `run()` só devolve sucesso e o erro sobe com contexto, estado e avisos | `task` | `1` | `00_04_04_resposta_de_erro_unica`, `00_04_06_execucao_sem_estado` | `draft` |
 | [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `use_case_factory`, `build_shared_context()` e fachadas vazias | `task` | `1` | `00_04_07_erro_sobe_do_caso_de_uso` | `draft` |
