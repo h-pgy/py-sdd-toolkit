@@ -1,7 +1,7 @@
 ---
 status: draft
 task_type: task
-spec_version: 1
+spec_version: 2
 depends_on:
   - 00_04_08_composer_e_registro
   - 00_04_09_leitura_da_entrada
@@ -131,7 +131,7 @@ class CliRunner:
         if request.wants_schema:
             return self._build_schema_result(request.command, registry)
         input_dto = ActionInputValidator()(descriptor, request.read_payload())
-        return descriptor.use_case_factory(context).run(input_dto)
+        return descriptor.run(context, input_dto)
 ```
 
 **Montagem.** Só assinatura. Os streams são lidos de `sys` a cada chamada, e os bindings padrão são dois mapeamentos imutáveis, hoje vazios.

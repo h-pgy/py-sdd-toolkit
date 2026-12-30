@@ -1,10 +1,11 @@
 ---
-status: draft
+status: approved
 task_type: task
-spec_version: 1
+spec_version: 2
 depends_on:
   - 00_04_07_erro_sobe_do_caso_de_uso
 allowed_existing_files:
+  - guidelines/project/architecture.md
   - src/py_sdd_toolkit/application/__init__.py
   - src/py_sdd_toolkit/application/bootstrap.py
   - src/py_sdd_toolkit/application/context.py
@@ -25,7 +26,7 @@ allowed_existing_files:
 # Task 08: Composer e registro de ações
 
 ## 1. Objetivo
-Deixar pronto o caminho para registrar uma ação: o composer recebe o contexto e devolve o caso de uso, e o descritor guarda como chamá-lo. `BaseContainer` e `BaseOrchestrator` saem, já que o caso de uso não tem mais estado a esconder.
+Deixar pronto o caminho para registrar uma ação: o composer recebe o contexto e devolve o caso de uso, e o descritor da ação guarda o composer, executa a ação e diz em que estados ela roda. `BaseContainer` e `BaseOrchestrator` saem, já que o caso de uso não tem mais estado a esconder.
 
 A unidade é do tipo 6: a composição de `application/`. As fachadas de `application/` e `application/registry/` ficam vazias aqui.
 
@@ -37,6 +38,7 @@ A unidade é do tipo 6: a composição de `application/`. As fachadas de `applic
 
 ## 3. Arquivos
 ```text
+guidelines/project/architecture.md   # [A] seções 4 e 5: o descritor com composer, run() e required_states
 src/py_sdd_toolkit/
 ├── application/
 │   ├── __init__.py              # [A] fica vazio
@@ -49,12 +51,12 @@ src/py_sdd_toolkit/
 │   │   └── orchestrator.py      # [D]
 │   └── registry/
 │       ├── __init__.py          # [A] fica vazio
-│       └── actions/models.py    # [A] use_case_factory; sai required_states
+│       └── actions/models.py    # [A] composer, run() e required_states lido do caso de uso
 └── cli/
-    ├── router/executor.py       # [A] monta e executa o caso de uso
+    ├── router/executor.py       # [A] chama descriptor.run()
     └── runner/factory.py        # [A] usa build_shared_context
 tests/
-├── conftest.py                  # [A] run_cli usa use_case_factory e build_shared_context
+├── conftest.py                  # [A] run_cli usa um composer e build_shared_context
 ├── test_main.py                 # [A] a falha na inicialização troca build_shared_context
 ├── application/
 │   ├── base/test_composer.py       # [C] testes do BaseComposer
@@ -62,31 +64,37 @@ tests/
 │   ├── base/test_orchestrator.py   # [D]
 │   └── (os da seção 4)             # [A]
 └── cli/router/
-    ├── test_router.py                    # [A] orchestrator vira use_case_factory
+    ├── test_router.py                    # [A] orchestrator vira composer
     └── dispatchers/test_dispatchers.py   # [A] idem
 ```
 
 ## 4. Testes que mudam
-- `test_container.py` e `test_orchestrator.py`: saem inteiros, com os contratos.
-- `test_action_descriptor_enforces_immutability_and_default_required_states`: perde `required_states`.
+- `test_container.py` e `test_orchestrator.py`: saem inteiros, com os contratos. O que ainda vale fica em `test_composer.py` (o contexto chega ao caso de uso) e em `test_use_case.py` (nada passa de uma execução para outra, da task 06).
+- `test_action_descriptor_enforces_immutability_and_default_required_states`: `required_states` deixa de ser passado e passa a vir do caso de uso do composer, tanto o padrão quanto um próprio.
 - `test_shared_context_factory_creates_isolated_context_per_invocation`: usa `build_shared_context()`.
 - `test_shared_context_instances_are_isolated_without_global_state`: usa um composer.
 - `test_app_facade_exports_context_preserving_existing_app_exports`: sai, porque só verifica a fachada.
 - Os demais testes de fachada de `tests/application/` perdem as linhas sobre `application` e `application.registry`. As fachadas das unidades (`results/`, `state/`, `commands/`...) continuam verificadas.
-- Os testes da `cli/` que criam `BaseOrchestrator` passam a registrar `use_case_factory`, com as mesmas asserções.
+- `test_next_action.py`, `test_use_case.py` e `test_action_registry.py`: a factory falsa que registra a ação vira um composer falso. Fora o teste do descritor, acima, nenhuma asserção muda por isso.
+- Os testes da `cli/` que criam `BaseOrchestrator` passam a registrar um composer, com as mesmas asserções. O que o orquestrador falso fazia em `execute()` (anotar a chamada, levantar o erro) passa para o `_execute()` do caso de uso falso.
+- `tests/conftest.py`: `_DemoOrchestrator` vira um composer, e `composition_error` é levantado no `build()`.
+- Como o composer só recebe o contexto, o falso que precisa de outro dado (`outcome`, a lista de chamadas, o erro) é uma classe definida dentro da função que o monta.
 
 ## 5. Snippets
 
-**Composer.** Só guarda o contexto. Cada composer concreto cria os clients que precisa e devolve o caso de uso.
+**Composer.** Só guarda o contexto. Cada composer concreto declara em `use_case` a classe que monta, cria os clients que precisa e devolve o caso de uso. O `mypy` não confere se `use_case` foi declarado nem se é a classe que `build()` devolve. Um erro ali só afeta o que o descritor informa: quem bloqueia é `BaseUseCase.run()`.
 
 ```python
 class BaseComposer(ABC, Generic[TInput, TOutput]):
+    use_case: ClassVar[type[BaseUseCase[Any, Any]]]
+
     def __init__(self, context: SharedContext) -> None: ...
     @abstractmethod
-    def build(self) -> BaseUseCase[TInput, TOutput]: ...
+    def build(self) -> BaseUseCase[TInput, TOutput]:
+        """Devolve o caso de uso concreto, que herda de BaseUseCase, pronto para run()."""
 ```
 
-**Descritor.** `required_states` sai: ninguém o lia, e o que vale é o do caso de uso.
+**Descritor.** Guarda a classe do composer e esconde a montagem de quem executa. `required_states` deixa de ser um campo preenchido à parte e lê o do caso de uso, sem montá-lo. Continua dataclass: não há dado externo a validar. Composer, contexto e resultado são importados só para tipagem, para não fechar um ciclo com o registro. Erro na montagem ou na execução sobe como está.
 
 ```python
 @dataclass(frozen=True)
@@ -94,7 +102,15 @@ class ActionDescriptor:
     action: str
     description: str
     input_model: type[BaseModel]
-    use_case_factory: Callable[[SharedContext], BaseUseCase[Any, Any]]
+    composer: type[BaseComposer[Any, Any]]
+
+    @property
+    def required_states(self) -> tuple[type[AbstractState], ...]:
+        return self.composer.use_case.required_states
+
+    def run(self, context: SharedContext, input_dto: BaseModel) -> ExecutionResult[Any]:
+        use_case = self.composer(context).build()
+        return use_case.run(input_dto)
 ```
 
 **Montagem do contexto.** Cria os registros a cada chamada. É aqui que uma ação nova é registrada, antes do `return`. Nome repetido levanta `DuplicateActionError` e a CLI responde `bootstrap`.
@@ -115,16 +131,18 @@ def build_shared_context(
 **Quem executa.** Em `CliActionExecutor`:
 
 ```python
-use_case = descriptor.use_case_factory(self._context)
-return use_case.run(input_dto)
+return descriptor.run(self._context, input_dto)
 ```
 
 Para detalhar: a troca de `build_shared_context` na fixture `run_cli`, feita no módulo que o importa (`cli/runner/factory.py`).
 
 ## 6. Critérios de conclusão
 - [ ] O composer entrega ao caso de uso o que está no `SharedContext`, e `BaseComposer` sem `build()` não instancia.
-- [ ] Uma ação registrada com `use_case_factory=lambda context: XComposer(context).build()` roda pela CLI nos dois modos.
+- [ ] Uma ação registrada com `composer=XComposer` roda pela CLI nos dois modos.
+- [ ] `ActionDescriptor.run()` monta o caso de uso com o contexto recebido, devolve o resultado dele e deixa o erro subir.
+- [ ] `ActionDescriptor.required_states` devolve os do caso de uso, o padrão e um próprio, sem chamar `build()`.
+- [ ] As seções 4 e 5 do `architecture.md` batem com o código, sem `use_case_factory`.
 - [ ] `build_shared_context()` devolve registros novos a cada chamada, com `project_root` igual ao diretório atual quando não informado.
-- [ ] `application/__init__.py` e `application/registry/__init__.py` estão vazios.
+- [ ] `application/__init__.py` e `application/registry/__init__.py` estão vazios, inclusive sem marcador `# sdd-task:`.
 - [ ] `grep -rnE "BaseContainer|BaseOrchestrator|orchestrator_factory|SharedContextFactory" src tests` sai vazio.
 - [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 1
+spec_version: 2
 base_commit: "29f1a78346294075dd783b58be008a71489549cf9cbb9bc479b7238c23245b6c"
 ---
 
@@ -72,7 +72,7 @@ main() -> CliRunner.run(argv)
                     └─ passo comum: executar a ação -> capturar o erro -> escrever a resposta
 ```
 
-O que sai do código é a tabela 3.3 da `IDEACAO.md`, mais duas consequências dela: `LoggerPort`, que só servia ao logger próprio, e `ActionDescriptor.required_states`, que ninguém lê (vale o do caso de uso). O que ainda não tem uso, mas tem uso previsto, fica (decisão C).
+O que sai do código é a tabela 3.3 da `IDEACAO.md`, mais uma consequência dela: `LoggerPort`, que só servia ao logger próprio. `ActionDescriptor.required_states` deixa de ser um campo preenchido à parte e passa a ler o do caso de uso. O que ainda não tem uso, mas tem uso previsto, fica (decisão C).
 
 ### Documentos
 - `architecture.md`: contratos da seção 4, invariantes de cada parte de `application/` e `cli/`, e os arquivos de wiring (os que uma ação nova altera). A seção "Ainda sem definição" sai.
@@ -116,6 +116,8 @@ O traceback vai para `stderr` só em exceção inesperada. `ApplicationError` j�
 
 ```python
 class BaseComposer(ABC, Generic[TInput, TOutput]):
+    use_case: ClassVar[type[BaseUseCase[Any, Any]]]   # a classe que build() devolve
+
     def __init__(self, context: SharedContext) -> None: ...
     @abstractmethod
     def build(self) -> BaseUseCase[TInput, TOutput]: ...
@@ -182,7 +184,7 @@ action_registry.register(
         action="init",
         description="...",
         input_model=InitInput,
-        use_case_factory=lambda context: InitComposer(context).build(),
+        composer=InitComposer,   # a classe, não o objeto
     )
 )
 
@@ -195,7 +197,25 @@ def build_cli_runner(
 ) -> CliRunner: ...
 ```
 
-`main.py` não muda por causa de uma ação.
+O descritor sabe executar a ação e dizer em que estados ela roda:
+
+```python
+@dataclass(frozen=True)
+class ActionDescriptor:
+    action: str
+    description: str
+    input_model: type[BaseModel]
+    composer: type[BaseComposer[Any, Any]]
+
+    @property
+    def required_states(self) -> tuple[type[AbstractState], ...]: ...   # os de composer.use_case
+    def run(self, context: SharedContext, input_dto: BaseModel) -> ExecutionResult[Any]: ...
+```
+
+- Quem executa chama só `descriptor.run(context, input_dto)`. A montagem pelo composer fica dentro do descritor.
+- `required_states` do descritor só informa. Quem bloqueia é `BaseUseCase.run()`.
+- Toda ação passa por um composer, cujo `__init__` recebe só o `SharedContext`.
+- `main.py` não muda por causa de uma ação.
 
 ---
 
@@ -222,7 +242,8 @@ def build_cli_runner(
 - [ ] 12. Em `cli/`, um `try/except` só transforma exceção em resposta, e a escolha entre `sdd` e `sdd_agent` está no começo do `CliRunner`.
 - [ ] 13. Só a unidade tem fachada: os `__init__.py` de `application/`, `application/registry/` e `cli/` estão vazios.
 - [ ] 14. Todo `# sdd-task:` de `src/` está no topo do arquivo, sem repetição e com caminho que existe.
-- [ ] 15. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
+- [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo.
+- [ ] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
 
 ---
 
@@ -238,9 +259,9 @@ def build_cli_runner(
 | [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `done` |
 | [00_04_06_execucao_sem_estado](tasks/00_04_06_execucao_sem_estado/TASK.md) | `UseCaseExecution`, `add_warning()` e rollback também no Ctrl+C | `task` | `1` | `00_04_05_proxima_acao_tolerante` | `done` |
 | [00_04_07_erro_sobe_do_caso_de_uso](tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md) | `run()` só devolve sucesso e o erro sobe com contexto, estado e avisos | `task` | `1` | `00_04_04_resposta_de_erro_unica`, `00_04_06_execucao_sem_estado` | `done` |
-| [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `use_case_factory`, `build_shared_context()` e fachadas vazias | `task` | `1` | `00_04_07_erro_sobe_do_caso_de_uso` | `draft` |
-| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `1` | `00_04_04_resposta_de_erro_unica` | `draft` |
-| [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `1` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
+| [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `ActionDescriptor` que executa a ação, `build_shared_context()` e fachadas vazias | `task` | `2` | `00_04_07_erro_sobe_do_caso_de_uso` | `approved` |
+| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `2` | `00_04_04_resposta_de_erro_unica` | `draft` |
+| [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `2` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -251,4 +272,5 @@ def build_cli_runner(
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-29` | Versão inicial da especificação. |
+| `2` | `2026-12-29` | Seções 3, 4.3 e 4.5: o descritor guarda a classe do composer (`composer`), no lugar de `use_case_factory`, e ganha `run()` e `required_states` lido do caso de uso; `BaseComposer` declara `use_case`. Critério 15 novo; o antigo 15 vira 16. |
 <!-- SDD-VERSIONS-END -->
