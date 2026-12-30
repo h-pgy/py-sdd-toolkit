@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_06_execucao_sem_estado/TASK.md
 """Camada de aplicacao do py-sdd-toolkit."""
 
 from py_sdd_toolkit.application.base import (
@@ -12,7 +13,6 @@ from py_sdd_toolkit.application.commands import (
     BaseCommand,
     IrreversibleCommand,
     IrreversibleCommandError,
-    ReversibleCommand,
 )
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.registry.actions import (
@@ -70,7 +70,6 @@ __all__ = [
     "NeutralState",
     "NextAction",
     "ResultProtocol",
-    "ReversibleCommand",
     "SharedContext",
     "SharedContextFactory",
     "SkillDescriptor",

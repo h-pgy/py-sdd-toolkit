@@ -9,14 +9,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar, Generic, TypeVar, final
 
-from py_sdd_toolkit.application.base.use_case.command_executor import CommandExecutor
 from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
 from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
-from py_sdd_toolkit.application.commands.base import BaseCommand
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
@@ -25,13 +23,10 @@ from py_sdd_toolkit.application.results.models.next_action import NextAction
 from py_sdd_toolkit.application.results.models.warning import WarningItem
 from py_sdd_toolkit.application.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
-from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 from py_sdd_toolkit.application.state.protocols import StateValidatorPort
 
 TInput = TypeVar("TInput")
 TOutput = TypeVar("TOutput")
-TCmdIn = TypeVar("TCmdIn")
-TCmdOut = TypeVar("TCmdOut")
 
 
 class BaseUseCase(ABC, Generic[TInput, TOutput]):
@@ -69,18 +64,13 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     ) -> None:
         self._initial_state = self._build_initial_state(initial_state)
         self._logger = self._build_logger(logger, logger_type)
-        self._state_precondition_validator = self._build_state_precondition_validator(
+        self._validate_state = self._build_state_precondition_validator(
             state_validator, self._initial_state
         )
-        self._next_action_validator = self._build_next_action_validator(
+        self._check_next_action = self._build_next_action_validator(
             action_registry, skill_registry
         )
-        self._command_executor = self._build_command_executor(self._logger)
-        self._error_handler = self._build_error_handler(
-            self._logger, self._next_action_validator
-        )
-        self._warnings: list[WarningItem] = []
-        self._state_snapshot: StateSnapshot = self._initial_state.to_snapshot()
+        self._error_handler = self._build_error_handler(self._logger, self._check_next_action)
 
     def _build_initial_state(self, initial_state: AbstractState | None) -> AbstractState:
         if initial_state is not None:
@@ -118,9 +108,6 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             skill_registry=skill_registry,
         )
 
-    def _build_command_executor(self, logger: LoggerPort) -> CommandExecutor:
-        return CommandExecutor(logger=logger)
-
     def _build_error_handler(
         self,
         logger: LoggerPort,
@@ -130,16 +117,6 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             logger=logger,
             next_action_validator=next_action_validator,
         )
-
-    def _run_command(
-        self,
-        command: BaseCommand[TCmdIn, TCmdOut],
-        cmd_input: TCmdIn,
-    ) -> TCmdOut:
-        return self._command_executor(command, cmd_input)
-
-    def rollback(self) -> None:
-        self._warnings.extend(self._command_executor.rollback())
 
     def _resolve_context(self, input_dto: TInput) -> WorkflowContext:
         return WorkflowContext()
@@ -156,50 +133,52 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
 
     @final
     def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
-        context = WorkflowContext()
-        self._state_snapshot = self._initial_state.to_snapshot()
-        execution = UseCaseExecution(state=self._state_snapshot)
+        execution = UseCaseExecution(state=self._initial_state.to_snapshot())
         try:
-            context = self._resolve_context(input_dto)
-            return self._execute_action(input_dto, context, execution)
+            return self._run_steps(input_dto, execution)
         except Exception as exc:
-            return self._handle_error(exc, context)
+            execution.rollback()
+            return self._handle_error(exc, execution)
+        except (KeyboardInterrupt, SystemExit):
+            execution.rollback()
+            raise
 
-    def _execute_action(
-        self,
-        input_dto: TInput,
-        context: WorkflowContext,
-        execution: UseCaseExecution,
+    def _run_steps(
+        self, input_dto: TInput, execution: UseCaseExecution
     ) -> ExecutionResult[TOutput]:
-        self._state_snapshot = self._state_precondition_validator(
-            context,
-            action=self.action,
-            on_state_evaluated=self._update_state_snapshot,
+        execution.context = self._resolve_context(input_dto)
+        execution.state = self._validate_state(
+            execution.context, action=self.action, on_state_evaluated=execution.record_state
         )
         output = self._execute(input_dto, execution)
-        next_action, extra = self._next_action_validator(self._build_next_action(output))
+        next_action, warnings = self._check_next_action(self._build_next_action(output))
+        return self._build_success(
+            output, next_action, (*execution.warnings, *warnings), execution
+        )
+
+    def _build_success(
+        self,
+        output: TOutput,
+        next_action: NextAction | None,
+        warnings: tuple[WarningItem, ...],
+        execution: UseCaseExecution,
+    ) -> ExecutionResult[TOutput]:
         return ExecutionResultFactory.ok(
             action=self.action,
             data=output,
-            warnings=(*self._warnings, *extra),
+            warnings=warnings,
             next_action=next_action,
-            context=context,
-            state=self._state_snapshot,
+            context=execution.context,
+            state=execution.state,
         )
 
-    def _update_state_snapshot(self, snapshot: StateSnapshot) -> None:
-        self._state_snapshot = snapshot
-
     def _handle_error(
-        self,
-        exc: Exception,
-        context: WorkflowContext,
+        self, exc: Exception, execution: UseCaseExecution
     ) -> ExecutionResult[TOutput]:
-        self.rollback()
         return self._error_handler(
             action=self.action,
             exc=exc,
-            context=context,
-            state=self._state_snapshot,
-            warnings=tuple(self._warnings),
+            context=execution.context,
+            state=execution.state,
+            warnings=execution.warnings,
         )

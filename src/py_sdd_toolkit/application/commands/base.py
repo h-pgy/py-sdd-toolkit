@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_07_comandos_atomicos/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_06_execucao_sem_estado/TASK.md
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
@@ -18,10 +19,6 @@ class BaseCommand(ABC, Generic[TInput, TOutput]):
     @abstractmethod
     def undo(self) -> None:
         """Reverte os efeitos da execucao do comando."""
-
-
-class ReversibleCommand(BaseCommand[TInput, TOutput], ABC):
-    """Subclasse explicita para comandos atomicos com reversao real em undo()."""
 
 
 class IrreversibleCommand(BaseCommand[TInput, TOutput], ABC):

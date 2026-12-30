@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 1
 depends_on:
@@ -148,10 +148,10 @@ def _run_steps(
 Para detalhar: `_handle_error()`, que chama o `UseCaseErrorHandler` atual com os dados de `execution`, e `_build_success()`.
 
 ## 6. Critérios de conclusão
-- [ ] A mesma instância, chamada duas vezes, não leva comando, aviso, contexto nem estado de uma execução para a outra. Vale também para sucesso seguido de falha.
-- [ ] Os comandos concluídos são desfeitos em ordem inversa. O que falhou no meio não é desfeito.
-- [ ] Comando irreversível e falha no `undo()` geram aviso e log, e os outros comandos continuam sendo desfeitos.
-- [ ] Ctrl+C durante `_execute` desfaz os comandos concluídos, e `KeyboardInterrupt` continua subindo.
-- [ ] Aviso criado com `add_warning()` aparece em `warnings` no sucesso.
-- [ ] `grep -rnwE "CommandExecutor|LifoStack|ReversibleCommand|_run_command" src` sai vazio.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] A mesma instância, chamada duas vezes, não leva comando, aviso, contexto nem estado de uma execução para a outra. Vale também para sucesso seguido de falha.
+- [x] Os comandos concluídos são desfeitos em ordem inversa. O que falhou no meio não é desfeito.
+- [x] Comando irreversível e falha no `undo()` geram aviso e log, e os outros comandos continuam sendo desfeitos.
+- [x] Ctrl+C durante `_execute` desfaz os comandos concluídos, e `KeyboardInterrupt` continua subindo.
+- [x] Aviso criado com `add_warning()` aparece em `warnings` no sucesso.
+- [x] `grep -rnwE "CommandExecutor|LifoStack|ReversibleCommand|_run_command" src` sai vazio.
+- [x] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
