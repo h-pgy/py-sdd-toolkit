@@ -1,6 +1,6 @@
 import logging
 import sys
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 import pytest
 from pydantic import BaseModel
@@ -10,13 +10,13 @@ import py_sdd_toolkit.application.base as base_pkg
 import py_sdd_toolkit.application.base.use_case as use_case_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
-from py_sdd_toolkit.application.base.use_case.command_executor import CommandExecutor
 from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
 from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
-from py_sdd_toolkit.application.commands.base import IrreversibleCommand, ReversibleCommand
+from py_sdd_toolkit.application.commands.base import BaseCommand, IrreversibleCommand
 from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
@@ -40,6 +40,10 @@ from py_sdd_toolkit.application.state.base import (
 )
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
+
+_USE_CASE_WARNING = WarningItem(
+    code="FILE_KEPT", message="Arquivo existente mantido.", target="README.md"
+)
 
 
 class _FakeLogger:
@@ -142,19 +146,17 @@ class _FakeStateValidator:
         return self._preconditions_state
 
 
-class _RecordingReversibleCommand(ReversibleCommand[str, str]):
+class _RecordingReversibleCommand(BaseCommand[str, str]):
     def __init__(
         self,
         name: str,
         events: list[str],
         *,
-        execute_error: Exception | None = None,
-        undo_error: Exception | None = None,
+        execute_error: BaseException | None = None,
     ) -> None:
         self._name = name
         self._events = events
         self._execute_error = execute_error
-        self._undo_error = undo_error
 
     def execute(self, input_dto: str) -> str:
         self._events.append(f"execute:{self._name}:{input_dto}")
@@ -164,8 +166,6 @@ class _RecordingReversibleCommand(ReversibleCommand[str, str]):
 
     def undo(self) -> None:
         self._events.append(f"undo:{self._name}")
-        if self._undo_error is not None:
-            raise self._undo_error
 
 
 class _RecordingIrreversibleCommand(IrreversibleCommand[str, str]):
@@ -180,7 +180,7 @@ class _RecordingIrreversibleCommand(IrreversibleCommand[str, str]):
 
 def test_base_use_case_enforces_abstract_contract() -> None:
     class _UseCaseMissingAction(BaseUseCase[str, str]):
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return input_dto
 
     class _UseCaseMissingExecute(BaseUseCase[str, str]):
@@ -204,7 +204,7 @@ def test_use_case_call_delegates_to_run() -> None:
         def action(self) -> str:
             return "echo"
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return f"echo:{input_dto}"
 
     logger = _FakeLogger()
@@ -228,7 +228,7 @@ def test_use_case_neutral_state_executes_without_validator_and_resolves_context(
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return expected_context
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return f"ok:{input_dto}"
 
     logger = _FakeLogger()
@@ -262,7 +262,7 @@ def test_use_case_non_neutral_state_fails_when_state_validator_is_missing() -> N
         def action(self) -> str:
             return "protected_action"
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -290,7 +290,7 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return WorkflowContext(branch="proj_bootstrap")
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             executed_inputs.append(input_dto)
             return f"ran:{input_dto}"
 
@@ -342,124 +342,6 @@ def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_a
     assert executed_inputs == ["case-ok"]
 
 
-def test_command_executor_and_use_case_rollback_reversible_commands_in_lifo_order_idempotently(
-) -> None:
-    events: list[str] = []
-    outputs: list[str] = []
-
-    class _LifoUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "lifo_rollback"
-
-        def _execute(self, input_dto: str) -> str:
-            outputs.append(
-                self._run_command(_RecordingReversibleCommand("cmd1", events), "one")
-            )
-            outputs.append(
-                self._run_command(_RecordingReversibleCommand("cmd2", events), "two")
-            )
-            self._run_command(
-                _RecordingReversibleCommand(
-                    "cmd3",
-                    events,
-                    execute_error=BlockedActionError(
-                        code=ErrorCode.CHECK_FAILED,
-                        message="Falha durante cmd3.",
-                    ),
-                ),
-                "three",
-            )
-            return input_dto
-
-    logger = _FakeLogger()
-    use_case = _LifoUseCase(logger=logger)
-    result = use_case.run("start")
-    use_case.rollback()
-
-    assert outputs == ["done:cmd1:one", "done:cmd2:two"]
-    assert result.status is ResultStatus.BLOCKED
-    assert result.error is not None
-    assert result.error.code is ErrorCode.CHECK_FAILED
-    assert result.warnings == ()
-    assert events == [
-        "execute:cmd1:one",
-        "execute:cmd2:two",
-        "execute:cmd3:three",
-        "undo:cmd2",
-        "undo:cmd1",
-    ]
-
-
-def test_rollback_records_warning_for_irreversible_command_and_continues_unwinding() -> None:
-    events: list[str] = []
-
-    class _MixedCommandsUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "mixed_rollback"
-
-        def _execute(self, input_dto: str) -> str:
-            self._run_command(_RecordingReversibleCommand("cmd1", events), "a")
-            self._run_command(_RecordingIrreversibleCommand("cmd2", events), "b")
-            raise BlockedActionError(
-                code=ErrorCode.GATE_PRECONDITION_FAILED,
-                message="Erro original após comando irreversível.",
-            )
-
-    logger = _FakeLogger()
-    result = _MixedCommandsUseCase(logger=logger).run("go")
-
-    assert result.status is ResultStatus.BLOCKED
-    assert result.error is not None
-    assert result.error.code is ErrorCode.GATE_PRECONDITION_FAILED
-    assert events == ["execute:cmd1:a", "execute:cmd2:b", "undo:cmd1"]
-    assert len(result.warnings) == 1
-    assert result.warnings[0].code == "ROLLBACK_IRREVERSIBLE"
-    assert result.warnings[0].target == "_RecordingIrreversibleCommand"
-    assert len(logger.warnings) == 1
-    assert logger.exceptions == []
-
-
-def test_rollback_records_warning_for_undo_exception_and_continues_unwinding() -> None:
-    events: list[str] = []
-
-    class _BrokenUndoUseCase(BaseUseCase[str, str]):
-        @property
-        def action(self) -> str:
-            return "broken_undo_rollback"
-
-        def _execute(self, input_dto: str) -> str:
-            self._run_command(_RecordingReversibleCommand("cmd1", events), "a")
-            self._run_command(
-                _RecordingReversibleCommand(
-                    "cmd2",
-                    events,
-                    undo_error=RuntimeError("erro no undo"),
-                ),
-                "b",
-            )
-            raise BlockedActionError(
-                code=ErrorCode.TESTS_FAILED,
-                message="Suíte falhou.",
-            )
-
-    logger = _FakeLogger()
-    result = _BrokenUndoUseCase(logger=logger).run("go")
-
-    assert result.status is ResultStatus.BLOCKED
-    assert result.error is not None
-    assert result.error.code is ErrorCode.TESTS_FAILED
-    assert events == ["execute:cmd1:a", "execute:cmd2:b", "undo:cmd2", "undo:cmd1"]
-    assert len(result.warnings) == 1
-    assert result.warnings[0] == WarningItem(
-        code="ROLLBACK_FAILED",
-        message="erro no undo",
-        target="_RecordingReversibleCommand",
-    )
-    assert len(logger.exceptions) == 1
-
-
 def test_use_case_translates_application_errors_preserving_status_metadata_and_warnings() -> None:
     events: list[str] = []
     violation = ErrorViolation(rule="R01", target="TASK.md", detail="Campo inválido")
@@ -474,8 +356,8 @@ def test_use_case_translates_application_errors_preserving_status_metadata_and_w
         def _resolve_context(self, input_dto: None) -> WorkflowContext:
             return ctx
 
-        def _execute(self, input_dto: None) -> None:
-            self._run_command(_RecordingIrreversibleCommand("audit", events), "x")
+        def _execute(self, input_dto: None, execution: UseCaseExecution) -> None:
+            execution.run_command(_RecordingIrreversibleCommand("audit", events), "x")
             raise BlockedActionError(
                 code=ErrorCode.GATE_PRECONDITION_FAILED,
                 message="Bloqueado no gate.",
@@ -489,7 +371,7 @@ def test_use_case_translates_application_errors_preserving_status_metadata_and_w
         def action(self) -> str:
             return "corrupted_case"
 
-        def _execute(self, input_dto: None) -> None:
+        def _execute(self, input_dto: None, execution: UseCaseExecution) -> None:
             raise CorruptedStateError(
                 message="Estado corrompido.",
                 violations=(violation,),
@@ -500,7 +382,7 @@ def test_use_case_translates_application_errors_preserving_status_metadata_and_w
         def action(self) -> str:
             return "internal_case"
 
-        def _execute(self, input_dto: None) -> None:
+        def _execute(self, input_dto: None, execution: UseCaseExecution) -> None:
             raise InternalApplicationError("Erro interno controlado.", log_path="/tmp/internal.log")
 
     logger = _FakeLogger()
@@ -550,9 +432,9 @@ def test_use_case_translates_unexpected_exception_to_internal_error_with_rollbac
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return ctx
 
-        def _execute(self, input_dto: str) -> str:
-            self._run_command(_RecordingReversibleCommand("cmd1", events), "a")
-            self._run_command(_RecordingIrreversibleCommand("cmd2", events), "b")
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
+            execution.run_command(_RecordingReversibleCommand("cmd1", events), "a")
+            execution.run_command(_RecordingIrreversibleCommand("cmd2", events), "b")
             raise RuntimeError("falha inesperada")
 
     logger = _FakeLogger()
@@ -579,7 +461,7 @@ def test_use_case_logger_factory_configures_stderr_null_propagate_and_avoids_dup
         def action(self) -> str:
             return "stderr_case"
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return input_dto
 
     class _NullLoggerUseCase(BaseUseCase[str, str]):
@@ -587,7 +469,7 @@ def test_use_case_logger_factory_configures_stderr_null_propagate_and_avoids_dup
         def action(self) -> str:
             return "null_case"
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return input_dto
 
     stderr_uc_logger_name = (
@@ -653,9 +535,9 @@ class _SuggestingUseCase(BaseUseCase[NextAction, str]):
     def action(self) -> str:
         return "suggesting_action"
 
-    def _execute(self, input_dto: NextAction) -> str:
+    def _execute(self, input_dto: NextAction, execution: UseCaseExecution) -> str:
         self._suggested = input_dto
-        return self._run_command(_RecordingReversibleCommand("cmd1", self._events), "a")
+        return execution.run_command(_RecordingReversibleCommand("cmd1", self._events), "a")
 
     def _build_next_action(self, output: str) -> NextAction | None:
         return self._suggested
@@ -682,9 +564,9 @@ class _FailingWithSuggestionUseCase(BaseUseCase[NextAction, None]):
     def action(self) -> str:
         return "failing_action"
 
-    def _execute(self, input_dto: NextAction) -> None:
+    def _execute(self, input_dto: NextAction, execution: UseCaseExecution) -> None:
         if self._run_irreversible:
-            self._run_command(_RecordingIrreversibleCommand("cmd1", []), "a")
+            execution.run_command(_RecordingIrreversibleCommand("cmd1", []), "a")
         raise BlockedActionError(
             code=ErrorCode.GATE_PRECONDITION_FAILED,
             message="Pré-condição ausente.",
@@ -768,15 +650,147 @@ def test_registered_next_action_on_error_is_kept() -> None:
     assert result.warnings == ()
 
 
+class _RepeatedUseCase(BaseUseCase[str, str]):
+    """Roda um comando com o nome recebido e falha quando a entrada é `failing_input`."""
+
+    def __init__(self, events: list[str], *, failing_input: str) -> None:
+        super().__init__(logger=_FakeLogger())
+        self._events = events
+        self._failing_input = failing_input
+
+    @property
+    def action(self) -> str:
+        return "repeated_action"
+
+    def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
+        output = execution.run_command(_RecordingReversibleCommand(input_dto, self._events), "a")
+        if input_dto == self._failing_input:
+            raise BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Falha após o comando.")
+        return output
+
+
+class _WarningUseCase(BaseUseCase[Literal["warn", "ok", "fail"], str]):
+    """Avisa, termina sem aviso ou falha, conforme a entrada."""
+
+    @property
+    def action(self) -> str:
+        return "warning_action"
+
+    def _execute(
+        self, input_dto: Literal["warn", "ok", "fail"], execution: UseCaseExecution
+    ) -> str:
+        if input_dto == "warn":
+            execution.add_warning(_USE_CASE_WARNING)
+        if input_dto == "fail":
+            raise BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Falha sem aviso.")
+        return f"done:{input_dto}"
+
+
+def test_failure_after_success_undoes_only_its_own_commands() -> None:
+    events: list[str] = []
+    use_case = _RepeatedUseCase(events, failing_input="cmd2")
+
+    use_case.run("cmd1")
+    use_case.run("cmd2")
+
+    assert events == ["execute:cmd1:a", "execute:cmd2:a", "undo:cmd2"]
+
+
+@pytest.mark.parametrize("second_input", ["ok", "fail"])
+def test_warnings_do_not_leak_into_next_run(second_input: Literal["ok", "fail"]) -> None:
+    use_case = _WarningUseCase(logger=_FakeLogger())
+
+    first = use_case.run("warn")
+    second = use_case.run(second_input)
+
+    assert (first.warnings, second.warnings) == ((_USE_CASE_WARNING,), ())
+
+
+@pytest.mark.parametrize("interruption", [KeyboardInterrupt(), SystemExit(1)], ids=repr)
+def test_interruption_undoes_completed_commands_and_keeps_rising(
+    interruption: BaseException,
+) -> None:
+    events: list[str] = []
+
+    class _InterruptedUseCase(BaseUseCase[str, None]):
+        @property
+        def action(self) -> str:
+            return "interrupted_action"
+
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> None:
+            execution.run_command(_RecordingReversibleCommand("cmd1", events), input_dto)
+            execution.run_command(_RecordingReversibleCommand("cmd2", events), input_dto)
+            execution.run_command(
+                _RecordingReversibleCommand("cmd3", events, execute_error=interruption), input_dto
+            )
+
+    with pytest.raises(type(interruption)) as exc_info:
+        _InterruptedUseCase(logger=_FakeLogger()).run("a")
+
+    assert exc_info.value is interruption
+    assert events == [
+        "execute:cmd1:a",
+        "execute:cmd2:a",
+        "execute:cmd3:a",
+        "undo:cmd2",
+        "undo:cmd1",
+    ]
+
+
+def test_warning_added_by_use_case_appears_on_success() -> None:
+    result = _WarningUseCase(logger=_FakeLogger()).run("warn")
+
+    assert result.status is ResultStatus.OK
+    assert result.data == "done:warn"
+    assert result.warnings == (_USE_CASE_WARNING,)
+
+
+def test_context_and_state_do_not_leak_into_next_run() -> None:
+    initial_state = _CustomInitialState()
+
+    class _ContextUseCase(BaseUseCase[str, str]):
+        required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecReadyState,)
+
+        @property
+        def action(self) -> str:
+            return "context_action"
+
+        def _resolve_context(self, input_dto: str) -> WorkflowContext:
+            if input_dto == "sem-contexto":
+                raise BlockedActionError(
+                    code=ErrorCode.BRANCH_MISMATCH, message="Branch divergente."
+                )
+            return WorkflowContext(branch=input_dto)
+
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
+            return input_dto
+
+    spec_ready = _SpecReadyState()
+    use_case = _ContextUseCase(
+        logger=_FakeLogger(),
+        state_validator=_FakeStateValidator(evaluated_state=spec_ready),
+        initial_state=initial_state,
+    )
+
+    first = use_case.run("proj_bootstrap")
+    second = use_case.run("sem-contexto")
+
+    assert (first.context, first.state) == (
+        WorkflowContext(branch="proj_bootstrap"),
+        spec_ready.to_snapshot(),
+    )
+    assert (second.context, second.state) == (WorkflowContext(), initial_state.to_snapshot())
+
+
 def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
     expected_use_case_exports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
-        "CommandExecutor": CommandExecutor,
         "LoggerPort": LoggerPort,
         "LoggerType": LoggerType,
         "NextActionValidator": NextActionValidator,
         "StatePreconditionValidator": StatePreconditionValidator,
         "UseCaseErrorHandler": UseCaseErrorHandler,
+        "UseCaseExecution": UseCaseExecution,
         "UseCaseLoggerFactory": UseCaseLoggerFactory,
     }
 
@@ -803,7 +817,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
         "IrreversibleCommand",
         "IrreversibleCommandError",
         "NeutralState",
-        "ReversibleCommand",
         "SkillRegistry",
     }.issubset(set(app_pkg.__all__))
 
@@ -837,7 +850,7 @@ def test_resolve_context_application_errors_are_translated_to_execution_result()
                 next_action=suggested,
             )
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -855,7 +868,7 @@ def test_resolve_context_application_errors_are_translated_to_execution_result()
                 violations=(violation,),
             )
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -914,7 +927,7 @@ def test_resolve_context_unexpected_exception_returns_internal_error_with_loggin
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             raise RuntimeError("falha ao resolver branch")
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -951,7 +964,7 @@ def test_phase2_blocked_error_preserves_phase1_evaluated_state_snapshot() -> Non
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return resolved_context
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -1014,7 +1027,7 @@ def test_phase1_corrupted_error_keeps_initial_state_snapshot_and_skips_callback(
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return WorkflowContext(branch="proj_bootstrap")
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             nonlocal executed
             executed = True
             return input_dto
@@ -1104,7 +1117,7 @@ def test_phase2_refined_state_overrides_phase1_snapshot_on_success() -> None:
         def _resolve_context(self, input_dto: str) -> WorkflowContext:
             return WorkflowContext(branch="proj_bootstrap")
 
-        def _execute(self, input_dto: str) -> str:
+        def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
             return f"ok:{input_dto}"
 
     uc_validator = _FakeStateValidator(

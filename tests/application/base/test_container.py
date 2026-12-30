@@ -10,6 +10,7 @@ import py_sdd_toolkit.application.base as base_pkg
 from py_sdd_toolkit.application.base.container import BaseContainer
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
@@ -56,7 +57,7 @@ class _ContextEchoUseCase(BaseUseCase[_SampleInput, dict[str, str]]):
     def action(self) -> str:
         return "echo"
 
-    def _execute(self, input_dto: _SampleInput) -> dict[str, str]:
+    def _execute(self, input_dto: _SampleInput, execution: UseCaseExecution) -> dict[str, str]:
         return {
             "label": input_dto.label,
             "project_root": str(self._app_config.project_root),
@@ -177,12 +178,12 @@ def test_base_facade_exports_container_preserving_existing_base_and_app_exports(
     assert {
         "BaseOrchestrator",
         "BaseUseCase",
-        "CommandExecutor",
         "LoggerPort",
         "LoggerType",
         "NextActionValidator",
         "StatePreconditionValidator",
         "UseCaseErrorHandler",
+        "UseCaseExecution",
         "UseCaseLoggerFactory",
     }.issubset(set(base_pkg.__all__))
 

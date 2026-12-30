@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -89,7 +90,7 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, Any]]):
     def action(self) -> str:
         return self._action_name
 
-    def _execute(self, input_dto: _EchoInput) -> dict[str, Any]:
+    def _execute(self, input_dto: _EchoInput, execution: UseCaseExecution) -> dict[str, Any]:
         return {"name": input_dto.name, "count": input_dto.count}
 
     def _build_next_action(self, output: dict[str, Any]) -> NextAction | None:
@@ -142,7 +143,7 @@ class _FailingUseCase(BaseUseCase[_EmptyInput, dict[str, str]]):
     def action(self) -> str:
         return self._action_name
 
-    def _execute(self, input_dto: _EmptyInput) -> dict[str, str]:
+    def _execute(self, input_dto: _EmptyInput, execution: UseCaseExecution) -> dict[str, str]:
         raise self._exc
 
 

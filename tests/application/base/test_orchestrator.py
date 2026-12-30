@@ -6,6 +6,7 @@ import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.base as base_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.commands.base import IrreversibleCommand
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -54,9 +55,9 @@ def test_orchestrator_creates_fresh_use_case_per_execution_without_residual_stat
         def action(self) -> str:
             return "orchestrated"
 
-        def _execute(self, input_dto: bool) -> str:
+        def _execute(self, input_dto: bool, execution: UseCaseExecution) -> str:
             if input_dto:
-                self._run_command(_RecordingIrreversibleCommand("audit", events), "fail-run")
+                execution.run_command(_RecordingIrreversibleCommand("audit", events), "fail-run")
                 raise BlockedActionError(
                     code=ErrorCode.GATE_PRECONDITION_FAILED,
                     message="Falha intencional na primeira execução.",
@@ -106,6 +107,5 @@ def test_base_facade_exports_orchestrator_preserving_app_exports() -> None:
         "IrreversibleCommand",
         "IrreversibleCommandError",
         "NeutralState",
-        "ReversibleCommand",
         "SkillRegistry",
     }.issubset(set(app_pkg.__all__))

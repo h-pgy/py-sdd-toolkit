@@ -11,6 +11,7 @@ import pytest
 from pydantic import BaseModel
 
 from py_sdd_toolkit.application.base import BaseOrchestrator, BaseUseCase
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.bootstrap import SharedContextFactory
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -97,7 +98,7 @@ class _DemoUseCase(BaseUseCase[DemoInput, dict[str, str]]):
     def action(self) -> str:
         return "demo"
 
-    def _execute(self, input_dto: DemoInput) -> dict[str, str]:
+    def _execute(self, input_dto: DemoInput, execution: UseCaseExecution) -> dict[str, str]:
         if self._outcome == "blocked":
             raise BlockedActionError(
                 code=ErrorCode.GATE_PRECONDITION_FAILED, message="bloqueado"

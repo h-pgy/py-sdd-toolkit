@@ -1,6 +1,7 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_08_ciclo_de_vida_app/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_16_bugfix_use_case_lifecycle/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_06_execucao_sem_estado/TASK.md
 """Template base para execução determinística de casos de uso da camada application/."""
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from typing import ClassVar, Generic, TypeVar, final
 
 from py_sdd_toolkit.application.base.use_case.command_executor import CommandExecutor
 from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
 from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
@@ -38,8 +40,8 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     Contrato para subclasses concretas:
     - Obrigatório implementar (enforced por ABC + mypy --strict):
       - `action` (`@property`): nome canônico da ação.
-      - `_execute(input_dto)`: lógica do caso de uso, executando passos atômicos
-        via `self._run_command(...)`.
+      - `_execute(input_dto, execution)`: lógica do caso de uso, executando passos atômicos
+        via `execution.run_command(...)`.
     - Opcional sobrescrever (ganchos com padrão seguro):
       - `required_states`: pré-condições de estado (padrão `(NeutralState,)`).
       - `_resolve_context(input_dto)`: contexto do fluxo (padrão `WorkflowContext()`).
@@ -146,7 +148,7 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         return None
 
     @abstractmethod
-    def _execute(self, input_dto: TInput) -> TOutput: ...
+    def _execute(self, input_dto: TInput, execution: UseCaseExecution) -> TOutput: ...
 
     @final
     def __call__(self, input_dto: TInput) -> ExecutionResult[TOutput]:
@@ -156,9 +158,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
         context = WorkflowContext()
         self._state_snapshot = self._initial_state.to_snapshot()
+        execution = UseCaseExecution(state=self._state_snapshot)
         try:
             context = self._resolve_context(input_dto)
-            return self._execute_action(input_dto, context)
+            return self._execute_action(input_dto, context, execution)
         except Exception as exc:
             return self._handle_error(exc, context)
 
@@ -166,13 +169,14 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         self,
         input_dto: TInput,
         context: WorkflowContext,
+        execution: UseCaseExecution,
     ) -> ExecutionResult[TOutput]:
         self._state_snapshot = self._state_precondition_validator(
             context,
             action=self.action,
             on_state_evaluated=self._update_state_snapshot,
         )
-        output = self._execute(input_dto)
+        output = self._execute(input_dto, execution)
         next_action, extra = self._next_action_validator(self._build_next_action(output))
         return ExecutionResultFactory.ok(
             action=self.action,

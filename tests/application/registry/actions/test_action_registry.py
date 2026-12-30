@@ -10,6 +10,7 @@ import py_sdd_toolkit.application.registry as registry_pkg
 import py_sdd_toolkit.application.registry.actions as actions_pkg
 from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
+from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
     BlockedActionError,
@@ -54,7 +55,7 @@ class _DummyUseCase(BaseUseCase[BaseModel, str]):
     def action(self) -> str:
         return "dummy"
 
-    def _execute(self, input_dto: BaseModel) -> str:
+    def _execute(self, input_dto: BaseModel, execution: UseCaseExecution) -> str:
         return "ok"
 
 
