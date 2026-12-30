@@ -1,7 +1,7 @@
 ---
 status: draft
 task_type: task
-spec_version: 2
+spec_version: 3
 depends_on:
   - 00_04_08_composer_e_registro
   - 00_04_09_leitura_da_entrada

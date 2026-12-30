@@ -3,7 +3,6 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.results as results_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -121,9 +120,8 @@ def test_public_facades_export_execution_result_with_json_dump() -> None:
     assert {"ActionActor", "NextAction", "ResultStatus", "WarningItem"}.issubset(
         set(results_pkg.__all__)
     )
-    for facade in (results_pkg, app_pkg):
-        assert "ExecutionResult" in facade.__all__
-        assert getattr(facade, "ExecutionResult", None) is ExecutionResult
+    assert "ExecutionResult" in results_pkg.__all__
+    assert getattr(results_pkg, "ExecutionResult", None) is ExecutionResult
 
     payload = _SamplePayload(value="serialized")
     warning = WarningItem(code="W1", message="Aviso.")

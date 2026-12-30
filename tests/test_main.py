@@ -10,7 +10,6 @@ import pytest
 
 import py_sdd_toolkit.main as main_mod
 from conftest import CliRun, Outcome, RunCli
-from py_sdd_toolkit.application.bootstrap import SharedContextFactory
 from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
@@ -126,7 +125,9 @@ def test_main_entrypoints_handle_unexpected_bootstrap_failure(
     def broken_create(**_kwargs: Any) -> SharedContext:
         raise RuntimeError("falha critica de bootstrap")
 
-    monkeypatch.setattr(SharedContextFactory, "create", staticmethod(broken_create))
+    monkeypatch.setattr(
+        "py_sdd_toolkit.cli.runner.factory.build_shared_context", broken_create
+    )
     monkeypatch.setattr(sys, "stdin", NullStdin())
 
     text_stdout = io.StringIO()

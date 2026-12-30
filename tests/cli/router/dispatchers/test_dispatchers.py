@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
@@ -91,11 +91,15 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, Any]]):
     def __init__(
         self,
         *,
+        context: SharedContext,
         action_name: str,
+        calls: list[tuple[SharedContext, _EchoInput]],
         next_action: NextAction | None = None,
     ) -> None:
         super().__init__()
+        self._context = context
         self._action_name = action_name
+        self._calls = calls
         self._next_action = next_action
 
     @property
@@ -103,45 +107,24 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, Any]]):
         return self._action_name
 
     def _execute(self, input_dto: _EchoInput, execution: UseCaseExecution) -> dict[str, Any]:
+        self._calls.append((self._context, input_dto))
         return {"name": input_dto.name, "count": input_dto.count}
 
     def _build_next_action(self, output: dict[str, Any]) -> NextAction | None:
         return self._next_action
 
 
-class _EchoOrchestrator(BaseOrchestrator[_EchoInput, dict[str, Any]]):
-    def __init__(
-        self,
-        *,
-        context: SharedContext,
-        action_name: str,
-        calls: list[tuple[SharedContext, _EchoInput]],
-        next_action: NextAction | None = None,
-    ) -> None:
-        self._context = context
+class _RaisingUseCase(BaseUseCase[Any, Any]):
+    def __init__(self, *, action_name: str, exc: ApplicationError) -> None:
+        super().__init__()
         self._action_name = action_name
-        self._calls = calls
-        self._next_action = next_action
-
-    def create_use_case(self) -> BaseUseCase[_EchoInput, dict[str, Any]]:
-        return _EchoUseCase(
-            action_name=self._action_name,
-            next_action=self._next_action,
-        )
-
-    def execute(self, input_dto: _EchoInput) -> ExecutionResult[dict[str, Any]]:
-        self._calls.append((self._context, input_dto))
-        return super().execute(input_dto)
-
-
-class _RaisingOrchestrator(BaseOrchestrator[Any, Any]):
-    def __init__(self, exc: ApplicationError) -> None:
         self._exc = exc
 
-    def create_use_case(self) -> BaseUseCase[Any, Any]:
-        raise AssertionError("create_use_case() não é utilizado pelo stub de exceção.")
+    @property
+    def action(self) -> str:
+        return self._action_name
 
-    def execute(self, input_dto: Any) -> ExecutionResult[Any]:
+    def _execute(self, input_dto: Any, execution: UseCaseExecution) -> Any:
         raise self._exc
 
 
@@ -168,17 +151,24 @@ def _register_echo_action(
     next_action: NextAction | None = None,
 ) -> list[tuple[SharedContext, _EchoInput]]:
     recorded = calls if calls is not None else []
+
+    class _EchoComposer(BaseComposer[_EchoInput, dict[str, Any]]):
+        use_case = _EchoUseCase
+
+        def build(self) -> _EchoUseCase:
+            return _EchoUseCase(
+                context=self._context,
+                action_name=action,
+                calls=recorded,
+                next_action=next_action,
+            )
+
     registry.register(
         ActionDescriptor(
             action=action,
             description=f"Ação de teste {action}.",
             input_model=_EchoInput,
-            orchestrator_factory=lambda ctx: _EchoOrchestrator(
-                context=ctx,
-                action_name=action,
-                calls=recorded,
-                next_action=next_action,
-            ),
+            composer=_EchoComposer,
         )
     )
     return recorded
@@ -191,12 +181,18 @@ def _register_raising_action(
     exc: ApplicationError,
     input_model: type[BaseModel] = _EchoInput,
 ) -> None:
+    class _RaisingComposer(BaseComposer[Any, Any]):
+        use_case = _RaisingUseCase
+
+        def build(self) -> _RaisingUseCase:
+            return _RaisingUseCase(action_name=action, exc=exc)
+
     registry.register(
         ActionDescriptor(
             action=action,
             description=f"Ação com erro {action}.",
             input_model=input_model,
-            orchestrator_factory=lambda _ctx: _RaisingOrchestrator(exc),
+            composer=_RaisingComposer,
         )
     )
 

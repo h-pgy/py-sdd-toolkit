@@ -5,7 +5,6 @@ from typing import ClassVar, get_type_hints
 
 import pytest
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.state as state_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -208,9 +207,6 @@ def test_assert_preconditions_phase_two_allows_required_states_and_blocks_disall
 def test_state_validator_port_reexported_in_facades_and_isolated_from_domain() -> None:
     assert "StateValidatorPort" in state_pkg.__all__
     assert getattr(state_pkg, "StateValidatorPort", None) is StateValidatorPort
-
-    assert "StateValidatorPort" in app_pkg.__all__
-    assert getattr(app_pkg, "StateValidatorPort", None) is StateValidatorPort
 
     assert state_pkg.__file__ is not None
     ports_file = Path(state_pkg.__file__).resolve().parent / "protocols.py"

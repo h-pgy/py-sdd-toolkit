@@ -1,16 +1,16 @@
 from dataclasses import FrozenInstanceError
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
 
 import pytest
 from pydantic import BaseModel
 
-import py_sdd_toolkit.application as app_pkg
-import py_sdd_toolkit.application.registry as registry_pkg
 import py_sdd_toolkit.application.registry.actions as actions_pkg
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
+from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
@@ -24,7 +24,7 @@ from py_sdd_toolkit.application.registry.actions.exceptions import (
 from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
-from py_sdd_toolkit.application.state.base import AbstractSpecState, NeutralState
+from py_sdd_toolkit.application.state.base import AbstractSpecState, AbstractState, NeutralState
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
 
 
@@ -59,54 +59,141 @@ class _DummyUseCase(BaseUseCase[BaseModel, str]):
         return "ok"
 
 
-class _DummyOrchestrator(BaseOrchestrator[BaseModel, str]):
-    def create_use_case(self) -> BaseUseCase[BaseModel, str]:
+class _DummyComposer(BaseComposer[BaseModel, str]):
+    use_case = _DummyUseCase
+
+    def build(self) -> _DummyUseCase:
         return _DummyUseCase()
 
 
-def _fake_orchestrator_factory(context: Any) -> BaseOrchestrator[Any, Any]:
-    return _DummyOrchestrator()
+class _GreetUseCase(BaseUseCase[_SampleInput, str]):
+    """Devolve o `project_root` com que foi montado e o nome recebido."""
+
+    def __init__(self, project_root: Path) -> None:
+        super().__init__()
+        self._project_root = project_root
+
+    @property
+    def action(self) -> str:
+        return "greet"
+
+    def _execute(self, input_dto: _SampleInput, execution: UseCaseExecution) -> str:
+        return f"{self._project_root}:{input_dto.name}"
+
+
+class _GreetComposer(BaseComposer[_SampleInput, str]):
+    use_case = _GreetUseCase
+
+    def build(self) -> _GreetUseCase:
+        return _GreetUseCase(self._context.config.project_root)
+
+
+class _CustomStateUseCase(_DummyUseCase):
+    required_states = (_CustomSpecState,)
+
+
+class _UnbuildableComposer(BaseComposer[BaseModel, str]):
+    use_case = _DummyUseCase
+
+    def build(self) -> _DummyUseCase:
+        raise AssertionError("required_states não deveria montar o caso de uso.")
+
+
+class _UnbuildableCustomStateComposer(_UnbuildableComposer):
+    use_case = _CustomStateUseCase
+
+
+def _failing_composer(stage: str, error: Exception) -> type[BaseComposer[BaseModel, str]]:
+    """Composer que levanta `error` na montagem ou na execução."""
+
+    class _FailingUseCase(_DummyUseCase):
+        def _execute(self, input_dto: BaseModel, execution: UseCaseExecution) -> str:
+            raise error
+
+    class _FailingComposer(BaseComposer[BaseModel, str]):
+        use_case = _FailingUseCase
+
+        def build(self) -> _FailingUseCase:
+            if stage == "montagem":
+                raise error
+            return _FailingUseCase()
+
+    return _FailingComposer
+
+
+def _context(project_root: str) -> SharedContext:
+    return SharedContext(config=AppConfig(project_root=Path(project_root)))
 
 
 def _make_descriptor(
     action: str,
     input_model: type[BaseModel] = _SampleInput,
     description: str = "Ação de teste.",
-) -> ActionDescriptor:
+    composer: type[BaseComposer[Any, Any]] = _DummyComposer,
+) -> ActionDescriptor[Any]:
     return ActionDescriptor(
         action=action,
         description=description,
         input_model=input_model,
-        orchestrator_factory=_fake_orchestrator_factory,
+        composer=composer,
     )
 
 
-def test_action_descriptor_enforces_immutability_and_default_required_states() -> None:
-    default_descriptor = ActionDescriptor(
+def test_action_descriptor_stores_fields_and_is_immutable() -> None:
+    descriptor = ActionDescriptor(
         action="init",
         description="Inicializa o projeto.",
         input_model=_SampleInput,
-        orchestrator_factory=_fake_orchestrator_factory,
+        composer=_DummyComposer,
     )
 
-    assert default_descriptor.action == "init"
-    assert default_descriptor.description == "Inicializa o projeto."
-    assert default_descriptor.input_model is _SampleInput
-    assert default_descriptor.orchestrator_factory is _fake_orchestrator_factory
-    assert default_descriptor.required_states == (NeutralState,)
+    assert descriptor.action == "init"
+    assert descriptor.description == "Inicializa o projeto."
+    assert descriptor.input_model is _SampleInput
+    assert descriptor.composer is _DummyComposer
 
-    custom_descriptor = ActionDescriptor(
-        action="gate",
-        description="Valida gate da spec.",
-        input_model=_SampleInput,
-        orchestrator_factory=_fake_orchestrator_factory,
-        required_states=(_CustomSpecState,),
-    )
-    assert custom_descriptor.required_states == (_CustomSpecState,)
-
-    mutable_descriptor: Any = default_descriptor
+    mutable_descriptor: Any = descriptor
     with pytest.raises(FrozenInstanceError):
         mutable_descriptor.action = "outro"
+
+
+def test_action_descriptor_run_returns_result_built_with_received_context() -> None:
+    descriptor = _make_descriptor("greet", composer=_GreetComposer)
+    input_dto = _SampleInput(name="ana")
+
+    results = [descriptor.run(_context(root), input_dto) for root in ("projeto-a", "projeto-b")]
+
+    assert [(result.status, result.data) for result in results] == [
+        (ResultStatus.OK, "projeto-a:ana"),
+        (ResultStatus.OK, "projeto-b:ana"),
+    ]
+
+
+@pytest.mark.parametrize("stage", ["montagem", "execucao"])
+def test_action_descriptor_run_lets_error_rise(stage: str) -> None:
+    error = RuntimeError("falha inesperada")
+    descriptor = _make_descriptor("fail", composer=_failing_composer(stage, error))
+
+    with pytest.raises(RuntimeError) as exc_info:
+        descriptor.run(_context("projeto"), _SampleInput(name="ana"))
+
+    assert exc_info.value is error
+
+
+@pytest.mark.parametrize(
+    ("composer", "required_states"),
+    [
+        pytest.param(_UnbuildableComposer, (NeutralState,), id="padrao"),
+        pytest.param(_UnbuildableCustomStateComposer, (_CustomSpecState,), id="proprio"),
+    ],
+)
+def test_action_descriptor_reads_required_states_without_building(
+    composer: type[BaseComposer[Any, Any]],
+    required_states: tuple[type[AbstractState], ...],
+) -> None:
+    descriptor = _make_descriptor("gate", composer=composer)
+
+    assert descriptor.required_states == required_states
 
 
 def test_action_exceptions_inherit_expected_hierarchy_and_codes() -> None:
@@ -255,25 +342,5 @@ def test_action_registry_instances_are_isolated_and_public_facades_export_contra
     }
 
     assert set(actions_pkg.__all__) == set(expected_exports.keys())
-    assert set(expected_exports.keys()).issubset(set(registry_pkg.__all__))
-    assert set(expected_exports.keys()).issubset(set(app_pkg.__all__))
-
-    for facade in (actions_pkg, registry_pkg, app_pkg):
-        for symbol_name, expected_obj in expected_exports.items():
-            assert getattr(facade, symbol_name, None) is expected_obj
-
-    assert {
-        "DuplicateSkillError",
-        "SkillDescriptor",
-        "SkillNotFoundError",
-        "SkillRegistry",
-    }.issubset(set(registry_pkg.__all__))
-
-    assert {
-        "BaseCommand",
-        "BaseOrchestrator",
-        "BaseUseCase",
-        "ExecutionResult",
-        "NeutralState",
-        "SkillRegistry",
-    }.issubset(set(app_pkg.__all__))
+    for symbol_name, expected_obj in expected_exports.items():
+        assert getattr(actions_pkg, symbol_name, None) is expected_obj

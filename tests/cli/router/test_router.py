@@ -1,20 +1,19 @@
 import io
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
-    ApplicationError,
     BlockedActionError,
     CorruptedStateError,
     InternalApplicationError,
@@ -77,11 +76,15 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, Any]]):
     def __init__(
         self,
         *,
+        context: SharedContext,
         action_name: str,
+        calls: list[tuple[SharedContext, _EchoInput]],
         next_action: NextAction | None = None,
     ) -> None:
         super().__init__()
+        self._context = context
         self._action_name = action_name
+        self._calls = calls
         self._next_action = next_action
 
     @property
@@ -89,46 +92,11 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, Any]]):
         return self._action_name
 
     def _execute(self, input_dto: _EchoInput, execution: UseCaseExecution) -> dict[str, Any]:
+        self._calls.append((self._context, input_dto))
         return {"name": input_dto.name, "count": input_dto.count}
 
     def _build_next_action(self, output: dict[str, Any]) -> NextAction | None:
         return self._next_action
-
-
-class _EchoOrchestrator(BaseOrchestrator[_EchoInput, dict[str, Any]]):
-    def __init__(
-        self,
-        *,
-        context: SharedContext,
-        action_name: str,
-        calls: list[tuple[SharedContext, _EchoInput]],
-        next_action: NextAction | None = None,
-    ) -> None:
-        self._context = context
-        self._action_name = action_name
-        self._calls = calls
-        self._next_action = next_action
-
-    def create_use_case(self) -> BaseUseCase[_EchoInput, dict[str, Any]]:
-        return _EchoUseCase(
-            action_name=self._action_name,
-            next_action=self._next_action,
-        )
-
-    def execute(self, input_dto: _EchoInput) -> ExecutionResult[dict[str, Any]]:
-        self._calls.append((self._context, input_dto))
-        return super().execute(input_dto)
-
-
-class _RaisingOrchestrator(BaseOrchestrator[Any, Any]):
-    def __init__(self, exc: ApplicationError) -> None:
-        self._exc = exc
-
-    def create_use_case(self) -> BaseUseCase[Any, Any]:
-        raise AssertionError("create_use_case() não é utilizado pelo stub de exceção.")
-
-    def execute(self, input_dto: Any) -> ExecutionResult[Any]:
-        raise self._exc
 
 
 class _FailingUseCase(BaseUseCase[_EmptyInput, dict[str, str]]):
@@ -145,22 +113,13 @@ class _FailingUseCase(BaseUseCase[_EmptyInput, dict[str, str]]):
         raise self._exc
 
 
-class _FailingOrchestrator(BaseOrchestrator[_EmptyInput, dict[str, str]]):
-    def __init__(self, *, action_name: str, exc: Exception) -> None:
-        self._action_name = action_name
-        self._exc = exc
-
-    def create_use_case(self) -> BaseUseCase[_EmptyInput, dict[str, str]]:
-        return _FailingUseCase(action_name=self._action_name, exc=self._exc)
-
-
 class _SpyInputValidator(ActionInputValidator):
     def __init__(self) -> None:
         self.calls: list[tuple[str, str | Mapping[str, Any]]] = []
 
     def __call__(
         self,
-        descriptor: ActionDescriptor,
+        descriptor: ActionDescriptor[BaseModel],
         raw_payload: str | Mapping[str, Any],
     ) -> BaseModel:
         self.calls.append((descriptor.action, raw_payload))
@@ -200,17 +159,24 @@ def _register_echo_action(
     next_action: NextAction | None = None,
 ) -> list[tuple[SharedContext, _EchoInput]]:
     recorded = calls if calls is not None else []
+
+    class _EchoComposer(BaseComposer[_EchoInput, dict[str, Any]]):
+        use_case = _EchoUseCase
+
+        def build(self) -> _EchoUseCase:
+            return _EchoUseCase(
+                context=self._context,
+                action_name=action,
+                calls=recorded,
+                next_action=next_action,
+            )
+
     registry.register(
         ActionDescriptor(
             action=action,
             description=f"Ação de teste {action}.",
             input_model=_EchoInput,
-            orchestrator_factory=lambda ctx: _EchoOrchestrator(
-                context=ctx,
-                action_name=action,
-                calls=recorded,
-                next_action=next_action,
-            ),
+            composer=_EchoComposer,
         )
     )
     return recorded
@@ -251,14 +217,14 @@ def _build_error_router(
     human_bindings: dict[str, CliHumanCommandBinding] = {}
     agent_bindings: dict[str, CliAgentCommandBinding] = {}
 
-    def _make_factory(
-        name: str,
-        err: Exception,
-    ) -> Callable[[Any], BaseOrchestrator[Any, Any]]:
-        def _factory(_ctx: Any) -> BaseOrchestrator[Any, Any]:
-            return _FailingOrchestrator(action_name=name, exc=err)
+    def _make_composer(name: str, err: Exception) -> type[BaseComposer[Any, Any]]:
+        class _FailingComposer(BaseComposer[_EmptyInput, dict[str, str]]):
+            use_case = _FailingUseCase
 
-        return _factory
+            def build(self) -> _FailingUseCase:
+                return _FailingUseCase(action_name=name, exc=err)
+
+        return _FailingComposer
 
     for action_name, exc in error_specs.items():
         registry.register(
@@ -266,7 +232,7 @@ def _build_error_router(
                 action=action_name,
                 description=f"Ação de teste {action_name}",
                 input_model=_EmptyInput,
-                orchestrator_factory=_make_factory(action_name, exc),
+                composer=_make_composer(action_name, exc),
             )
         )
         if human_render_calls is not None:
@@ -317,16 +283,21 @@ def test_cli_action_executor_runs_pipeline_exposes_schema_and_propagates_errors(
 
     required_calls: list[bool] = []
 
-    def _unexpected_orchestrator_factory(_ctx: SharedContext) -> BaseOrchestrator[Any, Any]:
-        required_calls.append(True)
-        return _RaisingOrchestrator(InternalApplicationError("Não deveria executar."))
+    class _UnexpectedComposer(BaseComposer[Any, Any]):
+        use_case = _FailingUseCase
+
+        def build(self) -> BaseUseCase[Any, Any]:
+            required_calls.append(True)
+            return _FailingUseCase(
+                action_name="strict", exc=InternalApplicationError("Não deveria executar.")
+            )
 
     registry.register(
         ActionDescriptor(
             action="strict",
             description="Ação com campo obrigatório.",
             input_model=_RequiredInput,
-            orchestrator_factory=_unexpected_orchestrator_factory,
+            composer=_UnexpectedComposer,
         )
     )
 

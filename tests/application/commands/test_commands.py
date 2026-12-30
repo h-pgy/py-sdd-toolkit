@@ -2,7 +2,6 @@ from typing import Any
 
 import pytest
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.commands as commands_pkg
 from py_sdd_toolkit.application.commands.base import BaseCommand, IrreversibleCommand
 from py_sdd_toolkit.application.commands.exceptions import IrreversibleCommandError
@@ -99,7 +98,7 @@ def test_irreversible_command_error_contract_inherits_internal_application_error
     assert "PublishReleaseCommand" in str(error)
 
 
-def test_commands_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
+def test_commands_public_facade_exports_all_contracts() -> None:
     expected_exports: dict[str, object] = {
         "BaseCommand": BaseCommand,
         "IrreversibleCommand": IrreversibleCommand,
@@ -109,13 +108,3 @@ def test_commands_public_facades_export_all_contracts_and_preserve_app_exports()
     assert set(commands_pkg.__all__) == set(expected_exports.keys())
     for symbol_name, expected_obj in expected_exports.items():
         assert getattr(commands_pkg, symbol_name, None) is expected_obj
-
-    assert set(expected_exports.keys()).issubset(set(app_pkg.__all__))
-    for symbol_name, expected_obj in expected_exports.items():
-        assert getattr(app_pkg, symbol_name, None) is expected_obj
-
-    assert {
-        "ExecutionResult",
-        "NeutralState",
-        "SkillRegistry",
-    }.issubset(set(app_pkg.__all__))

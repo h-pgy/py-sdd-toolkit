@@ -1,7 +1,7 @@
 ---
 status: draft
 task_type: task
-spec_version: 2
+spec_version: 3
 depends_on:
   - 00_04_04_resposta_de_erro_unica
 allowed_existing_files:

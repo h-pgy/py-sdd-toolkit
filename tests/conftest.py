@@ -10,9 +10,9 @@ from typing import ClassVar, Literal, Protocol
 import pytest
 from pydantic import BaseModel
 
-from py_sdd_toolkit.application.base import BaseOrchestrator, BaseUseCase
+from py_sdd_toolkit.application.base import BaseUseCase
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
-from py_sdd_toolkit.application.bootstrap import SharedContextFactory
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
@@ -108,35 +108,26 @@ class _DemoUseCase(BaseUseCase[DemoInput, dict[str, str]]):
         return {"name": input_dto.name}
 
 
-class _DemoOrchestrator(BaseOrchestrator[DemoInput, dict[str, str]]):
-    """Monta o caso de uso `demo` a partir do contexto compartilhado."""
-
-    def __init__(
-        self, context: SharedContext, outcome: Outcome, composition_error: Exception | None
-    ) -> None:
-        self._context = context
-        self._outcome = outcome
-        self._composition_error = composition_error
-
-    def create_use_case(self) -> _DemoUseCase:
-        if self._composition_error is not None:
-            raise self._composition_error
-        return _DemoUseCase(
-            outcome=self._outcome, state_validator=self._context.state_validator
-        )
-
-
 def _demo_context(outcome: Outcome, composition_error: Exception | None) -> SharedContext:
+    class _DemoComposer(BaseComposer[DemoInput, dict[str, str]]):
+        """Monta o caso de uso `demo` a partir do contexto compartilhado."""
+
+        use_case = _DemoUseCase
+
+        def build(self) -> _DemoUseCase:
+            if composition_error is not None:
+                raise composition_error
+            return _DemoUseCase(
+                outcome=outcome, state_validator=self._context.state_validator
+            )
+
     action_registry = ActionRegistry()
     action_registry.register(
         ActionDescriptor(
             action="demo",
             description="Acao de teste.",
             input_model=DemoInput,
-            orchestrator_factory=lambda context: _DemoOrchestrator(
-                context, outcome, composition_error
-            ),
-            required_states=_DemoUseCase.required_states,
+            composer=_DemoComposer,
         )
     )
     return SharedContext(
@@ -169,7 +160,9 @@ def run_cli(monkeypatch: pytest.MonkeyPatch) -> RunCli:
         monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
         monkeypatch.setattr(sys, "stdout", stdout)
         monkeypatch.setattr(sys, "stderr", stderr)
-        monkeypatch.setattr(SharedContextFactory, "create", staticmethod(_create_context))
+        monkeypatch.setattr(
+            "py_sdd_toolkit.cli.runner.factory.build_shared_context", _create_context
+        )
         exit_code = entrypoint(argv)
         return CliRun(exit_code, stdout.getvalue(), stderr.getvalue())
 

@@ -5,9 +5,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
-import py_sdd_toolkit.application as app_pkg
-from py_sdd_toolkit.application.base.container import BaseContainer
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.context import AppConfig, SharedContext
@@ -56,17 +54,11 @@ class _ContextEchoUseCase(BaseUseCase[_SampleInput, dict[str, str]]):
         }
 
 
-class _ContextEchoOrchestrator(BaseOrchestrator[_SampleInput, dict[str, str]]):
-    def __init__(self, context: SharedContext) -> None:
-        self._context = context
+class _ContextEchoComposer(BaseComposer[_SampleInput, dict[str, str]]):
+    use_case = _ContextEchoUseCase
 
-    def create_use_case(self) -> BaseUseCase[_SampleInput, dict[str, str]]:
+    def build(self) -> _ContextEchoUseCase:
         return _ContextEchoUseCase(self._context)
-
-
-class _ContextEchoContainer(BaseContainer[_ContextEchoOrchestrator]):
-    def build(self) -> _ContextEchoOrchestrator:
-        return _ContextEchoOrchestrator(self._context)
 
 
 def test_app_config_validates_coerces_path_sets_default_debug_and_enforces_immutability() -> None:
@@ -141,7 +133,7 @@ def test_shared_context_instances_are_isolated_without_global_state() -> None:
         action="echo",
         description="Ação isolada.",
         input_model=_SampleInput,
-        orchestrator_factory=lambda ctx: _ContextEchoContainer(ctx).build(),
+        composer=_ContextEchoComposer,
     )
     context_a.skill_registry.register(skill)
     context_a.action_registry.register(descriptor)
@@ -151,27 +143,3 @@ def test_shared_context_instances_are_isolated_without_global_state() -> None:
     assert context_b.config.project_root == Path("/tmp/projeto_b")
     assert context_b.action_registry.list_actions() == ()
     assert context_b.skill_registry.skills == ()
-
-
-def test_app_facade_exports_context_preserving_existing_app_exports() -> None:
-    expected_app_exports: dict[str, object] = {
-        "AppConfig": AppConfig,
-        "SharedContext": SharedContext,
-    }
-
-    assert set(expected_app_exports.keys()).issubset(set(app_pkg.__all__))
-    for symbol_name, expected_obj in expected_app_exports.items():
-        assert getattr(app_pkg, symbol_name, None) is expected_obj
-
-    assert {
-        "ActionDescriptor",
-        "ActionInputValidator",
-        "ActionRegistry",
-        "BaseCommand",
-        "BaseOrchestrator",
-        "BaseUseCase",
-        "ExecutionResult",
-        "NeutralState",
-        "SkillRegistry",
-        "StateValidatorPort",
-    }.issubset(set(app_pkg.__all__))

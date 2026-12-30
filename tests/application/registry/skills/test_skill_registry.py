@@ -3,8 +3,6 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-import py_sdd_toolkit.application as app_pkg
-import py_sdd_toolkit.application.registry as registry_pkg
 import py_sdd_toolkit.application.registry.skills as skills_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -126,9 +124,5 @@ def test_skill_registry_instances_are_isolated_and_public_facades_export_contrac
         "DuplicateSkillError",
     }
     assert set(skills_pkg.__all__) == expected_exports
-    assert expected_exports.issubset(set(registry_pkg.__all__))
-    assert expected_exports.issubset(set(app_pkg.__all__))
-
-    for facade in (skills_pkg, registry_pkg, app_pkg):
-        for symbol_name in expected_exports:
-            assert hasattr(facade, symbol_name)
+    for symbol_name in expected_exports:
+        assert hasattr(skills_pkg, symbol_name)

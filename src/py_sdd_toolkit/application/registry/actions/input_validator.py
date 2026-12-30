@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_09_action_registry/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
 """Validador fail-fast de payloads de entrada para ações registradas."""
 
 import json
@@ -18,7 +19,7 @@ class ActionInputValidator:
 
     def __call__(
         self,
-        descriptor: ActionDescriptor,
+        descriptor: ActionDescriptor[BaseModel],
         raw_payload: str | Mapping[str, Any],
     ) -> BaseModel:
         data = self._parse_payload(raw_payload)
@@ -44,7 +45,7 @@ class ActionInputValidator:
 
     def _validate_model(
         self,
-        descriptor: ActionDescriptor,
+        descriptor: ActionDescriptor[BaseModel],
         data: object,
     ) -> BaseModel:
         try:

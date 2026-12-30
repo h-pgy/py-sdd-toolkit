@@ -4,16 +4,14 @@ from typing import Any, ClassVar, Literal
 import pytest
 from pydantic import BaseModel
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.base as base_pkg
 import py_sdd_toolkit.application.base.use_case as use_case_pkg
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
 from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
 from py_sdd_toolkit.application.commands.base import BaseCommand, IrreversibleCommand
-from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
@@ -42,17 +40,21 @@ _USE_CASE_WARNING = WarningItem(
 )
 
 
-def _make_action_registry(action: str) -> ActionRegistry:
-    def _unused_factory(context: SharedContext) -> BaseOrchestrator[Any, Any]:
+class _UnusedComposer(BaseComposer[Any, Any]):
+    use_case = BaseUseCase
+
+    def build(self) -> BaseUseCase[Any, Any]:
         raise NotImplementedError
 
+
+def _make_action_registry(action: str) -> ActionRegistry:
     registry = ActionRegistry()
     registry.register(
         ActionDescriptor(
             action=action,
             description="Ação de teste.",
             input_model=BaseModel,
-            orchestrator_factory=_unused_factory,
+            composer=_UnusedComposer,
         )
     )
     return registry
@@ -753,7 +755,7 @@ def test_context_and_state_do_not_leak_into_next_run() -> None:
     )
 
 
-def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports() -> None:
+def test_use_case_public_facades_export_all_contracts() -> None:
     expected_use_case_exports: dict[str, object] = {
         "BaseUseCase": BaseUseCase,
         "NextActionValidator": NextActionValidator,
@@ -768,22 +770,6 @@ def test_use_case_public_facades_export_all_contracts_and_preserve_app_exports()
     assert set(expected_use_case_exports.keys()).issubset(set(base_pkg.__all__))
     for symbol_name, expected_obj in expected_use_case_exports.items():
         assert getattr(base_pkg, symbol_name, None) is expected_obj
-
-    expected_app_reexports: dict[str, object] = {
-        "BaseUseCase": BaseUseCase,
-    }
-    assert set(expected_app_reexports.keys()).issubset(set(app_pkg.__all__))
-    for symbol_name, expected_obj in expected_app_reexports.items():
-        assert getattr(app_pkg, symbol_name, None) is expected_obj
-
-    assert {
-        "BaseCommand",
-        "ExecutionResult",
-        "IrreversibleCommand",
-        "IrreversibleCommandError",
-        "NeutralState",
-        "SkillRegistry",
-    }.issubset(set(app_pkg.__all__))
 
 
 def test_resolve_context_application_errors_rise_with_initial_state() -> None:

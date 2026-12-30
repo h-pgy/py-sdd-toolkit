@@ -1,27 +1,35 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_09_action_registry/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
 """Modelos de dados do submódulo de registro de ações."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 from pydantic import BaseModel
 
-from py_sdd_toolkit.application.state.base import AbstractState, NeutralState
-
 if TYPE_CHECKING:
-    from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+    from py_sdd_toolkit.application.base.composer import BaseComposer
     from py_sdd_toolkit.application.context import SharedContext
+    from py_sdd_toolkit.application.results.execution import ExecutionResult
+    from py_sdd_toolkit.application.state.base import AbstractState
+
+TInput = TypeVar("TInput", bound=BaseModel)
 
 
 @dataclass(frozen=True)
-class ActionDescriptor:
+class ActionDescriptor(Generic[TInput]):
     """Descritor imutável de uma ação registrada no catálogo."""
 
     action: str
     description: str
-    input_model: type[BaseModel]
-    orchestrator_factory: Callable[[SharedContext], BaseOrchestrator[Any, Any]]
-    required_states: tuple[type[AbstractState], ...] = (NeutralState,)
+    input_model: type[TInput]
+    composer: type[BaseComposer[TInput, Any]]
+
+    @property
+    def required_states(self) -> tuple[type[AbstractState], ...]:
+        raise NotImplementedError
+
+    def run(self, context: SharedContext, input_dto: TInput) -> ExecutionResult[Any]:
+        raise NotImplementedError

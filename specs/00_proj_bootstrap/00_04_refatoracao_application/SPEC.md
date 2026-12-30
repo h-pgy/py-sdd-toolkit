@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 2
+spec_version: 3
 base_commit: "29f1a78346294075dd783b58be008a71489549cf9cbb9bc479b7238c23245b6c"
 ---
 
@@ -180,7 +180,7 @@ Uma ação nova altera no máximo dois arquivos que já existem:
 ```python
 # application/bootstrap.py -> build_shared_context()
 action_registry.register(
-    ActionDescriptor(
+    ActionDescriptor[InitInput](   # o tipo explícito liga a checagem do mypy
         action="init",
         description="...",
         input_model=InitInput,
@@ -201,18 +201,19 @@ O descritor sabe executar a ação e dizer em que estados ela roda:
 
 ```python
 @dataclass(frozen=True)
-class ActionDescriptor:
+class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
     action: str
     description: str
-    input_model: type[BaseModel]
-    composer: type[BaseComposer[Any, Any]]
+    input_model: type[TInput]
+    composer: type[BaseComposer[TInput, Any]]
 
     @property
     def required_states(self) -> tuple[type[AbstractState], ...]: ...   # os de composer.use_case
-    def run(self, context: SharedContext, input_dto: BaseModel) -> ExecutionResult[Any]: ...
+    def run(self, context: SharedContext, input_dto: TInput) -> ExecutionResult[Any]: ...
 ```
 
 - Quem executa chama só `descriptor.run(context, input_dto)`. A montagem pelo composer fica dentro do descritor.
+- Com o tipo explícito no registro, `ActionDescriptor[InitInput](...)`, o `mypy` recusa a ação cujo `input_model` ou composer não é de `InitInput`. Sem ele, dentro do `register(...)`, o erro passa. O registro guarda ações de entradas diferentes, então devolve `ActionDescriptor[BaseModel]`: dali em diante, quem garante o DTO certo é a validação da entrada.
 - `required_states` do descritor só informa. Quem bloqueia é `BaseUseCase.run()`.
 - Toda ação passa por um composer, cujo `__init__` recebe só o `SharedContext`.
 - `main.py` não muda por causa de uma ação.
@@ -242,7 +243,7 @@ class ActionDescriptor:
 - [ ] 12. Em `cli/`, um `try/except` só transforma exceção em resposta, e a escolha entre `sdd` e `sdd_agent` está no começo do `CliRunner`.
 - [ ] 13. Só a unidade tem fachada: os `__init__.py` de `application/`, `application/registry/` e `cli/` estão vazios.
 - [ ] 14. Todo `# sdd-task:` de `src/` está no topo do arquivo, sem repetição e com caminho que existe.
-- [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo.
+- [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo. Com `ActionDescriptor[<Input>](...)`, o `mypy` acusa `input_model` ou composer de outra entrada.
 - [ ] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
 
 ---
@@ -259,9 +260,9 @@ class ActionDescriptor:
 | [00_04_05_proxima_acao_tolerante](tasks/00_04_05_proxima_acao_tolerante/TASK.md) | Próxima ação não registrada vira aviso e não derruba a execução | `task` | `1` | `00_04_03_mover_para_application` | `done` |
 | [00_04_06_execucao_sem_estado](tasks/00_04_06_execucao_sem_estado/TASK.md) | `UseCaseExecution`, `add_warning()` e rollback também no Ctrl+C | `task` | `1` | `00_04_05_proxima_acao_tolerante` | `done` |
 | [00_04_07_erro_sobe_do_caso_de_uso](tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md) | `run()` só devolve sucesso e o erro sobe com contexto, estado e avisos | `task` | `1` | `00_04_04_resposta_de_erro_unica`, `00_04_06_execucao_sem_estado` | `done` |
-| [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `ActionDescriptor` que executa a ação, `build_shared_context()` e fachadas vazias | `task` | `2` | `00_04_07_erro_sobe_do_caso_de_uso` | `approved` |
-| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `2` | `00_04_04_resposta_de_erro_unica` | `draft` |
-| [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `2` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
+| [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `ActionDescriptor` que executa a ação, `build_shared_context()` e fachadas vazias | `task` | `3` | `00_04_07_erro_sobe_do_caso_de_uso` | `approved` |
+| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `3` | `00_04_04_resposta_de_erro_unica` | `draft` |
+| [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `3` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -273,4 +274,5 @@ class ActionDescriptor:
 |---|---|---|
 | `1` | `2026-12-29` | Versão inicial da especificação. |
 | `2` | `2026-12-29` | Seções 3, 4.3 e 4.5: o descritor guarda a classe do composer (`composer`), no lugar de `use_case_factory`, e ganha `run()` e `required_states` lido do caso de uso; `BaseComposer` declara `use_case`. Critério 15 novo; o antigo 15 vira 16. |
+| `3` | `2026-12-29` | Seção 4.5: `ActionDescriptor` é genérico na entrada (`TInput`), e o registro declara o tipo, `ActionDescriptor[InitInput](...)`, para o `mypy` conferir se `input_model` é a entrada do composer. Critério 15 cobre essa verificação. |
 <!-- SDD-VERSIONS-END -->

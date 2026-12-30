@@ -4,7 +4,6 @@ from typing import Any, ClassVar
 
 import pytest
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.state as state_pkg
 from py_sdd_toolkit.application.state.base import (
     AbstractSpecState,
@@ -61,11 +60,9 @@ def test_state_public_facades_and_layer_isolation() -> None:
     }
 
     assert expected_state_exports.issubset(set(state_pkg.__all__))
-    assert expected_state_exports.issubset(set(app_pkg.__all__))
 
-    for facade in (state_pkg, app_pkg):
-        for symbol_name in expected_state_exports:
-            assert hasattr(facade, symbol_name)
+    for symbol_name in expected_state_exports:
+        assert hasattr(state_pkg, symbol_name)
 
     assert state_pkg.__file__ is not None
     state_root = Path(state_pkg.__file__).resolve().parent

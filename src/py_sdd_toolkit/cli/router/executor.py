@@ -1,6 +1,7 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_18_refactor_arquitetura_e_simplicidade/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
 """Pipeline comum de execução de ações da CLI."""
 
 from typing import Any, TypeVar
@@ -54,7 +55,7 @@ class CliActionExecutor:
 
     def _build_input_dto(
         self,
-        descriptor: ActionDescriptor,
+        descriptor: ActionDescriptor[BaseModel],
         raw_input: TInput,
         binding: CliCommandBindingProtocol[TInput],
     ) -> BaseModel:
@@ -63,7 +64,7 @@ class CliActionExecutor:
 
     def _execute_action(
         self,
-        descriptor: ActionDescriptor,
+        descriptor: ActionDescriptor[BaseModel],
         input_dto: BaseModel,
     ) -> ExecutionResult[Any]:
         orchestrator = descriptor.orchestrator_factory(self._context)

@@ -4,7 +4,6 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-import py_sdd_toolkit.application as app_pkg
 import py_sdd_toolkit.application.results as results_pkg
 import py_sdd_toolkit.application.results.models as results_models_pkg
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
@@ -134,9 +133,8 @@ def test_public_facades_export_result_models_and_next_action_serializes_to_json(
     assert set(results_models_pkg.__all__) == expected_exports
     assert expected_exports.issubset(set(results_pkg.__all__))
     assert "ResultStatus" in results_pkg.__all__
-    assert expected_exports.issubset(set(app_pkg.__all__))
 
-    for facade in (results_models_pkg, results_pkg, app_pkg):
+    for facade in (results_models_pkg, results_pkg):
         for symbol_name in expected_exports:
             assert hasattr(facade, symbol_name)
 

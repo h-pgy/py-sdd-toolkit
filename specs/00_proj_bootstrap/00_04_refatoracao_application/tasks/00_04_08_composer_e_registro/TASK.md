@@ -1,7 +1,7 @@
 ---
 status: approved
 task_type: task
-spec_version: 2
+spec_version: 3
 depends_on:
   - 00_04_07_erro_sobe_do_caso_de_uso
 allowed_existing_files:
@@ -13,7 +13,9 @@ allowed_existing_files:
   - src/py_sdd_toolkit/application/base/container.py
   - src/py_sdd_toolkit/application/base/orchestrator.py
   - src/py_sdd_toolkit/application/registry/__init__.py
+  - src/py_sdd_toolkit/application/registry/actions/input_validator.py
   - src/py_sdd_toolkit/application/registry/actions/models.py
+  - src/py_sdd_toolkit/application/registry/actions/registry.py
   - src/py_sdd_toolkit/cli/router/executor.py
   - src/py_sdd_toolkit/cli/runner/factory.py
   - tests/conftest.py
@@ -26,7 +28,7 @@ allowed_existing_files:
 # Task 08: Composer e registro de ações
 
 ## 1. Objetivo
-Deixar pronto o caminho para registrar uma ação: o composer recebe o contexto e devolve o caso de uso, e o descritor da ação guarda o composer, executa a ação e diz em que estados ela roda. `BaseContainer` e `BaseOrchestrator` saem, já que o caso de uso não tem mais estado a esconder.
+Deixar pronto o caminho para registrar uma ação: o composer recebe o contexto e devolve o caso de uso, e o descritor da ação guarda o composer, executa a ação e diz em que estados ela roda. O descritor é genérico na entrada, para o `mypy` conferir se `input_model` é a entrada do composer. `BaseContainer` e `BaseOrchestrator` saem, já que o caso de uso não tem mais estado a esconder.
 
 A unidade é do tipo 6: a composição de `application/`. As fachadas de `application/` e `application/registry/` ficam vazias aqui.
 
@@ -38,7 +40,8 @@ A unidade é do tipo 6: a composição de `application/`. As fachadas de `applic
 
 ## 3. Arquivos
 ```text
-guidelines/project/architecture.md   # [A] seções 4 e 5: o descritor com composer, run() e required_states
+guidelines/project/architecture.md   # [A] seções 4 e 5: o descritor com composer, run() e required_states,
+                                     # e o registro com ActionDescriptor[InitInput](...)
 src/py_sdd_toolkit/
 ├── application/
 │   ├── __init__.py              # [A] fica vazio
@@ -51,9 +54,12 @@ src/py_sdd_toolkit/
 │   │   └── orchestrator.py      # [D]
 │   └── registry/
 │       ├── __init__.py          # [A] fica vazio
-│       └── actions/models.py    # [A] composer, run() e required_states lido do caso de uso
+│       └── actions/
+│           ├── models.py            # [A] genérico na entrada; composer, run() e required_states lido do caso de uso
+│           ├── registry.py          # [A] só tipos: recebe ActionDescriptor[Any], devolve ActionDescriptor[BaseModel]
+│           └── input_validator.py   # [A] só tipos: ActionDescriptor[BaseModel]
 └── cli/
-    ├── router/executor.py       # [A] chama descriptor.run()
+    ├── router/executor.py       # [A] chama descriptor.run(); ActionDescriptor[BaseModel] nas assinaturas
     └── runner/factory.py        # [A] usa build_shared_context
 tests/
 ├── conftest.py                  # [A] run_cli usa um composer e build_shared_context
@@ -96,21 +102,33 @@ class BaseComposer(ABC, Generic[TInput, TOutput]):
 
 **Descritor.** Guarda a classe do composer e esconde a montagem de quem executa. `required_states` deixa de ser um campo preenchido à parte e lê o do caso de uso, sem montá-lo. Continua dataclass: não há dado externo a validar. Composer, contexto e resultado são importados só para tipagem, para não fechar um ciclo com o registro. Erro na montagem ou na execução sobe como está.
 
+`TInput` liga `input_model` ao composer. Para o `mypy` conferir, quem registra declara o tipo: `ActionDescriptor[InitInput](...)`. Sem ele, dentro do `register(...)`, um DTO trocado passa e só falha na execução. Um composer tipado com `Any` também escapa.
+
 ```python
+TInput = TypeVar("TInput", bound=BaseModel)
+
+
 @dataclass(frozen=True)
-class ActionDescriptor:
+class ActionDescriptor(Generic[TInput]):
     action: str
     description: str
-    input_model: type[BaseModel]
-    composer: type[BaseComposer[Any, Any]]
+    input_model: type[TInput]
+    composer: type[BaseComposer[TInput, Any]]
 
     @property
     def required_states(self) -> tuple[type[AbstractState], ...]:
         return self.composer.use_case.required_states
 
-    def run(self, context: SharedContext, input_dto: BaseModel) -> ExecutionResult[Any]:
+    def run(self, context: SharedContext, input_dto: TInput) -> ExecutionResult[Any]:
         use_case = self.composer(context).build()
         return use_case.run(input_dto)
+```
+
+**Registro.** Guarda ações de entradas diferentes, então o tipo exato se perde ali. Quem registra pode passar qualquer descritor; quem consulta só sabe que a entrada é um `BaseModel`, e a validação da entrada garante o DTO certo antes do `run()`.
+
+```python
+def register(self, descriptor: ActionDescriptor[Any]) -> None: ...
+def get(self, action: str) -> ActionDescriptor[BaseModel]: ...
 ```
 
 **Montagem do contexto.** Cria os registros a cada chamada. É aqui que uma ação nova é registrada, antes do `return`. Nome repetido levanta `DuplicateActionError` e a CLI responde `bootstrap`.
@@ -141,6 +159,7 @@ Para detalhar: a troca de `build_shared_context` na fixture `run_cli`, feita no 
 - [ ] Uma ação registrada com `composer=XComposer` roda pela CLI nos dois modos.
 - [ ] `ActionDescriptor.run()` monta o caso de uso com o contexto recebido, devolve o resultado dele e deixa o erro subir.
 - [ ] `ActionDescriptor.required_states` devolve os do caso de uso, o padrão e um próprio, sem chamar `build()`.
+- [ ] Em `register(ActionDescriptor[B](...))`, o `mypy` acusa um composer cuja entrada é `A` (conferir com um arquivo temporário fora do repositório). O `architecture.md` mostra o registro com o tipo explícito.
 - [ ] As seções 4 e 5 do `architecture.md` batem com o código, sem `use_case_factory`.
 - [ ] `build_shared_context()` devolve registros novos a cada chamada, com `project_root` igual ao diretório atual quando não informado.
 - [ ] `application/__init__.py` e `application/registry/__init__.py` estão vazios, inclusive sem marcador `# sdd-task:`.

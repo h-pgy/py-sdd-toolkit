@@ -3,9 +3,9 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from py_sdd_toolkit.application.base.orchestrator import BaseOrchestrator
+from py_sdd_toolkit.application.base.composer import BaseComposer
+from py_sdd_toolkit.application.base.use_case.base import BaseUseCase
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
-from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.registry.actions.models import ActionDescriptor
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.registry.skills.models import SkillDescriptor
@@ -32,8 +32,11 @@ def _agent_action(action: str, skill: SkillDescriptor | None = None) -> NextActi
     return NextAction(actor=ActionActor.AGENT, action=action, skill=skill)
 
 
-def _unused_factory(context: SharedContext) -> BaseOrchestrator[Any, Any]:
-    raise NotImplementedError
+class _UnusedComposer(BaseComposer[Any, Any]):
+    use_case = BaseUseCase
+
+    def build(self) -> BaseUseCase[Any, Any]:
+        raise NotImplementedError
 
 
 @pytest.fixture
@@ -44,7 +47,7 @@ def action_registry() -> ActionRegistry:
             action="review",
             description="Ação de teste.",
             input_model=BaseModel,
-            orchestrator_factory=_unused_factory,
+            composer=_UnusedComposer,
         )
     )
     return registry
