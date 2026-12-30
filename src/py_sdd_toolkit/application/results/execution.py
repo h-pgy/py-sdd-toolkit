@@ -1,23 +1,20 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_06_protocolo_e_execution_result/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
 """Modelo imutavel de resultado de execucao da camada de aplicacao."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from py_sdd_toolkit.application.error_handling.codes import ErrorCode
+from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.models import ExecutionError
 from py_sdd_toolkit.application.results.models.next_action import NextAction
 from py_sdd_toolkit.application.results.models.warning import WarningItem
-from py_sdd_toolkit.application.results.status import ResultStatus
 from py_sdd_toolkit.application.state.base import NeutralState
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
-
-if TYPE_CHECKING:
-    from py_sdd_toolkit.application.results.protocol import ResultProtocol
 
 TOutput_co = TypeVar("TOutput_co", covariant=True)
 
@@ -54,28 +51,6 @@ class ExecutionResult(BaseModel, Generic[TOutput_co]):
         return self.status == ResultStatus.OK
 
     @property
-    def has_errors(self) -> bool:
-        """Indica se o resultado carrega erro estruturado."""
-        return self.error is not None
-
-    @property
     def has_warnings(self) -> bool:
         """Indica se o resultado possui avisos registrados."""
         return bool(self.warnings)
-
-    def has_error_code(self, code: ErrorCode) -> bool:
-        """Verifica se o resultado contem erro com o codigo especificado."""
-        return self.error is not None and self.error.code == code
-
-    def violation_rules(self) -> tuple[str, ...]:
-        """Retorna os nomes das regras violadas em ordem de declaracao."""
-        if self.error is None:
-            return ()
-        return tuple(violation.rule for violation in self.error.violations)
-
-
-if TYPE_CHECKING:
-    def _assert_result_protocol_conformance(
-        result: ExecutionResult[TOutput_co],
-    ) -> ResultProtocol[TOutput_co]:
-        return result

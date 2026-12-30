@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 1
 depends_on:
@@ -135,10 +135,10 @@ return ExecutionResult[TOutput](
 Para detalhar: o `__init__` do `BaseUseCase` sem logger e a resposta de `schema` no dispatcher.
 
 ## 6. Critérios de conclusão
-- [ ] Falha com `ApplicationError` desfaz os comandos em ordem inversa e sobe o mesmo erro, com `context`, `state` e avisos (os de `add_warning()`, os do rollback e o de próxima ação).
-- [ ] Bloqueio na fase 2 leva o estado lido na fase 1. Falha em `_resolve_context` ou na fase 1 leva o estado inicial.
-- [ ] Exceção inesperada sobe a mesma, sem embrulho, com os avisos de rollback no log.
-- [ ] A mesma exceção levantada em duas execuções não acumula avisos.
-- [ ] Pela CLI, a exceção inesperada responde com o comando chamado e com `context` e `state` no valor padrão, com um traceback só em `stderr`.
-- [ ] `grep -rnE "UseCaseErrorHandler|UseCaseLoggerFactory|LoggerType|LoggerPort|ExecutionResultFactory|ResultProtocol|has_errors|has_error_code|violation_rules|results\.status" src tests` sai vazio.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] Falha com `ApplicationError` desfaz os comandos em ordem inversa e sobe o mesmo erro, com `context`, `state` e avisos (os de `add_warning()`, os do rollback e o de próxima ação).
+- [x] Bloqueio na fase 2 leva o estado lido na fase 1. Falha em `_resolve_context` ou na fase 1 leva o estado inicial.
+- [x] Exceção inesperada sobe a mesma, sem embrulho, com os avisos de rollback no log.
+- [x] A mesma exceção levantada em duas execuções não acumula avisos.
+- [x] Pela CLI, a exceção inesperada responde com o comando chamado e com `context` e `state` no valor padrão, com um traceback só em `stderr`.
+- [x] `grep -rnE "UseCaseErrorHandler|UseCaseLoggerFactory|LoggerType|LoggerPort|ExecutionResultFactory|ResultProtocol|has_errors|has_error_code|violation_rules|results\.status" src tests` sai vazio.
+- [x] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

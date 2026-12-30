@@ -1,10 +1,13 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
 """Dispatcher do modo agente da CLI."""
 
 from collections.abc import Mapping, Sequence
+from typing import Any
 
-from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
+from py_sdd_toolkit.application.enums import ResultStatus
+from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
 from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
@@ -57,7 +60,8 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
 
     def _dispatch_schema(self, action: str, io: CliIO) -> int:
         schema = self._executor.input_schema(action)
-        result = ExecutionResultFactory.ok(
+        result = ExecutionResult[dict[str, Any]](
+            status=ResultStatus.OK,
             action=action,
             data={"action": action, "json_schema": schema},
         )

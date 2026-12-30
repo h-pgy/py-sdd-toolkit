@@ -2,6 +2,7 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_16_bugfix_use_case_lifecycle/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_06_execucao_sem_estado/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
 """Template base para execução determinística de casos de uso da camada application/."""
 
 from __future__ import annotations
@@ -9,18 +10,15 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar, Generic, TypeVar, final
 
-from py_sdd_toolkit.application.base.use_case.error_handler import UseCaseErrorHandler
 from py_sdd_toolkit.application.base.use_case.execution import UseCaseExecution
-from py_sdd_toolkit.application.base.use_case.logger import LoggerType, UseCaseLoggerFactory
 from py_sdd_toolkit.application.base.use_case.next_action import NextActionValidator
-from py_sdd_toolkit.application.base.use_case.ports import LoggerPort
 from py_sdd_toolkit.application.base.use_case.state_validator import StatePreconditionValidator
+from py_sdd_toolkit.application.enums import ResultStatus
+from py_sdd_toolkit.application.error_handling.exceptions import ApplicationError
 from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.registry.skills.registry import SkillRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
-from py_sdd_toolkit.application.results.factory import ExecutionResultFactory
 from py_sdd_toolkit.application.results.models.next_action import NextAction
-from py_sdd_toolkit.application.results.models.warning import WarningItem
 from py_sdd_toolkit.application.state.base import AbstractState, NeutralState
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 from py_sdd_toolkit.application.state.protocols import StateValidatorPort
@@ -43,7 +41,8 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
       - `_build_next_action(output)`: próximo passo sugerido (padrão `None`).
     - Não sobrescrever (`@final`):
       - `run(input_dto)` e `__call__(input_dto)`: protegem o ciclo de vida completo
-        (validação de estado, rollback LIFO, validação de next_action e error handler).
+        (validação de estado, rollback LIFO e validação de next_action). Só devolvem sucesso;
+        o erro sobe.
     """
 
     required_states: ClassVar[tuple[type[AbstractState], ...]] = (NeutralState,)
@@ -58,34 +57,20 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         state_validator: StateValidatorPort | None = None,
         action_registry: ActionRegistry | None = None,
         skill_registry: SkillRegistry | None = None,
-        logger: LoggerPort | None = None,
-        logger_type: LoggerType = LoggerType.STDERR,
         initial_state: AbstractState | None = None,
     ) -> None:
         self._initial_state = self._build_initial_state(initial_state)
-        self._logger = self._build_logger(logger, logger_type)
         self._validate_state = self._build_state_precondition_validator(
             state_validator, self._initial_state
         )
         self._check_next_action = self._build_next_action_validator(
             action_registry, skill_registry
         )
-        self._error_handler = self._build_error_handler(self._logger, self._check_next_action)
 
     def _build_initial_state(self, initial_state: AbstractState | None) -> AbstractState:
         if initial_state is not None:
             return initial_state
         return NeutralState()
-
-    def _build_logger(
-        self,
-        logger: LoggerPort | None,
-        logger_type: LoggerType,
-    ) -> LoggerPort:
-        if logger is not None:
-            return logger
-        logger_name = f"{type(self).__module__}.{type(self).__qualname__}"
-        return UseCaseLoggerFactory.create(logger_name, logger_type=logger_type)
 
     def _build_state_precondition_validator(
         self,
@@ -108,16 +93,6 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
             skill_registry=skill_registry,
         )
 
-    def _build_error_handler(
-        self,
-        logger: LoggerPort,
-        next_action_validator: NextActionValidator,
-    ) -> UseCaseErrorHandler:
-        return UseCaseErrorHandler(
-            logger=logger,
-            next_action_validator=next_action_validator,
-        )
-
     def _resolve_context(self, input_dto: TInput) -> WorkflowContext:
         return WorkflowContext()
 
@@ -136,11 +111,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         execution = UseCaseExecution(state=self._initial_state.to_snapshot())
         try:
             return self._run_steps(input_dto, execution)
-        except Exception as exc:
+        except (Exception, KeyboardInterrupt, SystemExit) as exc:
             execution.rollback()
-            return self._handle_error(exc, execution)
-        except (KeyboardInterrupt, SystemExit):
-            execution.rollback()
+            if isinstance(exc, ApplicationError):
+                self._fill_error_from_execution(exc, execution)
             raise
 
     def _run_steps(
@@ -152,33 +126,21 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
         )
         output = self._execute(input_dto, execution)
         next_action, warnings = self._check_next_action(self._build_next_action(output))
-        return self._build_success(
-            output, next_action, (*execution.warnings, *warnings), execution
-        )
-
-    def _build_success(
-        self,
-        output: TOutput,
-        next_action: NextAction | None,
-        warnings: tuple[WarningItem, ...],
-        execution: UseCaseExecution,
-    ) -> ExecutionResult[TOutput]:
-        return ExecutionResultFactory.ok(
+        return ExecutionResult[TOutput](
+            status=ResultStatus.OK,
             action=self.action,
             data=output,
-            warnings=warnings,
+            warnings=(*execution.warnings, *warnings),
             next_action=next_action,
             context=execution.context,
             state=execution.state,
         )
 
-    def _handle_error(
-        self, exc: Exception, execution: UseCaseExecution
-    ) -> ExecutionResult[TOutput]:
-        return self._error_handler(
-            action=self.action,
-            exc=exc,
-            context=execution.context,
-            state=execution.state,
-            warnings=execution.warnings,
-        )
+    def _fill_error_from_execution(
+        self, error: ApplicationError, execution: UseCaseExecution
+    ) -> None:
+        # Troca em vez de somar: a mesma exceção pode ser levantada em mais de uma execução.
+        error.next_action, warnings = self._check_next_action(error.next_action)
+        error.context = execution.context
+        error.state = execution.state
+        error.warnings = (*execution.warnings, *warnings)
