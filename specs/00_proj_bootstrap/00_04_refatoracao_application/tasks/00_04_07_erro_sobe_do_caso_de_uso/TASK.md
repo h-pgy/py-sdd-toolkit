@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: task
 spec_version: 1
 depends_on:
@@ -20,6 +20,7 @@ allowed_existing_files:
   - src/py_sdd_toolkit/application/results/status.py
   - src/py_sdd_toolkit/cli/models.py
   - src/py_sdd_toolkit/cli/utils/exit_code.py
+  - src/py_sdd_toolkit/cli/formatters/error.py
   - src/py_sdd_toolkit/cli/formatters/human.py
   - src/py_sdd_toolkit/cli/formatters/json.py
   - src/py_sdd_toolkit/cli/formatters/models.py
@@ -64,6 +65,7 @@ src/py_sdd_toolkit/
 │       └── status.py            # [D] só reexportava
 └── cli/
     ├── models.py, utils/exit_code.py          # [A] ResultStatus vem de application/enums.py
+    ├── formatters/error.py                    # [A] idem, só o import
     ├── formatters/{human,json,models}.py      # [A] ResultProtocol vira ExecutionResult
     └── router/
         ├── executor.py, ports.py              # [A] idem
@@ -79,7 +81,8 @@ A lista usa `**` porque quase todo arquivo de teste importa `ExecutionResultFact
 
 | Teste | O que acontece |
 |---|---|
-| Em `test_use_case.py`, os que verificam `result.status` de falha | Passam a usar `pytest.raises` e a verificar os mesmos campos no erro |
+| Em `test_use_case.py`, os que executam uma falha, inclusive `test_failure_after_success_undoes_only_its_own_commands`, `test_warnings_do_not_leak_into_next_run` e `test_context_and_state_do_not_leak_into_next_run`, que não olham `result.status` | Passam a usar `pytest.raises` e a verificar os mesmos campos no erro |
+| `test_orchestrator_creates_fresh_use_case_per_execution_without_residual_state` | A primeira execução passa a usar `pytest.raises`, com o aviso verificado no erro; perde o logger falso |
 | `test_use_case_translates_unexpected_exception_to_internal_error_with_rollback_and_logging` e `test_resolve_context_unexpected_exception_returns_internal_error_with_logging` | Verificam que sobe a mesma exceção; os avisos de rollback ficam no log |
 | `test_use_case_logger_factory_configures_stderr_null_propagate_and_avoids_duplicate_handlers` e `test_use_case_logger_factory_rejects_unsupported_logger_type` | Saem com o logger |
 | `test_execution_result_factory_builds_ok_and_failure_results_with_defaults` e `test_result_protocol_defines_read_only_cli_agnostic_interface_and_structural_conformance` | Saem com a factory e o protocolo |
@@ -101,14 +104,14 @@ def run(self, input_dto: TInput) -> ExecutionResult[TOutput]:
     except (Exception, KeyboardInterrupt, SystemExit) as exc:
         execution.rollback()
         if isinstance(exc, ApplicationError):
-            self._attach_execution(exc, execution)
+            self._fill_error_from_execution(exc, execution)
         raise
 ```
 
 **Dados no erro.** Vem depois do rollback, para levar também os avisos dele. Os campos são trocados, e não somados: a mesma exceção levantada duas vezes não acumula avisos.
 
 ```python
-def _attach_execution(self, error: ApplicationError, execution: UseCaseExecution) -> None:
+def _fill_error_from_execution(self, error: ApplicationError, execution: UseCaseExecution) -> None:
     error.next_action, warnings = self._check_next_action(error.next_action)
     error.context = execution.context
     error.state = execution.state
