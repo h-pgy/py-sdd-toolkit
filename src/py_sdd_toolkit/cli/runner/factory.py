@@ -1,10 +1,11 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
 """Fábrica composicional de CliRunner por modo CLI."""
 
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
-from py_sdd_toolkit.application.bootstrap import SharedContextFactory
+from py_sdd_toolkit.application.bootstrap import build_shared_context
 from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import (
@@ -38,7 +39,7 @@ class CliRunnerFactory:
         self._mode_specs: Mapping[CliMode, CliModeSpec] = MappingProxyType(
             dict(DEFAULT_MODE_SPECS if mode_specs is None else mode_specs)
         )
-        self._context_factory = context_factory or SharedContextFactory.create
+        self._context_factory = context_factory or build_shared_context
         self._router_factory = router_factory or self._build_default_router
         self._error_handler = error_handler or CliBootstrapErrorHandler()
 

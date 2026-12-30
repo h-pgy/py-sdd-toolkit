@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 3
 depends_on:
@@ -155,13 +155,13 @@ return descriptor.run(self._context, input_dto)
 Para detalhar: a troca de `build_shared_context` na fixture `run_cli`, feita no módulo que o importa (`cli/runner/factory.py`).
 
 ## 6. Critérios de conclusão
-- [ ] O composer entrega ao caso de uso o que está no `SharedContext`, e `BaseComposer` sem `build()` não instancia.
-- [ ] Uma ação registrada com `composer=XComposer` roda pela CLI nos dois modos.
-- [ ] `ActionDescriptor.run()` monta o caso de uso com o contexto recebido, devolve o resultado dele e deixa o erro subir.
-- [ ] `ActionDescriptor.required_states` devolve os do caso de uso, o padrão e um próprio, sem chamar `build()`.
-- [ ] Em `register(ActionDescriptor[B](...))`, o `mypy` acusa um composer cuja entrada é `A` (conferir com um arquivo temporário fora do repositório). O `architecture.md` mostra o registro com o tipo explícito.
-- [ ] As seções 4 e 5 do `architecture.md` batem com o código, sem `use_case_factory`.
-- [ ] `build_shared_context()` devolve registros novos a cada chamada, com `project_root` igual ao diretório atual quando não informado.
-- [ ] `application/__init__.py` e `application/registry/__init__.py` estão vazios, inclusive sem marcador `# sdd-task:`.
-- [ ] `grep -rnE "BaseContainer|BaseOrchestrator|orchestrator_factory|SharedContextFactory" src tests` sai vazio.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] O composer entrega ao caso de uso o que está no `SharedContext`, e `BaseComposer` sem `build()` não instancia.
+- [x] Uma ação registrada com `composer=XComposer` roda pela CLI nos dois modos.
+- [x] `ActionDescriptor.run()` monta o caso de uso com o contexto recebido, devolve o resultado dele e deixa o erro subir.
+- [x] `ActionDescriptor.required_states` devolve os do caso de uso, o padrão e um próprio, sem chamar `build()`.
+- [x] Em `register(ActionDescriptor[B](...))`, o `mypy` acusa um composer cuja entrada é `A` (conferir com um arquivo temporário fora do repositório). O `architecture.md` mostra o registro com o tipo explícito.
+- [x] As seções 4 e 5 do `architecture.md` batem com o código, sem `use_case_factory`.
+- [x] `build_shared_context()` devolve registros novos a cada chamada, com `project_root` igual ao diretório atual quando não informado.
+- [x] `application/__init__.py` e `application/registry/__init__.py` estão vazios, inclusive sem marcador `# sdd-task:`.
+- [x] `grep -rnE "BaseContainer|BaseOrchestrator|orchestrator_factory|SharedContextFactory" src tests` sai vazio.
+- [x] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

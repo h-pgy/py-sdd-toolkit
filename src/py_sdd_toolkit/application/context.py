@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_10_contexto_e_container/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
 """Configuração tipada e contexto compartilhado da camada de aplicação."""
 
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ class AppConfig(BaseModel):
 
 @dataclass(frozen=True)
 class SharedContext:
-    """Contexto compartilhado imutável injetado nos containers da camada application."""
+    """Contexto compartilhado imutável entregue aos composers da camada application."""
 
     config: AppConfig
     state_validator: StateValidatorPort | None = None

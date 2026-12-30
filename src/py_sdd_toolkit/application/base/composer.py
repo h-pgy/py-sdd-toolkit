@@ -20,7 +20,7 @@ class BaseComposer(ABC, Generic[TInput, TOutput]):
     use_case: ClassVar[type[BaseUseCase[Any, Any]]]
 
     def __init__(self, context: SharedContext) -> None:
-        raise NotImplementedError
+        self._context = context
 
     @abstractmethod
     def build(self) -> BaseUseCase[TInput, TOutput]:

@@ -19,7 +19,7 @@ TInput = TypeVar("TInput")
 
 
 class CliActionExecutor:
-    """Executa o pipeline ActionRegistry -> binding -> ActionInputValidator -> orchestrator."""
+    """Executa o pipeline ActionRegistry -> binding -> ActionInputValidator -> descriptor.run()."""
 
     def __init__(
         self,
@@ -67,5 +67,4 @@ class CliActionExecutor:
         descriptor: ActionDescriptor[BaseModel],
         input_dto: BaseModel,
     ) -> ExecutionResult[Any]:
-        orchestrator = descriptor.orchestrator_factory(self._context)
-        return orchestrator.execute(input_dto)
+        return descriptor.run(self._context, input_dto)

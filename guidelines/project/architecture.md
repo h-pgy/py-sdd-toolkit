@@ -75,7 +75,7 @@ main() -> CliRunner.run(argv)
 ### Contexto e composição (`context.py`, `bootstrap.py`, `base/`)
 
 - `build_shared_context()` cria um `SharedContext` novo por chamada, sem global. `bootstrap.py` é o único lugar que registra ações.
-- `BaseComposer.build()` devolve o caso de uso pronto.
+- Toda ação passa por um `BaseComposer`. O `__init__` dele recebe só o `SharedContext`, `use_case` declara a classe que ele monta e `build()` devolve o caso de uso pronto para `run()`.
 
 ### Execução (`base/`)
 
@@ -139,6 +139,22 @@ class UseCaseExecution:   # nasce em cada run() e morre com ele
 
 ### Registros (`registry/actions/`, `registry/skills/`)
 
+```python
+@dataclass(frozen=True)
+class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
+    action: str
+    description: str
+    input_model: type[TInput]
+    composer: type[BaseComposer[TInput, Any]]
+
+    @property
+    def required_states(self) -> tuple[type[AbstractState], ...]: ...   # os de composer.use_case
+    def run(self, context: SharedContext, input_dto: TInput) -> ExecutionResult[Any]: ...
+```
+
+- Quem executa uma ação chama só `descriptor.run(context, input_dto)`, que monta o caso de uso pelo composer. O erro da montagem ou da execução sobe como está.
+- `required_states` do descritor só informa, sem montar o caso de uso. Quem bloqueia é `BaseUseCase.run()`.
+- O registro guarda ações de entradas diferentes e devolve `ActionDescriptor[BaseModel]`. Dali em diante, quem garante o DTO certo é a validação da entrada.
 - Nome repetido é erro interno.
 - Próxima ação ou skill não registrada não muda o status nem apaga o erro original: `next_action` sai vazio, com o aviso `NEXT_ACTION_UNREGISTERED`.
 
@@ -154,14 +170,16 @@ Além da pasta do caso de uso, uma ação nova altera no máximo dois arquivos q
 
 ```python
 action_registry.register(
-    ActionDescriptor(
+    ActionDescriptor[InitInput](   # o tipo explícito liga a checagem do mypy
         action="init",
         description="...",
         input_model=InitInput,
-        use_case_factory=lambda context: InitComposer(context).build(),
+        composer=InitComposer,   # a classe, não o objeto
     )
 )
 ```
+
+Com `ActionDescriptor[InitInput](...)`, o `mypy` recusa `input_model` ou composer de outra entrada. Sem o tipo, dentro do `register(...)`, o erro passa e só aparece na execução.
 
 **2. `cli/runner/factory.py`**, nos bindings padrão de `build_cli_runner()`, só se a ação recebe argumentos no `sdd`:
 

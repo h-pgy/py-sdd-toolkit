@@ -29,7 +29,10 @@ class ActionDescriptor(Generic[TInput]):
 
     @property
     def required_states(self) -> tuple[type[AbstractState], ...]:
-        raise NotImplementedError
+        """Estados em que a ação roda, lidos do caso de uso sem montá-lo. Só informa."""
+        return self.composer.use_case.required_states
 
     def run(self, context: SharedContext, input_dto: TInput) -> ExecutionResult[Any]:
-        raise NotImplementedError
+        """Monta o caso de uso com o contexto recebido e o executa. Erro sobe como está."""
+        use_case = self.composer(context).build()
+        return use_case.run(input_dto)
