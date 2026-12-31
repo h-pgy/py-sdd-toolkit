@@ -17,6 +17,7 @@ SDD_CHECK_CMD: "uv run ruff check . && uv run mypy ."
 - **1 branch por épico:** trabalhe sempre na branch `<EE>_<epico>` (nunca `main`/`master`).
 - **Proibição absoluta de escrita Git por IA:** NUNCA execute `git commit`, `git push`, `git checkout`, `git reset`, `gh pr create` ou qualquer comando que altere histórico ou branch; trocas de branch, commits e pull requests são exclusivos do humano.
 - **Autorização obrigatória para novas dependências:** NUNCA instale nem adicione biblioteca Python fora da stdlib (`uv add`, `pip`, `pyproject.toml`/`uv.lock`) ou binário/runtime de sistema (`apt`, `brew`, `npm`, `cargo`) sem autorização explícita do usuário, justificando antes por que o que já existe não basta.
+- **`uv.lock`:** NUNCA altere diretamente; use sempre `uv add` ou correlatos (`uv remove`, `uv lock`).
 
 ## 3. Referências (`guidelines/`)
 

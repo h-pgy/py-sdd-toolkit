@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_09_action_registry/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_11_recusa_de_chave_desconhecida/TASK.md
 """Validador fail-fast de payloads de entrada para ações registradas."""
 
 import json
@@ -49,7 +50,7 @@ class ActionInputValidator:
         data: object,
     ) -> BaseModel:
         try:
-            return descriptor.input_model.model_validate(data)
+            return descriptor.input_model.model_validate(data, extra="forbid")
         except ValidationError as exc:
             violations = tuple(
                 ErrorViolation(

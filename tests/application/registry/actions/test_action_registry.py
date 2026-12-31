@@ -4,7 +4,7 @@ from types import MappingProxyType
 from typing import Any, ClassVar
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 import py_sdd_toolkit.application.registry.actions as actions_pkg
 from py_sdd_toolkit.application.base.composer import BaseComposer
@@ -41,6 +41,22 @@ class _ComplexInput(BaseModel):
     name: str
     count: int
     target: _NestedTarget
+
+
+class _BatchInput(BaseModel):
+    targets: list[_NestedTarget]
+
+
+class _ExtraAllowedInput(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+
+
+class _ExtraIgnoredInput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
 
 
 class _CustomSpecState(AbstractSpecState):
@@ -321,6 +337,67 @@ def test_action_input_validator_converts_invalid_json_and_schema_errors_to_block
     assert root_exc.value.code is ErrorCode.INVALID_ARGUMENT
     assert len(root_exc.value.violations) == 1
     assert root_exc.value.violations[0].target == "input"
+
+
+@pytest.mark.parametrize(
+    ("input_model", "payload", "target"),
+    [
+        pytest.param(
+            _SampleInput, {"name": "spec_01", "nome": "ana"}, "nome", id="primeiro_nivel"
+        ),
+        pytest.param(
+            _ComplexInput,
+            {"name": "spec_01", "count": 1, "target": {"retries": 1, "x": 1}},
+            "target.x",
+            id="objeto_interno",
+        ),
+        pytest.param(
+            _BatchInput,
+            {"targets": [{"retries": 1, "x": 1}]},
+            "targets.0.x",
+            id="item_de_lista",
+        ),
+    ],
+)
+def test_action_input_validator_blocks_unknown_key(
+    input_model: type[BaseModel], payload: dict[str, Any], target: str
+) -> None:
+    descriptor = _make_descriptor("gate", input_model=input_model)
+
+    with pytest.raises(BlockedActionError) as exc_info:
+        ActionInputValidator()(descriptor, payload)
+
+    assert exc_info.value.code is ErrorCode.INVALID_ARGUMENT
+    assert [(item.rule, item.target) for item in exc_info.value.violations] == [
+        ("extra_forbidden", target)
+    ]
+
+
+@pytest.mark.parametrize(
+    "input_model",
+    [
+        pytest.param(_ExtraAllowedInput, id="allow"),
+        pytest.param(_ExtraIgnoredInput, id="ignore"),
+    ],
+)
+def test_action_input_validator_blocks_unknown_key_even_if_model_accepts_it(
+    input_model: type[BaseModel],
+) -> None:
+    descriptor = _make_descriptor("gate", input_model=input_model)
+
+    with pytest.raises(BlockedActionError) as exc_info:
+        ActionInputValidator()(descriptor, {"name": "spec_01", "nome": "ana"})
+
+    assert [item.target for item in exc_info.value.violations] == ["nome"]
+
+
+def test_action_input_validator_reports_unknown_key_and_invalid_value_together() -> None:
+    descriptor = _make_descriptor("gate", input_model=_SampleInput)
+
+    with pytest.raises(BlockedActionError) as exc_info:
+        ActionInputValidator()(descriptor, {"name": 1, "nome": "ana"})
+
+    assert sorted(item.target for item in exc_info.value.violations) == ["name", "nome"]
 
 
 def test_action_registry_instances_are_isolated_and_public_facades_export_contracts() -> None:

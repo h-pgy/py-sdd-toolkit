@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 task_type: task
 spec_version: 4
 depends_on:
@@ -62,14 +62,14 @@ def _validate_model(self, descriptor: ActionDescriptor[BaseModel], data: object)
 Para detalhar: nada.
 
 ## 5. Critérios de conclusão
-- [ ] Chave desconhecida no primeiro nível é recusada com `INVALID_ARGUMENT`, e `target` é o nome dela.
-- [ ] Em objeto interno também, e `target` é o caminho (`target.x`).
-- [ ] Chave desconhecida e valor inválido na mesma entrada aparecem os dois em `violations`.
-- [ ] Pela `main_agent`, chave desconhecida responde com exit code `1`, `data` vazio e `stderr` vazio.
-- [ ] Pela `main_agent`, o envelope de uma ação recebido por pipe é recusado.
-- [ ] A resposta de `schema` não muda, e os testes da task 02 passam sem mudar asserção.
-- [ ] `git diff` de `pyproject.toml` e `uv.lock` mostra só o mínimo do Pydantic.
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] Chave desconhecida no primeiro nível é recusada com `INVALID_ARGUMENT`, e `target` é o nome dela.
+- [x] Em objeto interno também, e `target` é o caminho (`target.x`).
+- [x] Chave desconhecida e valor inválido na mesma entrada aparecem os dois em `violations`.
+- [x] Pela `main_agent`, chave desconhecida responde com exit code `1`, `data` vazio e `stderr` vazio.
+- [x] Pela `main_agent`, o envelope de uma ação recebido por pipe é recusado.
+- [x] A resposta de `schema` não muda, e os testes da task 02 passam sem mudar asserção.
+- [x] `git diff` de `pyproject.toml` e `uv.lock` mostra só o mínimo do Pydantic.
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
 ## 6. A conferir
 - No `sdd`, a regra vale para o que o `parse_args` do binding devolve. Binding que devolver uma chave que a entrada não tem será bloqueado: é defeito do binding, e o teste da ação o mostra.

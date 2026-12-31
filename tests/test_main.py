@@ -580,3 +580,37 @@ def test_agent_schema_request_answers_without_reading_stdin_or_building_use_case
 
     assert (result.exit_code, result.stderr) == (0, "")
     assert json.loads(result.stdout)["data"]["action"] == "demo"
+
+
+def test_agent_blocks_unknown_input_key(run_cli: RunCli) -> None:
+    result = run_cli(main_agent, ["demo", "--input", '{"nome": "ana"}'])
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    assert json.loads(result.stdout) == _demo_envelope(
+        status="blocked",
+        exit_code=1,
+        state=_NEUTRAL_STATE,
+        error={
+            "code": "INVALID_ARGUMENT",
+            "message": "Argumentos inválidos para ação 'demo'.",
+            "violations": [
+                {
+                    "rule": "extra_forbidden",
+                    "target": "nome",
+                    "detail": "Extra inputs are not permitted",
+                }
+            ],
+            "log_path": None,
+        },
+    )
+
+
+def test_agent_blocks_envelope_received_by_pipe(run_cli: RunCli) -> None:
+    previous = run_cli(main_agent, ["demo"])
+
+    result = run_cli(main_agent, ["demo"], stdin=previous.stdout)
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    payload = json.loads(result.stdout)
+    assert (payload["data"], payload["error"]["code"]) == (None, "INVALID_ARGUMENT")
+    assert {item["target"] for item in payload["error"]["violations"]} == _EXPECTED_ENVELOPE_KEYS
