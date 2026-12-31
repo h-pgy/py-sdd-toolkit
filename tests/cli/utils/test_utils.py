@@ -2,6 +2,7 @@ import json
 import shlex
 from pathlib import Path
 
+import pytest
 from pydantic import BaseModel
 
 import py_sdd_toolkit.cli as cli_pkg
@@ -66,6 +67,17 @@ def test_params_to_cli_flags_repeats_sequences_and_quotes_special_values() -> No
         "--tag-list",
         "beta gamma",
     ]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("x; echo $(id)", id="valor"),
+        pytest.param(["x; echo $(id)"], id="lista"),
+    ],
+)
+def test_params_to_cli_flags_neutralizes_shell_metacharacters(value: str | list[str]) -> None:
+    assert params_to_cli_flags({"name": value}) == "--name 'x; echo $(id)'"
 
 
 def test_serialize_json_normalizes_pydantic_models_preserves_utf8_and_sorts_keys() -> None:

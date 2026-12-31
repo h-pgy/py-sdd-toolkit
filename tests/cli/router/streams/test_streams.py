@@ -4,35 +4,13 @@ from typing import Any
 
 import pytest
 
-from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
 from py_sdd_toolkit.cli.router.streams.models import CliIO
 from py_sdd_toolkit.cli.router.streams.noop_writer import NoOpOutputWriter
 from py_sdd_toolkit.cli.router.streams.null_output import NullOutputStream
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
-from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 from py_sdd_toolkit.cli.router.streams.ports import StdinPort
 from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
 from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
-
-
-class _SentinelStdin(StdinPort):
-    def read(self, size: int = -1) -> str:
-        raise AssertionError("stdin.read() não deveria ter sido chamado.")
-
-    def isatty(self) -> bool:
-        raise AssertionError("stdin.isatty() não deveria ter sido chamado.")
-
-
-class _PipeStdin(StdinPort):
-    def __init__(self, content: str, *, tty: bool = False) -> None:
-        self._content = content
-        self._tty = tty
-
-    def read(self, size: int = -1) -> str:
-        return self._content if size < 0 else self._content[:size]
-
-    def isatty(self) -> bool:
-        return self._tty
 
 
 def _build_memory_io(*, stdin: StdinPort | None = None) -> tuple[CliIO, io.StringIO, io.StringIO]:
@@ -68,26 +46,6 @@ def test_cli_io_defaults_and_null_objects_isolate_streams() -> None:
     mutable_io: Any = io_a
     with pytest.raises(FrozenInstanceError):
         mutable_io.stdin = NullStdin()
-
-
-def test_stdin_resolvers_passthrough_and_agent_precedence() -> None:
-    sentinel_stdin = _SentinelStdin()
-    passthrough = PassthroughStdinResolver[tuple[str, ...]]()
-    raw_args = ("--flag", "valor")
-
-    assert passthrough(raw_args, sentinel_stdin) == raw_args
-
-    agent_resolver = AgentStdinResolver()
-    assert agent_resolver('{"k": 1}', sentinel_stdin) == '{"k": 1}'
-    assert agent_resolver("", sentinel_stdin) == ""
-
-    pipe_with_json = _PipeStdin('{"origem": "pipe"}', tty=False)
-    assert agent_resolver(None, pipe_with_json) == '{"origem": "pipe"}'
-
-    pipe_empty = _PipeStdin("   \n\t ", tty=False)
-    assert agent_resolver(None, pipe_empty) == "{}"
-
-    assert agent_resolver(None, NullStdin()) == "{}"
 
 
 def test_stream_writers_route_output_to_stdout_stderr_or_noop() -> None:

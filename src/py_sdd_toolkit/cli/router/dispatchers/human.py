@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_09_leitura_da_entrada/TASK.md
 """Dispatcher do modo humano da CLI."""
 
 from collections.abc import Mapping, Sequence
@@ -14,7 +15,7 @@ from py_sdd_toolkit.cli.router.models import HumanInvocation
 from py_sdd_toolkit.cli.router.parsers.human import HumanArgvParser
 from py_sdd_toolkit.cli.router.ports import CliModeDispatcherProtocol, CliResultEmitterProtocol
 from py_sdd_toolkit.cli.router.streams.models import CliIO
-from py_sdd_toolkit.cli.router.streams.ports import StdinResolverProtocol
+from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 
 
 class HumanModeDispatcher(CliModeDispatcherProtocol):
@@ -24,15 +25,13 @@ class HumanModeDispatcher(CliModeDispatcherProtocol):
         self,
         *,
         executor: CliActionExecutor,
-        argv_parser: HumanArgvParser,
-        stdin_resolver: StdinResolverProtocol[tuple[str, ...], Sequence[str]],
         human_emitter: CliResultEmitterProtocol,
         json_emitter: CliResultEmitterProtocol,
         bindings: Mapping[str, CliCommandBindingProtocol[Sequence[str]]] | None = None,
     ) -> None:
         self._executor = executor
-        self._argv_parser = argv_parser
-        self._stdin_resolver = stdin_resolver
+        self._argv_parser = HumanArgvParser()
+        self._stdin_resolver = PassthroughStdinResolver[Sequence[str]]()
         self._human_emitter = human_emitter
         self._json_emitter = json_emitter
         self._bindings: dict[str, CliCommandBindingProtocol[Sequence[str]]] = (

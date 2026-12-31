@@ -5,7 +5,7 @@ import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar, Literal, Protocol
+from typing import ClassVar, Literal, Protocol, TextIO
 
 import pytest
 from pydantic import BaseModel
@@ -38,7 +38,11 @@ class CliRun:
 
 
 class RunCli(Protocol):
-    """Chama um entrypoint com a acao `demo` registrada e os streams em memoria."""
+    """Chama um entrypoint com a acao `demo` registrada e os streams em memoria.
+
+    `stdin` e o texto do pipe, um stream pronto ou `None`, que e como o Python
+    deixa `sys.stdin` quando o processo comeca com ele fechado.
+    """
 
     def __call__(
         self,
@@ -46,7 +50,7 @@ class RunCli(Protocol):
         argv: Sequence[str],
         *,
         outcome: Outcome = "ok",
-        stdin: str = "",
+        stdin: str | TextIO | None = "",
         context_error: Exception | None = None,
         composition_error: Exception | None = None,
     ) -> CliRun: ...
@@ -147,7 +151,7 @@ def run_cli(monkeypatch: pytest.MonkeyPatch) -> RunCli:
         argv: Sequence[str],
         *,
         outcome: Outcome = "ok",
-        stdin: str = "",
+        stdin: str | TextIO | None = "",
         context_error: Exception | None = None,
         composition_error: Exception | None = None,
     ) -> CliRun:
@@ -157,7 +161,9 @@ def run_cli(monkeypatch: pytest.MonkeyPatch) -> RunCli:
             return _demo_context(outcome, composition_error)
 
         stdout, stderr = io.StringIO(), io.StringIO()
-        monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
+        monkeypatch.setattr(
+            sys, "stdin", io.StringIO(stdin) if isinstance(stdin, str) else stdin
+        )
         monkeypatch.setattr(sys, "stdout", stdout)
         monkeypatch.setattr(sys, "stderr", stderr)
         monkeypatch.setattr(

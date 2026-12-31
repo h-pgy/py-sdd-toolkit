@@ -31,6 +31,7 @@ allowed_existing_files:
   - tests/cli/router/dispatchers/test_dispatchers.py
   - tests/cli/router/parsers/test_parsers.py
   - tests/cli/router/streams/test_streams.py
+  - tests/cli/utils/test_utils.py
 ---
 
 # Task 09: Leitura da entrada
@@ -78,6 +79,7 @@ tests/
 └── cli/
     ├── parser/{test_argv,test_stdin}.py       # [C]
     ├── parser/test_parser.py                  # [A] ver a seção 4
+    ├── utils/test_utils.py                    # [A] teste novo: as flags da próxima ação escapam comando de shell
     └── router/
         ├── test_router.py                     # [A] só o import dos bindings
         ├── dispatchers/test_dispatchers.py    # [A] montagem dos dispatchers e import dos bindings

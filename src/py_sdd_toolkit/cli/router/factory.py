@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_09_leitura_da_entrada/TASK.md
 """Fábrica do grafo padrão de CliRouter."""
 
 from collections.abc import Mapping, Sequence
@@ -14,11 +15,7 @@ from py_sdd_toolkit.cli.router.dispatchers.agent import AgentModeDispatcher
 from py_sdd_toolkit.cli.router.dispatchers.human import HumanModeDispatcher
 from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
-from py_sdd_toolkit.cli.router.parsers.agent import AgentArgvParser
-from py_sdd_toolkit.cli.router.parsers.human import HumanArgvParser
 from py_sdd_toolkit.cli.router.router import CliRouter
-from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
-from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
 from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
 
@@ -73,8 +70,6 @@ class CliRouterFactory:
         human_json_formatter = JsonResultFormatter(mode=CliMode.HUMAN)
         return HumanModeDispatcher(
             executor=executor,
-            argv_parser=HumanArgvParser(),
-            stdin_resolver=PassthroughStdinResolver[tuple[str, ...]](),
             human_emitter=CliResultEmitter(
                 default_formatter=human_formatter,
                 error_formatter=human_formatter,
@@ -100,8 +95,6 @@ class CliRouterFactory:
         agent_json_formatter = JsonResultFormatter(mode=CliMode.AGENT)
         return AgentModeDispatcher(
             executor=executor,
-            argv_parser=AgentArgvParser(),
-            stdin_resolver=AgentStdinResolver(),
             emitter=CliResultEmitter(
                 default_formatter=agent_json_formatter,
                 error_formatter=agent_json_formatter,

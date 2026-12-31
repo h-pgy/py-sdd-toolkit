@@ -481,3 +481,60 @@ def test_agent_without_valid_command_answers_as_agent(run_cli: RunCli, argv: lis
     assert (result.exit_code, result.stderr) == (1, "")
     payload = json.loads(result.stdout)
     assert (payload["command"], payload["error"]["code"]) == ("agent", "INVALID_ARGUMENT")
+
+
+def test_agent_with_closed_stdin_runs_with_empty_input(run_cli: RunCli) -> None:
+    result = run_cli(main_agent, ["demo"], stdin=None)
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert json.loads(result.stdout) == _demo_envelope(data={"name": "padrao"})
+
+
+@pytest.mark.parametrize("errors", ["strict", "surrogateescape"])
+def test_agent_blocks_invalid_bytes_in_stdin(run_cli: RunCli, errors: str) -> None:
+    # Fora o byte 0xff, o JSON e valido: so a leitura pode barrar a acao.
+    stdin = io.TextIOWrapper(
+        io.BytesIO(b'{"name": "\xff"}'), encoding="utf-8", errors=errors
+    )
+
+    result = run_cli(main_agent, ["demo"], stdin=stdin)
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    payload = json.loads(result.stdout)
+    assert (payload["status"], payload["command"]) == ("blocked", "demo")
+    assert payload["error"]["code"] == ErrorCode.INVALID_ARGUMENT.value
+
+
+@pytest.mark.parametrize(
+    ("argv", "output", "silent", "header"),
+    [
+        pytest.param(["demo", "--x", "y"], "stderr", "stdout", "[BLOCKED] demo", id="texto"),
+        pytest.param(
+            ["demo", "--x", "--json", "y"], "stdout", "stderr", '"command": "demo"', id="json"
+        ),
+    ],
+)
+def test_human_blocks_arguments_of_action_without_binding(
+    run_cli: RunCli, argv: list[str], output: str, silent: str, header: str
+) -> None:
+    result = run_cli(main, argv)
+
+    assert (result.exit_code, getattr(result, silent)) == (1, "")
+    text = getattr(result, output)
+    assert header in text
+    assert ErrorCode.INVALID_ARGUMENT.value in text
+    assert "--x y" in text
+
+
+def test_agent_schema_answers_with_closed_stdin(run_cli: RunCli) -> None:
+    result = run_cli(main_agent, ["schema", "demo"], stdin=None)
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert json.loads(result.stdout)["data"]["action"] == "demo"
+
+
+def test_unknown_action_with_arguments_is_reported_as_unregistered(run_cli: RunCli) -> None:
+    result = run_cli(main, ["nao_existe", "--x", "y"])
+
+    assert (result.exit_code, result.stdout) == (1, "")
+    assert "Ação não registrada: 'nao_existe'" in result.stderr

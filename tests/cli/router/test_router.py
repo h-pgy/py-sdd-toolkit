@@ -26,8 +26,7 @@ from py_sdd_toolkit.application.registry.actions.registry import ActionRegistry
 from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.cli.models import CliMode
-from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
-from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
+from py_sdd_toolkit.cli.parser.models import CliAgentCommandBinding, CliHumanCommandBinding
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
 from py_sdd_toolkit.cli.router.factory import CliRouterFactory
 from py_sdd_toolkit.cli.router.ports import (

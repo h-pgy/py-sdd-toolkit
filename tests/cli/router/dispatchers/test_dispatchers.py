@@ -24,18 +24,13 @@ from py_sdd_toolkit.application.results.models.next_action import ActionActor, N
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
 from py_sdd_toolkit.cli.models import CliMode
-from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
-from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
+from py_sdd_toolkit.cli.parser.models import CliAgentCommandBinding, CliHumanCommandBinding
 from py_sdd_toolkit.cli.router.dispatchers.agent import AgentModeDispatcher
 from py_sdd_toolkit.cli.router.dispatchers.human import HumanModeDispatcher
 from py_sdd_toolkit.cli.router.emitters.emitter import CliResultEmitter
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
-from py_sdd_toolkit.cli.router.parsers.agent import AgentArgvParser
-from py_sdd_toolkit.cli.router.parsers.human import HumanArgvParser
-from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
 from py_sdd_toolkit.cli.router.streams.models import CliIO
 from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
-from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 from py_sdd_toolkit.cli.router.streams.ports import StdinPort
 from py_sdd_toolkit.cli.router.streams.stderr_writer import StderrWriter
 from py_sdd_toolkit.cli.router.streams.stdout_writer import StdoutWriter
@@ -211,8 +206,6 @@ def _build_human_dispatcher(
     human_json_formatter = JsonResultFormatter(mode=CliMode.HUMAN)
     return HumanModeDispatcher(
         executor=executor,
-        argv_parser=HumanArgvParser(),
-        stdin_resolver=PassthroughStdinResolver[tuple[str, ...]](),
         human_emitter=CliResultEmitter(
             default_formatter=human_formatter,
             error_formatter=human_formatter,
@@ -242,8 +235,6 @@ def _build_agent_dispatcher(
     agent_formatter = JsonResultFormatter(mode=CliMode.AGENT)
     return AgentModeDispatcher(
         executor=executor,
-        argv_parser=AgentArgvParser(),
-        stdin_resolver=AgentStdinResolver(),
         emitter=CliResultEmitter(
             default_formatter=agent_formatter,
             error_formatter=agent_formatter,

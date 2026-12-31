@@ -1,6 +1,7 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_12_cli_router/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_09_leitura_da_entrada/TASK.md
 """Dispatcher do modo agente da CLI."""
 
 from collections.abc import Mapping, Sequence
@@ -18,8 +19,8 @@ from py_sdd_toolkit.cli.router.models import (
 )
 from py_sdd_toolkit.cli.router.parsers.agent import AgentArgvParser
 from py_sdd_toolkit.cli.router.ports import CliModeDispatcherProtocol, CliResultEmitterProtocol
+from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
 from py_sdd_toolkit.cli.router.streams.models import CliIO
-from py_sdd_toolkit.cli.router.streams.ports import StdinResolverProtocol
 
 
 class AgentModeDispatcher(CliModeDispatcherProtocol):
@@ -29,14 +30,12 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
         self,
         *,
         executor: CliActionExecutor,
-        argv_parser: AgentArgvParser,
-        stdin_resolver: StdinResolverProtocol[str | None, str],
         emitter: CliResultEmitterProtocol,
         bindings: Mapping[str, CliCommandBindingProtocol[str]] | None = None,
     ) -> None:
         self._executor = executor
-        self._argv_parser = argv_parser
-        self._stdin_resolver = stdin_resolver
+        self._argv_parser = AgentArgvParser()
+        self._stdin_resolver = AgentStdinResolver()
         self._emitter = emitter
         self._bindings: dict[str, CliCommandBindingProtocol[str]] = (
             dict(bindings) if bindings is not None else {}

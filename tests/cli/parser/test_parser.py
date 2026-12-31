@@ -12,9 +12,15 @@ from py_sdd_toolkit.application.results.execution import ExecutionResult
 from py_sdd_toolkit.application.results.models.next_action import ActionActor, NextAction
 from py_sdd_toolkit.cli.formatters.human import HumanResultFormatter
 from py_sdd_toolkit.cli.formatters.json import JsonResultFormatter
-from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
-from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
-from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
+from py_sdd_toolkit.cli.parser.argv import AgentArgvParser, parse_human_argv
+from py_sdd_toolkit.cli.parser.models import (
+    AgentInvocation,
+    CliAgentCommandBinding,
+    CliCommandBindingProtocol,
+    CliHumanCommandBinding,
+    HumanInvocation,
+)
+from py_sdd_toolkit.cli.parser.stdin import AgentPayloadReader
 
 
 def test_cli_human_command_binding_defaults_custom_callables_and_immutability() -> None:
@@ -22,7 +28,7 @@ def test_cli_human_command_binding_defaults_custom_callables_and_immutability() 
     binding_b = CliHumanCommandBinding(action="status")
 
     assert binding_a.action == "status"
-    assert binding_a.parse_args(["--qualquer", "valor"]) == {}
+    assert binding_a.parse_args([]) == {}
     assert isinstance(binding_a.render, HumanResultFormatter)
     assert binding_a.render is not binding_b.render
     status_result = ExecutionResult[Any](status=ResultStatus.OK, action="status")
@@ -87,12 +93,21 @@ def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() 
 
 
 def test_cli_parser_public_facade_exports_all_contracts() -> None:
-    expected_parser: dict[str, object] = {
+    expected_bindings: dict[str, object] = {
         "CliAgentCommandBinding": CliAgentCommandBinding,
         "CliCommandBindingProtocol": CliCommandBindingProtocol,
         "CliHumanCommandBinding": CliHumanCommandBinding,
     }
-    for pkg in (parser_pkg, cli_pkg):
-        assert set(expected_parser.keys()).issubset(set(pkg.__all__))
-        for name, expected_obj in expected_parser.items():
+    expected_parser: dict[str, object] = {
+        **expected_bindings,
+        "AgentArgvParser": AgentArgvParser,
+        "AgentInvocation": AgentInvocation,
+        "AgentPayloadReader": AgentPayloadReader,
+        "HumanInvocation": HumanInvocation,
+        "parse_human_argv": parse_human_argv,
+    }
+    assert set(parser_pkg.__all__) == set(expected_parser)
+    assert set(expected_bindings).issubset(set(cli_pkg.__all__))
+    for pkg, expected in ((parser_pkg, expected_parser), (cli_pkg, expected_bindings)):
+        for name, expected_obj in expected.items():
             assert getattr(pkg, name, None) is expected_obj
