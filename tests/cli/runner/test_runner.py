@@ -46,7 +46,12 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, str]]):
     """Devolve a entrada e sugere uma próxima ação, no sucesso e no erro."""
 
     def __init__(self, *, blocked: bool, next_action: NextAction) -> None:
-        super().__init__()
+        super().__init__(
+            state_validator=None,
+            action_registry=None,
+            skill_registry=None,
+            initial_state=None,
+        )
         self._blocked = blocked
         self._next_action = next_action
 

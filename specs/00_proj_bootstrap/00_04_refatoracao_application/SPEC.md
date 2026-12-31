@@ -276,7 +276,7 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 | [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `5` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `done` |
 | [00_04_11_recusa_de_chave_desconhecida](tasks/00_04_11_recusa_de_chave_desconhecida/TASK.md) | Chave desconhecida na entrada responde `INVALID_ARGUMENT`, com o nome da chave | `task` | `4` | `00_04_10_roteiro_unico_da_cli` | `done` |
 | [00_04_12_falha_ao_escrever_erro](tasks/00_04_12_falha_ao_escrever_erro/TASK.md) | Resposta de erro que não pode ser escrita vira `INTERNAL_ERROR`, com saída `3` | `bugfix` | `5` | `00_04_10_roteiro_unico_da_cli` | `done` |
-| [00_04_13_composer_repassa_contexto](tasks/00_04_13_composer_repassa_contexto/TASK.md) | `BaseUseCase` exige todos os parâmetros do `__init__`, e o `architecture.md` mostra o composer que os passa | `task` | `6` | `00_04_12_falha_ao_escrever_erro` | `approved` |
+| [00_04_13_composer_repassa_contexto](tasks/00_04_13_composer_repassa_contexto/TASK.md) | `BaseUseCase` exige todos os parâmetros do `__init__`, e o `architecture.md` mostra o composer que os passa | `task` | `6` | `00_04_12_falha_ao_escrever_erro` | `done` |
 <!-- SDD-TASKS-END -->
 
 ---

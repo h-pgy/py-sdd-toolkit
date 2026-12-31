@@ -67,6 +67,14 @@ class _CustomSpecState(AbstractSpecState):
 
 
 class _DummyUseCase(BaseUseCase[BaseModel, str]):
+    def __init__(self) -> None:
+        super().__init__(
+            state_validator=None,
+            action_registry=None,
+            skill_registry=None,
+            initial_state=None,
+        )
+
     @property
     def action(self) -> str:
         return "dummy"
@@ -86,7 +94,12 @@ class _GreetUseCase(BaseUseCase[_SampleInput, str]):
     """Devolve o `project_root` com que foi montado e o nome recebido."""
 
     def __init__(self, project_root: Path) -> None:
-        super().__init__()
+        super().__init__(
+            state_validator=None,
+            action_registry=None,
+            skill_registry=None,
+            initial_state=None,
+        )
         self._project_root = project_root
 
     @property

@@ -14,7 +14,12 @@ class _ProjectRootUseCase(BaseUseCase[None, Path]):
     """Devolve o `project_root` com que foi montado."""
 
     def __init__(self, project_root: Path) -> None:
-        super().__init__()
+        super().__init__(
+            state_validator=None,
+            action_registry=None,
+            skill_registry=None,
+            initial_state=None,
+        )
         self._project_root = project_root
 
     @property

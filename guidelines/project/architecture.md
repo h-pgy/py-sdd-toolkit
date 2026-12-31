@@ -74,6 +74,20 @@ main() -> CliRunner.run(argv)
 
 - `build_shared_context()` cria um `SharedContext` novo por chamada, sem global. `bootstrap.py` é o único lugar que registra ações.
 - Toda ação passa por um `BaseComposer`. O `__init__` dele recebe só o `SharedContext`, `use_case` declara a classe que ele monta e `build()` devolve o caso de uso pronto para `run()`.
+- `build()` passa ao caso de uso `state_validator`, `action_registry` e `skill_registry` do contexto. `initial_state` não vem do contexto: `None` vale `NeutralState()`. Os quatro são obrigatórios; quem não tem um deles passa `None`. O caso de uso com `__init__` próprio também os recebe e os repassa a `super().__init__()`.
+
+```python
+class InitComposer(BaseComposer[InitInput, InitOutput]):
+    use_case = InitUseCase
+
+    def build(self) -> InitUseCase:
+        return InitUseCase(
+            state_validator=self._context.state_validator,
+            action_registry=self._context.action_registry,
+            skill_registry=self._context.skill_registry,
+            initial_state=None,
+        )
+```
 
 ### Execução (`base/`)
 

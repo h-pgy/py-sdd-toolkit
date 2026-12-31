@@ -23,7 +23,6 @@ from py_sdd_toolkit.application.registry.actions import ActionDescriptor, Action
 from py_sdd_toolkit.application.registry.skills import SkillRegistry
 from py_sdd_toolkit.application.state.base import AbstractState
 from py_sdd_toolkit.application.state.models import StateSnapshot, WorkflowContext
-from py_sdd_toolkit.application.state.protocols import StateValidatorPort
 
 Outcome = Literal["ok", "blocked", "corrupted", "crash"]
 
@@ -94,8 +93,13 @@ class _DemoUseCase(BaseUseCase[DemoInput, dict[str, str]]):
 
     required_states = (_DemoState,)
 
-    def __init__(self, *, outcome: Outcome, state_validator: StateValidatorPort | None) -> None:
-        super().__init__(state_validator=state_validator)
+    def __init__(self, context: SharedContext, *, outcome: Outcome) -> None:
+        super().__init__(
+            state_validator=context.state_validator,
+            action_registry=context.action_registry,
+            skill_registry=context.skill_registry,
+            initial_state=None,
+        )
         self._outcome = outcome
 
     @property
@@ -121,9 +125,7 @@ def _demo_context(outcome: Outcome, composition_error: Exception | None) -> Shar
         def build(self) -> _DemoUseCase:
             if composition_error is not None:
                 raise composition_error
-            return _DemoUseCase(
-                outcome=outcome, state_validator=self._context.state_validator
-            )
+            return _DemoUseCase(self._context, outcome=outcome)
 
     action_registry = ActionRegistry()
     action_registry.register(

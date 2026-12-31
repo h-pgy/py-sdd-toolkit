@@ -39,6 +39,7 @@ class _ContextEchoUseCase(BaseUseCase[_SampleInput, dict[str, str]]):
             state_validator=context.state_validator,
             action_registry=context.action_registry,
             skill_registry=context.skill_registry,
+            initial_state=None,
         )
         self._app_config = context.config
 

@@ -3,6 +3,7 @@
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_05_proxima_acao_tolerante/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_06_execucao_sem_estado/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_13_composer_repassa_contexto/TASK.md
 """Template base para execução determinística de casos de uso da camada application/."""
 
 from __future__ import annotations
@@ -54,10 +55,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     def __init__(
         self,
         *,
-        state_validator: StateValidatorPort | None = None,
-        action_registry: ActionRegistry | None = None,
-        skill_registry: SkillRegistry | None = None,
-        initial_state: AbstractState | None = None,
+        state_validator: StateValidatorPort | None,
+        action_registry: ActionRegistry | None,
+        skill_registry: SkillRegistry | None,
+        initial_state: AbstractState | None,
     ) -> None:
         self._initial_state = self._build_initial_state(initial_state)
         self._validate_state = self._build_state_precondition_validator(

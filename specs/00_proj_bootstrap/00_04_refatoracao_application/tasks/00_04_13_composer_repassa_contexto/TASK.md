@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 6
 depends_on:
@@ -85,9 +85,9 @@ class InitComposer(BaseComposer[InitInput, InitOutput]):
 Para detalhar: como os casos de uso de teste passam os quatro sem repetição.
 
 ## 6. Critérios de conclusão
-- [ ] Montar um caso de uso sem `state_validator`, sem `action_registry`, sem `skill_registry` ou sem `initial_state` levanta `TypeError` com o nome do que falta (um teste, quatro casos).
-- [ ] O `mypy` acusa a falta de cada um dos quatro: o teste acima usa `# type: ignore[call-arg]`, que o `mypy --strict` recusa se sobrar.
-- [ ] Com os quatro em `None`, a ação sem pré-condição roda e devolve `ok`, com o estado neutro.
-- [ ] As asserções dos testes que já existem não mudam.
-- [ ] A seção 4 do `architecture.md` traz a regra e o exemplo, com os nomes de `BaseUseCase.__init__` e `SharedContext`.
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] Montar um caso de uso sem `state_validator`, sem `action_registry`, sem `skill_registry` ou sem `initial_state` levanta `TypeError` com o nome do que falta (um teste, quatro casos).
+- [x] O `mypy` acusa a falta de cada um dos quatro: o teste acima usa `# type: ignore[call-arg]`, que o `mypy --strict` recusa se sobrar.
+- [x] Com os quatro em `None`, a ação sem pré-condição roda e devolve `ok`, com o estado neutro.
+- [x] As asserções dos testes que já existem não mudam.
+- [x] A seção 4 do `architecture.md` traz a regra e o exemplo, com os nomes de `BaseUseCase.__init__` e `SharedContext`.
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

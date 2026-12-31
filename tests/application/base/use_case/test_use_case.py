@@ -1,5 +1,6 @@
 import logging
-from typing import Any, ClassVar, Literal
+from collections.abc import Callable
+from typing import Any, ClassVar, Literal, TypeVar
 
 import pytest
 from pydantic import BaseModel
@@ -34,6 +35,10 @@ from py_sdd_toolkit.application.state.base import (
 )
 from py_sdd_toolkit.application.state.models.context import WorkflowContext
 from py_sdd_toolkit.application.state.models.snapshot import StateSnapshot
+from py_sdd_toolkit.application.state.protocols import StateValidatorPort
+
+TInput = TypeVar("TInput")
+TOutput = TypeVar("TOutput")
 
 _USE_CASE_WARNING = WarningItem(
     code="FILE_KEPT", message="Arquivo existente mantido.", target="README.md"
@@ -164,6 +169,25 @@ class _RecordingIrreversibleCommand(IrreversibleCommand[str, str]):
         return f"irreversible:{self._name}:{input_dto}"
 
 
+class _StandaloneUseCase(BaseUseCase[TInput, TOutput]):
+    """Base dos casos de uso deste arquivo: o que o teste não passa vale `None`."""
+
+    def __init__(
+        self,
+        *,
+        state_validator: StateValidatorPort | None = None,
+        action_registry: ActionRegistry | None = None,
+        skill_registry: SkillRegistry | None = None,
+        initial_state: AbstractState | None = None,
+    ) -> None:
+        super().__init__(
+            state_validator=state_validator,
+            action_registry=action_registry,
+            skill_registry=skill_registry,
+            initial_state=initial_state,
+        )
+
+
 def test_base_use_case_enforces_abstract_contract() -> None:
     class _UseCaseMissingAction(BaseUseCase[str, str]):
         def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
@@ -181,11 +205,75 @@ def test_base_use_case_enforces_abstract_contract() -> None:
     ):
         cls_ref: Any = abstract_cls
         with pytest.raises(TypeError):
-            cls_ref()
+            cls_ref(
+                state_validator=None,
+                action_registry=None,
+                skill_registry=None,
+                initial_state=None,
+            )
+
+
+class _DirectUseCase(BaseUseCase[str, str]):
+    """Herda o `__init__` de `BaseUseCase`, sem valor padrão no caminho."""
+
+    @property
+    def action(self) -> str:
+        return "direct_action"
+
+    def _execute(self, input_dto: str, execution: UseCaseExecution) -> str:
+        return input_dto
+
+
+@pytest.mark.parametrize(
+    ("missing", "build"),
+    [
+        pytest.param(
+            "state_validator",
+            lambda: _DirectUseCase(  # type: ignore[call-arg]
+                action_registry=None,
+                skill_registry=None,
+                initial_state=None,
+            ),
+            id="state_validator",
+        ),
+        pytest.param(
+            "action_registry",
+            lambda: _DirectUseCase(  # type: ignore[call-arg]
+                state_validator=None,
+                skill_registry=None,
+                initial_state=None,
+            ),
+            id="action_registry",
+        ),
+        pytest.param(
+            "skill_registry",
+            lambda: _DirectUseCase(  # type: ignore[call-arg]
+                state_validator=None,
+                action_registry=None,
+                initial_state=None,
+            ),
+            id="skill_registry",
+        ),
+        pytest.param(
+            "initial_state",
+            lambda: _DirectUseCase(  # type: ignore[call-arg]
+                state_validator=None,
+                action_registry=None,
+                skill_registry=None,
+            ),
+            id="initial_state",
+        ),
+    ],
+)
+def test_use_case_without_a_dependency_cannot_be_built(
+    missing: str, build: Callable[[], _DirectUseCase]
+) -> None:
+    with pytest.raises(TypeError, match=missing):
+        build()
 
 
 def test_use_case_call_delegates_to_run() -> None:
-    class _EchoUseCase(BaseUseCase[str, str]):
+    class _EchoUseCase(_StandaloneUseCase[str, str]):
         @property
         def action(self) -> str:
             return "echo"
@@ -205,7 +293,7 @@ def test_use_case_call_delegates_to_run() -> None:
 def test_use_case_neutral_state_executes_without_validator_and_resolves_context() -> None:
     expected_context = WorkflowContext(branch="proj_bootstrap", epic="proj_bootstrap")
 
-    class _NeutralUseCase(BaseUseCase[str, str]):
+    class _NeutralUseCase(_StandaloneUseCase[str, str]):
         @property
         def action(self) -> str:
             return "neutral_action"
@@ -239,7 +327,7 @@ def test_use_case_neutral_state_executes_without_validator_and_resolves_context(
 def test_use_case_non_neutral_state_fails_when_state_validator_is_missing() -> None:
     executed = False
 
-    class _ProtectedUseCase(BaseUseCase[str, str]):
+    class _ProtectedUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecReadyState,)
 
         @property
@@ -263,7 +351,7 @@ def test_use_case_non_neutral_state_fails_when_state_validator_is_missing() -> N
 def test_use_case_two_phase_state_validation_enforces_corrupted_before_blocked_and_uses_evaluated_snapshot() -> None:  # noqa: E501
     executed_inputs: list[str] = []
 
-    class _SpecUseCase(BaseUseCase[str, str]):
+    class _SpecUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecReadyState,)
 
         @property
@@ -325,7 +413,7 @@ def test_application_errors_rise_with_metadata_context_state_and_warnings() -> N
     suggested = NextAction(actor=ActionActor.HUMAN, action="git status", is_external=True)
     ctx = WorkflowContext(branch="proj_bootstrap", spec_dir="specs/proj_bootstrap/01")
 
-    class _BlockedUseCase(BaseUseCase[None, None]):
+    class _BlockedUseCase(_StandaloneUseCase[None, None]):
         @property
         def action(self) -> str:
             return "blocked_case"
@@ -343,7 +431,7 @@ def test_application_errors_rise_with_metadata_context_state_and_warnings() -> N
                 next_action=suggested,
             )
 
-    class _CorruptedUseCase(BaseUseCase[None, None]):
+    class _CorruptedUseCase(_StandaloneUseCase[None, None]):
         @property
         def action(self) -> str:
             return "corrupted_case"
@@ -354,7 +442,7 @@ def test_application_errors_rise_with_metadata_context_state_and_warnings() -> N
                 violations=(violation,),
             )
 
-    class _InternalUseCase(BaseUseCase[None, None]):
+    class _InternalUseCase(_StandaloneUseCase[None, None]):
         @property
         def action(self) -> str:
             return "internal_case"
@@ -396,7 +484,7 @@ def test_unexpected_exception_rises_unwrapped_with_rollback_warnings_in_log(
     events: list[str] = []
     error = RuntimeError("falha inesperada")
 
-    class _CrashingUseCase(BaseUseCase[str, str]):
+    class _CrashingUseCase(_StandaloneUseCase[str, str]):
         @property
         def action(self) -> str:
             return "crashing_action"
@@ -415,7 +503,7 @@ def test_unexpected_exception_rises_unwrapped_with_rollback_warnings_in_log(
     assert "_RecordingIrreversibleCommand" in caplog.text
 
 
-class _SuggestingUseCase(BaseUseCase[NextAction, str]):
+class _SuggestingUseCase(_StandaloneUseCase[NextAction, str]):
     """Roda um comando e sugere, no sucesso, a próxima ação recebida na entrada."""
 
     def __init__(self, events: list[str], *, action_registry: ActionRegistry) -> None:
@@ -435,7 +523,7 @@ class _SuggestingUseCase(BaseUseCase[NextAction, str]):
         return self._suggested
 
 
-class _FailingWithSuggestionUseCase(BaseUseCase[NextAction, None]):
+class _FailingWithSuggestionUseCase(_StandaloneUseCase[NextAction, None]):
     """Roda um comando irreversível, se pedido, e falha sugerindo a próxima ação recebida."""
 
     def __init__(
@@ -541,7 +629,7 @@ def test_registered_next_action_on_error_is_kept() -> None:
     assert exc_info.value.warnings == ()
 
 
-class _RepeatedUseCase(BaseUseCase[str, str]):
+class _RepeatedUseCase(_StandaloneUseCase[str, str]):
     """Roda um comando com o nome recebido e falha quando a entrada é `failing_input`."""
 
     def __init__(self, events: list[str], *, failing_input: str) -> None:
@@ -560,7 +648,7 @@ class _RepeatedUseCase(BaseUseCase[str, str]):
         return output
 
 
-class _WarningUseCase(BaseUseCase[Literal["warn", "ok", "fail"], str]):
+class _WarningUseCase(_StandaloneUseCase[Literal["warn", "ok", "fail"], str]):
     """Avisa, termina sem aviso ou falha, conforme a entrada."""
 
     @property
@@ -611,7 +699,7 @@ def test_application_error_rises_after_undoing_commands_in_lifo_order() -> None:
     events: list[str] = []
     error = BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Falha após os comandos.")
 
-    class _TwoCommandsUseCase(BaseUseCase[str, None]):
+    class _TwoCommandsUseCase(_StandaloneUseCase[str, None]):
         @property
         def action(self) -> str:
             return "two_commands_action"
@@ -629,7 +717,7 @@ def test_application_error_rises_after_undoing_commands_in_lifo_order() -> None:
 
 
 def test_application_error_carries_warnings_of_use_case_rollback_and_next_action() -> None:
-    class _WarnedFailureUseCase(BaseUseCase[str, None]):
+    class _WarnedFailureUseCase(_StandaloneUseCase[str, None]):
         @property
         def action(self) -> str:
             return "warned_failure_action"
@@ -657,7 +745,7 @@ def test_application_error_carries_warnings_of_use_case_rollback_and_next_action
 def test_same_error_raised_twice_does_not_accumulate_warnings() -> None:
     error = BlockedActionError(code=ErrorCode.CHECK_FAILED, message="Sempre o mesmo erro.")
 
-    class _SameErrorUseCase(BaseUseCase[WarningItem, None]):
+    class _SameErrorUseCase(_StandaloneUseCase[WarningItem, None]):
         @property
         def action(self) -> str:
             return "same_error_action"
@@ -682,7 +770,7 @@ def test_interruption_undoes_completed_commands_and_keeps_rising(
 ) -> None:
     events: list[str] = []
 
-    class _InterruptedUseCase(BaseUseCase[str, None]):
+    class _InterruptedUseCase(_StandaloneUseCase[str, None]):
         @property
         def action(self) -> str:
             return "interrupted_action"
@@ -718,7 +806,7 @@ def test_warning_added_by_use_case_appears_on_success() -> None:
 def test_context_and_state_do_not_leak_into_next_run() -> None:
     initial_state = _CustomInitialState()
 
-    class _ContextUseCase(BaseUseCase[str, str]):
+    class _ContextUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecReadyState,)
 
         @property
@@ -785,7 +873,7 @@ def test_resolve_context_application_errors_rise_with_initial_state() -> None:
     )
     executed = False
 
-    class _BlockedContextUseCase(BaseUseCase[str, str]):
+    class _BlockedContextUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
 
         @property
@@ -806,7 +894,7 @@ def test_resolve_context_application_errors_rise_with_initial_state() -> None:
             executed = True
             return input_dto
 
-    class _CorruptedContextUseCase(BaseUseCase[str, str]):
+    class _CorruptedContextUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
 
         @property
@@ -865,7 +953,7 @@ def test_resolve_context_unexpected_exception_rises_unwrapped(
     executed = False
     error = RuntimeError("falha ao resolver branch")
 
-    class _CrashingContextUseCase(BaseUseCase[str, str]):
+    class _CrashingContextUseCase(_StandaloneUseCase[str, str]):
         @property
         def action(self) -> str:
             return "crashing_context_action"
@@ -891,7 +979,7 @@ def test_phase2_blocked_error_preserves_phase1_evaluated_state_snapshot() -> Non
     phase1_state = _SpecInProgressState()
     resolved_context = WorkflowContext(branch="proj_bootstrap", epic="proj_bootstrap")
 
-    class _ProtectedUseCase(BaseUseCase[str, str]):
+    class _ProtectedUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_TaskReadyState,)
 
         @property
@@ -950,7 +1038,7 @@ def test_phase1_corrupted_error_keeps_initial_state_snapshot_and_skips_callback(
 
     executed = False
 
-    class _CorruptedPhase1UseCase(BaseUseCase[str, str]):
+    class _CorruptedPhase1UseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_SpecInProgressState,)
 
         @property
@@ -1039,7 +1127,7 @@ def test_phase2_refined_state_overrides_phase1_snapshot_on_success() -> None:
     assert recorded_snapshots == [phase1_state.to_snapshot()]
     assert final_snapshot == phase2_state.to_snapshot()
 
-    class _RefinedStateUseCase(BaseUseCase[str, str]):
+    class _RefinedStateUseCase(_StandaloneUseCase[str, str]):
         required_states: ClassVar[tuple[type[AbstractState], ...]] = (_TaskReadyState,)
 
         @property
