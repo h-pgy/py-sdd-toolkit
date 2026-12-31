@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 5
+spec_version: 6
 base_commit: "29f1a78346294075dd783b58be008a71489549cf9cbb9bc479b7238c23245b6c"
 ---
 
@@ -137,10 +137,10 @@ class BaseUseCase(ABC, Generic[TInput, TOutput]):
     def __init__(
         self,
         *,
-        state_validator: StateValidatorPort | None = None,
-        action_registry: ActionRegistry | None = None,
-        skill_registry: SkillRegistry | None = None,
-        initial_state: AbstractState | None = None,
+        state_validator: StateValidatorPort | None,   # nenhum tem padrão: esquecer é erro
+        action_registry: ActionRegistry | None,
+        skill_registry: SkillRegistry | None,
+        initial_state: AbstractState | None,
     ) -> None: ...
 
     @final
@@ -162,6 +162,7 @@ class UseCaseExecution:   # nasce em cada run() e morre com ele
     def add_warning(self, warning: WarningItem) -> None: ...
 ```
 
+- Os quatro parâmetros de `BaseUseCase.__init__` são obrigatórios. Quem não tem um deles passa `None` de propósito, e `initial_state=None` vale `NeutralState()`; quem esquece é acusado pelo `mypy` e recebe `TypeError` na montagem.
 - `execution` substitui `self._run_command` e `self._warnings`. É ela que deixa o caso de uso sem estado, e `add_warning()` é o jeito de avisar algo no sucesso, que o `init` vai usar.
 - `BaseUseCase.__call__` continua como atalho de `run()`. `BaseUseCase.rollback()` sai: fora de uma execução, não há o que desfazer.
 - Um comando só pode ser desfeito depois que termina. O que falha no meio limpa o próprio rastro antes de levantar o erro.
@@ -254,6 +255,7 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 - [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo. Com `ActionDescriptor[<Input>](...)`, o `mypy` acusa `input_model` ou composer de outra entrada.
 - [ ] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
 - [ ] 17. Chave desconhecida na entrada, no primeiro nível ou em objeto interno, responde `INVALID_ARGUMENT` com saída `1` e o nome da chave em `error.violations`, e a ação não roda.
+- [ ] 18. Montar um `BaseUseCase` sem `state_validator`, `action_registry`, `skill_registry` ou `initial_state` levanta `TypeError`, e o `mypy` acusa a falta. Passar `None` continua valendo.
 
 ---
 
@@ -274,7 +276,7 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 | [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `5` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `done` |
 | [00_04_11_recusa_de_chave_desconhecida](tasks/00_04_11_recusa_de_chave_desconhecida/TASK.md) | Chave desconhecida na entrada responde `INVALID_ARGUMENT`, com o nome da chave | `task` | `4` | `00_04_10_roteiro_unico_da_cli` | `done` |
 | [00_04_12_falha_ao_escrever_erro](tasks/00_04_12_falha_ao_escrever_erro/TASK.md) | Resposta de erro que não pode ser escrita vira `INTERNAL_ERROR`, com saída `3` | `bugfix` | `5` | `00_04_10_roteiro_unico_da_cli` | `done` |
-| [00_04_13_composer_repassa_contexto](tasks/00_04_13_composer_repassa_contexto/TASK.md) | `architecture.md` diz que o composer repassa os registros e o validador do contexto | `chore` | `5` | `00_04_12_falha_ao_escrever_erro` | `draft` |
+| [00_04_13_composer_repassa_contexto](tasks/00_04_13_composer_repassa_contexto/TASK.md) | `BaseUseCase` exige todos os parâmetros do `__init__`, e o `architecture.md` mostra o composer que os passa | `task` | `6` | `00_04_12_falha_ao_escrever_erro` | `approved` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -289,4 +291,5 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 | `3` | `2026-12-29` | Seção 4.5: `ActionDescriptor` é genérico na entrada (`TInput`), e o registro declara o tipo, `ActionDescriptor[InitInput](...)`, para o `mypy` conferir se `input_model` é a entrada do composer. Critério 15 cobre essa verificação. |
 | `4` | `2026-12-30` | Seções 1 e 4.2: chave desconhecida na entrada de uma ação passa a responder `INVALID_ARGUMENT`, em vez de ser ignorada. Critério 17 novo. |
 | `5` | `2026-12-30` | Seção 4.2: `stdin` fechado no `sdd_agent` passa a valer como sem entrada (`{}`), em vez de responder `INVALID_ARGUMENT`. Bytes inválidos continuam bloqueados. Critério 11 ajustado. |
+| `6` | `2026-12-31` | Seção 4.3: `state_validator`, `action_registry`, `skill_registry` e `initial_state` perdem o valor padrão em `BaseUseCase.__init__`; o tipo ainda aceita `None`. Critério 18 novo. |
 <!-- SDD-VERSIONS-END -->
