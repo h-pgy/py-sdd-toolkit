@@ -152,7 +152,7 @@ Para detalhar: `_run_agent()`, `_read_human_request()`, `_read_agent_request()`,
 - [ ] Contexto sem `ActionRegistry` responde `bootstrap` e `INTERNAL_ERROR`.
 - [ ] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json` nem em erro.
 - [ ] Texto: sucesso em `stdout` e erro em `stderr`. JSON: tudo em `stdout`.
-- [ ] Ação inexistente responde sem ler `stdin`.
+- [ ] Ação inexistente responde "Ação não registrada" sem ler `stdin`, mesmo com ele ilegível. Resolve o que a task 09 deixa pendente: até aqui, `stdin` é lido antes de consultar o registro, e o erro que sai é o da leitura.
 - [ ] Exceção em `parse_args` ou em `render` de um binding responde com o comando chamado.
 - [ ] `grep -rn "except " src/py_sdd_toolkit/cli` só acha o `CliRunner` e `parser/stdin.py`, que troca um erro por outro e não monta resposta.
 - [ ] `cli/router/` e `tests/cli/router/` não existem, `cli/__init__.py` está vazio e `tests/` espelha `src/`.

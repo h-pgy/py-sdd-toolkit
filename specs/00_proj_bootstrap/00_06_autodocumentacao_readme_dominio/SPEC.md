@@ -140,5 +140,5 @@ cli/ (parse de JSON de entrada + impressao de JSON simples de saida)
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2026-12-15` | Versão inicial da especificação. |
-| `1` | `2026-12-29` | Revisão pedida pela `00_04_refatoracao_application` (versões `1` a `3`): `app/` vira `application/`, e `BaseComposer` substitui container e orchestrator. Os caminhos `app/`, `app/orchestrators/` e `app/container.py` deixam de valer. Na versão `2`, `ActionDescriptor` recebe a classe do composer em `composer`, e cada composer declara `use_case`; na `3`, o registro declara o tipo da entrada, `ActionDescriptor[<Input>](...)`. Contratos na `SPEC.md` dela, seção 4. |
+| `1` | `2026-12-29` | Revisão pedida pela `00_04_refatoracao_application` (versões `1` a `5`): `app/` vira `application/`, e `BaseComposer` substitui container e orchestrator. Os caminhos `app/`, `app/orchestrators/` e `app/container.py` deixam de valer. Na versão `2`, `ActionDescriptor` recebe a classe do composer em `composer`, e cada composer declara `use_case`; na `3`, o registro declara o tipo da entrada, `ActionDescriptor[<Input>](...)`; na `4`, de `2026-12-30`, chave que a entrada da ação não tem é recusada com `INVALID_ARGUMENT`, sem a ação declarar nada; na `5`, do mesmo dia, `stdin` fechado no `sdd_agent` vale como `{}`. Contratos na `SPEC.md` dela, seção 4. |
 <!-- SDD-VERSIONS-END -->

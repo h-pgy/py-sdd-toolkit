@@ -1,6 +1,6 @@
 ---
 status: approved
-spec_version: 3
+spec_version: 5
 base_commit: "29f1a78346294075dd783b58be008a71489549cf9cbb9bc479b7238c23245b6c"
 ---
 
@@ -18,6 +18,7 @@ O código foi escrito antes do padrão atual, e os documentos do projeto foram r
 - `BaseComposer` no lugar de `BaseContainer` e `BaseOrchestrator`, e `BaseUseCase` sem estado entre chamadas.
 - `cli/` com um roteiro só e o caminho de `sdd` e de `sdd_agent` explícito.
 - Correção dos sete defeitos da `IDEACAO.md`, seção 4.
+- Recusa de chave desconhecida na entrada de uma ação.
 
 ### O que fica fora
 - Casos de uso novos, inclusive o `init`, e `domain/`, `integrations/` e `utils/`, que nascem com conteúdo.
@@ -99,8 +100,15 @@ O que sai do código é a tabela 3.3 da `IDEACAO.md`, mais uma consequência del
 | Exceção inesperada fora do caso de uso, com comando conhecido | `command` é `bootstrap` | `command` é o comando chamado |
 | Exceção inesperada dentro do caso de uso | Traz `context`, `state` e avisos | `context` e `state` no valor padrão; avisos de rollback só no log |
 | `ApplicationError` na inicialização | Vira `INTERNAL_ERROR` | Mantém código e status |
-| `stdin` fechado ou com bytes inválidos no `sdd_agent` | `INTERNAL_ERROR`, saída `3` | `INVALID_ARGUMENT`, saída `1` |
+| `stdin` fechado no `sdd_agent`, sem `--input` | `INTERNAL_ERROR`, saída `3` | Vale como sem entrada: a ação recebe `{}` |
+| `stdin` com bytes inválidos ou com falha na leitura, no `sdd_agent` | `INTERNAL_ERROR`, saída `3` | `INVALID_ARGUMENT`, saída `1` |
 | `sdd <acao> --x y` em ação sem binding próprio | Descarta os argumentos | `INVALID_ARGUMENT`, saída `1` |
+| Chave que a entrada da ação não tem | É ignorada, e a ação roda | `INVALID_ARGUMENT`, saída `1`, com cada chave em `error.violations` |
+
+A recusa de chave desconhecida:
+- vale para toda ação, sem que ela precise declarar nada, e também para objetos dentro da entrada;
+- pega a chave digitada errada e o envelope de uma ação passado por pipe direto para outra, que hoje roda com os valores padrão;
+- não muda a resposta de `schema`.
 
 O campo `command` de uma resposta de erro:
 
@@ -239,12 +247,13 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 - [ ] 8. Próxima ação ou skill não registrada não muda o status nem apaga o erro original, e gera o aviso `NEXT_ACTION_UNREGISTERED`.
 - [ ] 9. Aviso criado com `add_warning()` aparece em `warnings` no sucesso e no `ApplicationError`.
 - [ ] 10. O campo `command` segue a tabela da seção 4.2, e `ApplicationError` na inicialização mantém código e status.
-- [ ] 11. `sdd_agent` com `stdin` fechado ou com bytes inválidos, e `sdd` com argumentos em ação sem binding, respondem `INVALID_ARGUMENT` com saída `1`.
+- [ ] 11. `sdd_agent` com bytes inválidos em `stdin`, e `sdd` com argumentos em ação sem binding, respondem `INVALID_ARGUMENT` com saída `1`. `sdd_agent` com `stdin` fechado e sem `--input` executa a ação com `{}`.
 - [ ] 12. Em `cli/`, um `try/except` só transforma exceção em resposta, e a escolha entre `sdd` e `sdd_agent` está no começo do `CliRunner`.
 - [ ] 13. Só a unidade tem fachada: os `__init__.py` de `application/`, `application/registry/` e `cli/` estão vazios.
 - [ ] 14. Todo `# sdd-task:` de `src/` está no topo do arquivo, sem repetição e com caminho que existe.
 - [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo. Com `ActionDescriptor[<Input>](...)`, o `mypy` acusa `input_model` ou composer de outra entrada.
 - [ ] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
+- [ ] 17. Chave desconhecida na entrada, no primeiro nível ou em objeto interno, responde `INVALID_ARGUMENT` com saída `1` e o nome da chave em `error.violations`, e a ação não roda.
 
 ---
 
@@ -261,8 +270,9 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 | [00_04_06_execucao_sem_estado](tasks/00_04_06_execucao_sem_estado/TASK.md) | `UseCaseExecution`, `add_warning()` e rollback também no Ctrl+C | `task` | `1` | `00_04_05_proxima_acao_tolerante` | `done` |
 | [00_04_07_erro_sobe_do_caso_de_uso](tasks/00_04_07_erro_sobe_do_caso_de_uso/TASK.md) | `run()` só devolve sucesso e o erro sobe com contexto, estado e avisos | `task` | `1` | `00_04_04_resposta_de_erro_unica`, `00_04_06_execucao_sem_estado` | `done` |
 | [00_04_08_composer_e_registro](tasks/00_04_08_composer_e_registro/TASK.md) | `BaseComposer`, `ActionDescriptor` que executa a ação, `build_shared_context()` e fachadas vazias | `task` | `3` | `00_04_07_erro_sobe_do_caso_de_uso` | `done` |
-| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `3` | `00_04_04_resposta_de_erro_unica` | `draft` |
+| [00_04_09_leitura_da_entrada](tasks/00_04_09_leitura_da_entrada/TASK.md) | `argv` e `stdin` lidos em `cli/parser/`, com entrada ruim bloqueada | `task` | `5` | `00_04_04_resposta_de_erro_unica` | `approved` |
 | [00_04_10_roteiro_unico_da_cli](tasks/00_04_10_roteiro_unico_da_cli/TASK.md) | `CliRunner` com roteiro único e `build_cli_runner()`; sai `cli/router/` | `task` | `3` | `00_04_08_composer_e_registro`, `00_04_09_leitura_da_entrada` | `draft` |
+| [00_04_11_recusa_de_chave_desconhecida](tasks/00_04_11_recusa_de_chave_desconhecida/TASK.md) | Chave desconhecida na entrada responde `INVALID_ARGUMENT`, com o nome da chave | `task` | `4` | `00_04_10_roteiro_unico_da_cli` | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---
@@ -275,4 +285,6 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 | `1` | `2026-12-29` | Versão inicial da especificação. |
 | `2` | `2026-12-29` | Seções 3, 4.3 e 4.5: o descritor guarda a classe do composer (`composer`), no lugar de `use_case_factory`, e ganha `run()` e `required_states` lido do caso de uso; `BaseComposer` declara `use_case`. Critério 15 novo; o antigo 15 vira 16. |
 | `3` | `2026-12-29` | Seção 4.5: `ActionDescriptor` é genérico na entrada (`TInput`), e o registro declara o tipo, `ActionDescriptor[InitInput](...)`, para o `mypy` conferir se `input_model` é a entrada do composer. Critério 15 cobre essa verificação. |
+| `4` | `2026-12-30` | Seções 1 e 4.2: chave desconhecida na entrada de uma ação passa a responder `INVALID_ARGUMENT`, em vez de ser ignorada. Critério 17 novo. |
+| `5` | `2026-12-30` | Seção 4.2: `stdin` fechado no `sdd_agent` passa a valer como sem entrada (`{}`), em vez de responder `INVALID_ARGUMENT`. Bytes inválidos continuam bloqueados. Critério 11 ajustado. |
 <!-- SDD-VERSIONS-END -->
