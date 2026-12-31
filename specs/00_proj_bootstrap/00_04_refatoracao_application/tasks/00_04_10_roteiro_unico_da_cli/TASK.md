@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 task_type: task
 spec_version: 5
 depends_on:
@@ -42,7 +42,7 @@ A unidade é a borda `cli/`. É a maior task da spec: dividi-la faria o roteiro 
 
 ## 3. Arquivos
 ```text
-guidelines/project/architecture.md   # [A] sai o aviso de transição
+guidelines/project/architecture.md   # [A] sai o aviso de transição; CliIO entra na linha de models.py, na seção 3
 src/py_sdd_toolkit/
 ├── main.py                # [A] build_cli_runner(modo).run(argv)
 └── cli/
@@ -78,8 +78,8 @@ tests/
   - bindings próprios de `parse_args` e `render` nos dois modos;
   - `render` próprio ignorado em `--json` e em erro;
   - próxima ação escrita no formato de cada modo;
-  - `schema` de ação inexistente.
-- `test_runner.py`: saem os testes de `CliModeSpec`, de `CliBootstrapErrorHandler`, dos protocolos, dos modos avulsos e do `__call__` que só repassa (`test_runner_protocols_and_thin_call_delegation`). Fica, reescrito, o do contexto sem `ActionRegistry`.
+  - `schema` de ação inexistente e de ação com `render` próprio.
+- `test_runner.py`: saem os testes de `CliModeSpec`, de `CliBootstrapErrorHandler`, dos protocolos, dos modos avulsos e do `__call__` que só repassa (`test_runner_protocols_and_thin_call_delegation`). Fica, reescrito, o do contexto sem `ActionRegistry`, que entra pelo `context_factory` do `CliRunner`.
 - Os testes de fachada de `cli/` perdem as linhas sobre `cli`. As das unidades continuam.
 - `test_parser.py`: sai `CliCommandBindingProtocol`, da fachada esperada de `parser/` e da anotação dos dois testes de binding. As outras asserções não mudam.
 - `test_formatters.py`: `ResultFormatterProtocol` passa a ser importado de `formatters/protocols.py`.
@@ -90,6 +90,7 @@ tests/
 **Streams.** Sem valor padrão, porque quem monta sempre passa os três. `stdin` é `None` quando o processo começa com ele fechado, e `AgentPayloadReader` trata isso como sem entrada (task 09). O tipo diz isso para ninguém ler `stdin` sem conferir.
 
 ```python
+# src/py_sdd_toolkit/cli/models.py
 @dataclass(frozen=True)
 class CliIO:
     stdin: TextIO | None   # None: stdin fechado
@@ -97,9 +98,10 @@ class CliIO:
     stderr: TextIO
 ```
 
-**Pedido.** O que cada modo entrega ao passo comum. O payload é lido só depois de o comando ser conhecido e existir no registro, para o erro sair com o nome certo e ação inexistente não esperar `stdin`.
+**Pedido.** O que cada modo entrega ao passo comum. O payload é lido só depois de o comando ser conhecido e existir no registro, para o erro sair com o nome certo e ação inexistente não esperar `stdin`. Em pedido de `schema`, `formatter` é o JSON padrão, e não o `render` do binding: a resposta de `schema` é igual para toda ação, como hoje.
 
 ```python
+# src/py_sdd_toolkit/cli/runner/models.py
 @dataclass(frozen=True)
 class CliRequest:
     command: str
@@ -111,6 +113,7 @@ class CliRequest:
 **Escolha do modo.** Os dois métodos dizem só o que é próprio de cada um: como ler e como responder em caso de erro.
 
 ```python
+# src/py_sdd_toolkit/cli/runner/runner.py
 class CliRunner:
     def run(self, argv: Sequence[str] | None = None) -> int:
         args = sys.argv[1:] if argv is None else argv
@@ -131,31 +134,48 @@ class CliRunner:
         )
 ```
 
-**Passo comum.** `command` avança junto com o que já se sabe, e por isso o erro sai com o nome da tabela 4.2 da `SPEC.md`. A escrita fica fora do `try`: se ela falhar, não há como responder. Ctrl+C não é `Exception` e passa direto.
+**Passo comum.** O `try` só tem o caminho feliz: montar, ler, executar e escrever. A escrita fica dentro dele porque ainda dá para responder se ela falhar: com `stdout` em `latin-1` e um `✓` no resultado, sai o envelope de `INTERNAL_ERROR`, com saída `3`, como hoje. Ctrl+C não é `Exception` e passa direto.
+
+`_solve_command()` é a tabela 4.2 da `SPEC.md`: olha o que já ficou pronto quando o erro aconteceu. Por isso `registry` e `request` começam em `None`. O teste é pelo `registry`, e não pelo `context`, porque contexto sem `ActionRegistry` também responde `bootstrap`.
 
 ```python
+# src/py_sdd_toolkit/cli/runner/runner.py
     def _respond(self, read_request, *, unknown_command, error_formatter, error_stream) -> int:
-        command = "bootstrap"
+        registry: ActionRegistry | None = None
+        request: CliRequest | None = None
         try:
             context = self._context_factory()
             registry = self._require_registry(context)
-            command = unknown_command
             request = read_request()
-            command = request.command
             result = self._execute(request, context, registry)
-            text, stream = request.formatter(result), self._io.stdout
+            return self._write(result, request.formatter, self._io.stdout)
         except Exception as exc:
-            if not isinstance(exc, ApplicationError):
-                traceback.print_exception(exc, file=self._io.stderr)
-            result = build_error_result(command, exc)
-            text, stream = error_formatter(result), error_stream
-        stream.write(f"{text}\n")
+            self._print_unexpected(exc)
+            command = self._solve_command(registry, request, unknown_command)
+            return self._write(build_error_result(command, exc), error_formatter, error_stream)
+
+    def _solve_command(self, registry, request, unknown_command) -> str:
+        """Nome que o erro leva, conforme até onde a execução chegou."""
+        if registry is None:
+            return "bootstrap"  # o contexto não ficou pronto
+        if request is None:
+            return unknown_command  # argv sem comando válido
+        return request.command
+
+    def _print_unexpected(self, exc: Exception) -> None:
+        """Traceback só do que ninguém previu: `ApplicationError` já traz código e mensagem."""
+        if not isinstance(exc, ApplicationError):
+            traceback.print_exception(exc, file=self._io.stderr)
+
+    def _write(self, result, formatter, stream) -> int:
+        stream.write(f"{formatter(result)}\n")
         return resolve_exit_code(result.status)
 ```
 
 **Execução.** `schema` responde sem ler payload nem montar o caso de uso.
 
 ```python
+# src/py_sdd_toolkit/cli/runner/runner.py
     def _execute(self, request, context, registry) -> ExecutionResult[Any]:
         descriptor = registry.get(request.command)
         if request.wants_schema:
@@ -167,6 +187,7 @@ class CliRunner:
 **Montagem.** Só assinatura. Os streams são lidos de `sys` a cada chamada, e os bindings padrão são dois mapeamentos imutáveis, hoje vazios.
 
 ```python
+# src/py_sdd_toolkit/cli/runner/factory.py
 def build_cli_runner(
     mode: CliMode,
     *,
@@ -175,13 +196,30 @@ def build_cli_runner(
 ) -> CliRunner: ...
 ```
 
+O construtor recebe tudo pronto. É por ele que o teste troca o contexto e os streams.
+
+```python
+# src/py_sdd_toolkit/cli/runner/runner.py
+class CliRunner:
+    def __init__(
+        self,
+        *,
+        mode: CliMode,
+        context_factory: Callable[[], SharedContext],
+        io: CliIO,
+        human_bindings: Mapping[str, CliHumanCommandBinding],
+        agent_bindings: Mapping[str, CliAgentCommandBinding],
+    ) -> None: ...
+```
+
 Para detalhar: `_run_agent()`, `_read_human_request()`, `_read_agent_request()`, `_require_registry()` e `_build_schema_result()`.
 
 ## 6. Critérios de conclusão
 - [ ] O `command` do erro segue a tabela 4.2 da `SPEC.md` nos dois modos: `bootstrap`, `cli` ou `agent`, e o comando chamado.
 - [ ] Contexto sem `ActionRegistry` responde `bootstrap` e `INTERNAL_ERROR`.
-- [ ] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json` nem em erro.
+- [ ] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json`, em erro nem em `schema`.
 - [ ] Texto: sucesso em `stdout` e erro em `stderr`. JSON: tudo em `stdout`.
+- [ ] Sucesso que `stdout` não consegue codificar responde `INTERNAL_ERROR`, com o comando chamado e saída `3`.
 - [ ] Ação inexistente responde "Ação não registrada" sem ler `stdin`, mesmo com ele ilegível. Resolve o que a task 09 deixa pendente: até aqui, `stdin` é lido antes de consultar o registro, e o erro que sai é o da leitura.
 - [ ] `sdd_agent` com `stdin` fechado e sem `--input` continua executando a ação com `{}`, e `schema` continua respondendo.
 - [ ] Exceção em `parse_args` ou em `render` de um binding responde com o comando chamado.

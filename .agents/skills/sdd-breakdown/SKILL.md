@@ -64,6 +64,7 @@ Seções, sem repetir a `SPEC.md`:
 7. Critérios de conclusão: verificáveis por teste, incluindo os caminhos de falha; em `chore`, por comando ou inspeção.
 
 Snippets, para leitura humana:
+- Todo snippet começa com um comentário com o caminho completo do arquivo, desde a raiz do repositório (`# src/.../arquivo.py`).
 - Contratos: só assinaturas e campos que outra task ou camada usa, sem corpo.
 - Lógica central: corpo completo do que decide o comportamento da task (regra, algoritmo, ordem dos passos, tratamento de falha). Antes de cada bloco, 1 a 3 frases: o que faz, por que assim e o que acontece quando falha. Referência: ~40 linhas de lógica por task.
 - Fora: imports, docstrings, `__init__` que só guarda dependências, `__all__`, wiring, mensagens e conversões mecânicas.
