@@ -13,7 +13,6 @@ from conftest import CliRun, Outcome, RunCli
 from py_sdd_toolkit.application.context import SharedContext
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
-from py_sdd_toolkit.cli.router.streams.null_stdin import NullStdin
 from py_sdd_toolkit.main import main, main_agent
 
 _EXPECTED_ENVELOPE_KEYS = {
@@ -28,6 +27,16 @@ _EXPECTED_ENVELOPE_KEYS = {
     "error",
     "next_action",
 }
+
+class _UntouchableStdin(io.StringIO):
+    """Falha se alguém o consultar."""
+
+    def read(self, size: int | None = -1, /) -> str:
+        raise AssertionError("stdin.read() não deveria ter sido chamado.")
+
+    def isatty(self) -> bool:
+        raise AssertionError("stdin.isatty() não deveria ter sido chamado.")
+
 
 _Entrypoint = Callable[[Sequence[str]], int]
 
@@ -103,7 +112,7 @@ def test_main_agent_emits_json_stdout_without_blocking_stdin(
 ) -> None:
     stdout = io.StringIO()
     stderr = io.StringIO()
-    monkeypatch.setattr(sys, "stdin", NullStdin())
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
     monkeypatch.setattr(sys, "stdout", stdout)
     monkeypatch.setattr(sys, "stderr", stderr)
 
@@ -128,7 +137,7 @@ def test_main_entrypoints_handle_unexpected_bootstrap_failure(
     monkeypatch.setattr(
         "py_sdd_toolkit.cli.runner.factory.build_shared_context", broken_create
     )
-    monkeypatch.setattr(sys, "stdin", NullStdin())
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
 
     text_stdout = io.StringIO()
     text_stderr = io.StringIO()
@@ -538,3 +547,36 @@ def test_unknown_action_with_arguments_is_reported_as_unregistered(run_cli: RunC
 
     assert (result.exit_code, result.stdout) == (1, "")
     assert "Ação não registrada: 'nao_existe'" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        pytest.param(["nao_existe"], id="acao"),
+        pytest.param(["schema", "nao_existe"], id="schema"),
+    ],
+)
+def test_agent_reports_unknown_action_without_reading_stdin(
+    run_cli: RunCli, argv: list[str]
+) -> None:
+    result = run_cli(main_agent, argv, stdin=_UntouchableStdin())
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    payload = json.loads(result.stdout)
+    assert (payload["status"], payload["command"]) == ("blocked", "nao_existe")
+    assert payload["error"]["code"] == ErrorCode.INVALID_ARGUMENT.value
+    assert payload["error"]["message"] == "Ação não registrada: 'nao_existe'."
+
+
+def test_agent_schema_request_answers_without_reading_stdin_or_building_use_case(
+    run_cli: RunCli,
+) -> None:
+    result = run_cli(
+        main_agent,
+        ["schema", "demo"],
+        stdin=_UntouchableStdin(),
+        composition_error=RuntimeError("o caso de uso não deveria ter sido montado"),
+    )
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert json.loads(result.stdout)["data"]["action"] == "demo"

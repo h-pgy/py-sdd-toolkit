@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_08_composer_e_registro/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_10_roteiro_unico_da_cli/TASK.md
 """Fábrica composicional de CliRunner por modo CLI."""
 
 from collections.abc import Callable, Mapping
@@ -14,6 +15,7 @@ from py_sdd_toolkit.application.error_handling.exceptions import (
 )
 from py_sdd_toolkit.application.registry.actions.input_validator import ActionInputValidator
 from py_sdd_toolkit.cli.models import CliMode
+from py_sdd_toolkit.cli.parser.models import CliAgentCommandBinding, CliHumanCommandBinding
 from py_sdd_toolkit.cli.router import CliRouter, CliRouterFactory
 from py_sdd_toolkit.cli.runner.error_handler import CliBootstrapErrorHandler
 from py_sdd_toolkit.cli.runner.io_factories import DEFAULT_MODE_SPECS
@@ -22,7 +24,20 @@ from py_sdd_toolkit.cli.runner.ports import (
     CliBootstrapErrorHandlerProtocol,
     CliRunnerProtocol,
 )
-from py_sdd_toolkit.cli.runner.runner import CliRunner
+from py_sdd_toolkit.cli.runner.runner import CliRunner, _OldCliRunner
+
+HUMAN_BINDINGS: Mapping[str, CliHumanCommandBinding] = MappingProxyType({})
+AGENT_BINDINGS: Mapping[str, CliAgentCommandBinding] = MappingProxyType({})
+
+
+def build_cli_runner(
+    mode: CliMode,
+    *,
+    human_bindings: Mapping[str, CliHumanCommandBinding] = HUMAN_BINDINGS,
+    agent_bindings: Mapping[str, CliAgentCommandBinding] = AGENT_BINDINGS,
+) -> CliRunner:
+    """Monta o `CliRunner` de um modo com os streams do processo."""
+    raise NotImplementedError
 
 
 class CliRunnerFactory:
@@ -50,7 +65,7 @@ class CliRunnerFactory:
                 code=ErrorCode.INVALID_ARGUMENT,
                 message=f"Modo CLI não suportado: {mode.value}.",
             )
-        return CliRunner(
+        return _OldCliRunner(
             mode=mode,
             router_factory=self._router_factory,
             io_factory=spec.io_factory,

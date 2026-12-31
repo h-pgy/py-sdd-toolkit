@@ -27,15 +27,7 @@ def test_cli_mode_and_status_to_exit_code_are_immutable_and_exhaustive() -> None
         mutable_mapping[ResultStatus.OK] = 99
 
 
-def test_cli_models_facade_exports_and_cli_layer_boundaries() -> None:
-    expected_cli_models: dict[str, object] = {
-        "CliMode": CliMode,
-        "STATUS_TO_EXIT_CODE": STATUS_TO_EXIT_CODE,
-    }
-    assert set(expected_cli_models.keys()).issubset(set(cli_pkg.__all__))
-    for name, expected_obj in expected_cli_models.items():
-        assert getattr(cli_pkg, name, None) is expected_obj
-
+def test_cli_layer_boundaries() -> None:
     cli_dir = Path(cli_pkg.__file__ or "").parent
     py_files = sorted(cli_dir.rglob("*.py"))
     assert py_files

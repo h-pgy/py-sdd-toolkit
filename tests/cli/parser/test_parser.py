@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 
-import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.parser as parser_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.results.execution import ExecutionResult
@@ -16,7 +15,6 @@ from py_sdd_toolkit.cli.parser.argv import AgentArgvParser, parse_human_argv
 from py_sdd_toolkit.cli.parser.models import (
     AgentInvocation,
     CliAgentCommandBinding,
-    CliCommandBindingProtocol,
     CliHumanCommandBinding,
     HumanInvocation,
 )
@@ -24,7 +22,7 @@ from py_sdd_toolkit.cli.parser.stdin import AgentPayloadReader
 
 
 def test_cli_human_command_binding_defaults_custom_callables_and_immutability() -> None:
-    binding_a: CliCommandBindingProtocol[Sequence[str]] = CliHumanCommandBinding(action="status")
+    binding_a = CliHumanCommandBinding(action="status")
     binding_b = CliHumanCommandBinding(action="status")
 
     assert binding_a.action == "status"
@@ -55,7 +53,7 @@ def test_cli_human_command_binding_defaults_custom_callables_and_immutability() 
 
 
 def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() -> None:
-    binding_a: CliCommandBindingProtocol[str] = CliAgentCommandBinding(action="status")
+    binding_a = CliAgentCommandBinding(action="status")
     binding_b = CliAgentCommandBinding(action="status")
 
     assert binding_a.action == "status"
@@ -93,13 +91,9 @@ def test_cli_agent_command_binding_defaults_custom_callables_and_immutability() 
 
 
 def test_cli_parser_public_facade_exports_all_contracts() -> None:
-    expected_bindings: dict[str, object] = {
-        "CliAgentCommandBinding": CliAgentCommandBinding,
-        "CliCommandBindingProtocol": CliCommandBindingProtocol,
-        "CliHumanCommandBinding": CliHumanCommandBinding,
-    }
     expected_parser: dict[str, object] = {
-        **expected_bindings,
+        "CliAgentCommandBinding": CliAgentCommandBinding,
+        "CliHumanCommandBinding": CliHumanCommandBinding,
         "AgentArgvParser": AgentArgvParser,
         "AgentInvocation": AgentInvocation,
         "AgentPayloadReader": AgentPayloadReader,
@@ -107,7 +101,5 @@ def test_cli_parser_public_facade_exports_all_contracts() -> None:
         "parse_human_argv": parse_human_argv,
     }
     assert set(parser_pkg.__all__) == set(expected_parser)
-    assert set(expected_bindings).issubset(set(cli_pkg.__all__))
-    for pkg, expected in ((parser_pkg, expected_parser), (cli_pkg, expected_bindings)):
-        for name, expected_obj in expected.items():
-            assert getattr(pkg, name, None) is expected_obj
+    for name, expected_obj in expected_parser.items():
+        assert getattr(parser_pkg, name, None) is expected_obj

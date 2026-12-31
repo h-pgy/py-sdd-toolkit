@@ -6,7 +6,6 @@ from typing import Any, ClassVar
 import pytest
 from pydantic import BaseModel, ValidationError
 
-import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.formatters as formatters_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -24,9 +23,9 @@ from py_sdd_toolkit.cli.formatters.models import (
     SCHEMA_VERSION,
     FormattedNextAction,
     JsonEnvelope,
-    ResultFormatterProtocol,
 )
 from py_sdd_toolkit.cli.formatters.next_action import NextActionFormatter
+from py_sdd_toolkit.cli.formatters.protocols import ResultFormatterProtocol
 from py_sdd_toolkit.cli.models import CliMode
 from py_sdd_toolkit.cli.utils.json import serialize_json
 
@@ -450,7 +449,6 @@ def test_cli_formatters_public_facade_exports_all_contracts() -> None:
         "NextActionFormatter": NextActionFormatter,
         "ResultFormatterProtocol": ResultFormatterProtocol,
     }
-    for pkg in (formatters_pkg, cli_pkg):
-        assert set(expected_formatters.keys()).issubset(set(pkg.__all__))
-        for name, expected_obj in expected_formatters.items():
-            assert getattr(pkg, name, None) is expected_obj
+    assert set(expected_formatters.keys()).issubset(set(formatters_pkg.__all__))
+    for name, expected_obj in expected_formatters.items():
+        assert getattr(formatters_pkg, name, None) is expected_obj

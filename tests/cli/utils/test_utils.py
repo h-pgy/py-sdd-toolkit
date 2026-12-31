@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-import py_sdd_toolkit.cli as cli_pkg
 import py_sdd_toolkit.cli.utils as utils_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.cli.utils.exit_code import resolve_exit_code
@@ -110,7 +109,6 @@ def test_cli_utils_public_facade_exports_all_contracts() -> None:
         "resolve_exit_code": resolve_exit_code,
         "serialize_json": serialize_json,
     }
-    for pkg in (utils_pkg, cli_pkg):
-        assert set(expected_utils.keys()).issubset(set(pkg.__all__))
-        for name, expected_obj in expected_utils.items():
-            assert getattr(pkg, name, None) is expected_obj
+    assert set(expected_utils.keys()).issubset(set(utils_pkg.__all__))
+    for name, expected_obj in expected_utils.items():
+        assert getattr(utils_pkg, name, None) is expected_obj

@@ -1,3 +1,6 @@
+import io
+from typing import TextIO
+
 import pytest
 
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
@@ -5,10 +8,10 @@ from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionEr
 from py_sdd_toolkit.cli.parser.stdin import AgentPayloadReader
 
 
-class _UntouchableStdin:
+class _UntouchableStdin(io.StringIO):
     """Falha se alguém o consultar."""
 
-    def read(self, size: int = -1) -> str:
+    def read(self, size: int | None = -1, /) -> str:
         raise AssertionError("stdin.read() não deveria ter sido chamado.")
 
     def isatty(self) -> bool:
@@ -22,27 +25,11 @@ class _TerminalStdin(_UntouchableStdin):
         return True
 
 
-class _PipeStdin:
-    """Pipe com um conteúdo fixo."""
-
-    def __init__(self, content: str) -> None:
-        self._content = content
-
-    def read(self, size: int = -1) -> str:
-        return self._content if size < 0 else self._content[:size]
-
-    def isatty(self) -> bool:
-        return False
-
-
-class _BrokenStdin:
+class _BrokenStdin(io.StringIO):
     """Pipe cuja leitura falha no sistema."""
 
-    def read(self, size: int = -1) -> str:
+    def read(self, size: int | None = -1, /) -> str:
         raise OSError("falha de leitura")
-
-    def isatty(self) -> bool:
-        return False
 
 
 @pytest.mark.parametrize(
@@ -51,15 +38,15 @@ class _BrokenStdin:
         pytest.param('{"k": 1}', _UntouchableStdin(), '{"k": 1}', id="input"),
         pytest.param("", _UntouchableStdin(), "", id="input_vazio"),
         pytest.param('{"k": 1}', None, '{"k": 1}', id="input_com_stdin_fechado"),
-        pytest.param(None, _PipeStdin('{"origem": "pipe"}'), '{"origem": "pipe"}', id="pipe"),
-        pytest.param(None, _PipeStdin("   \n\t "), "{}", id="pipe_em_branco"),
+        pytest.param(None, io.StringIO('{"origem": "pipe"}'), '{"origem": "pipe"}', id="pipe"),
+        pytest.param(None, io.StringIO("   \n\t "), "{}", id="pipe_em_branco"),
         pytest.param(None, _TerminalStdin(), "{}", id="terminal"),
         pytest.param(None, None, "{}", id="stdin_fechado"),
     ],
 )
 def test_payload_follows_precedence(
     raw_input: str | None,
-    stdin: _UntouchableStdin | _PipeStdin | None,
+    stdin: TextIO | None,
     payload: str,
 ) -> None:
     assert AgentPayloadReader(stdin).read(raw_input) == payload
