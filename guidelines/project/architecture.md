@@ -20,8 +20,8 @@ O pacote tem duas partes. As skills `sdd-*`, os templates e as guidelines, em `r
 | `sdd_agent <acao> [--input <json>]` | JSON | JSON |
 | `sdd_agent schema <acao>` ou `sdd_agent <acao> --schema` | Nenhuma | JSON, com o schema da entrada em `data` |
 
-- `sdd_agent` nunca espera interação. A entrada vem de `--input`; sem ele, do pipe; sem os dois, é `{}`.
-- Entrada ruim responde `INVALID_ARGUMENT`, com exit code `1`. Vale para JSON inválido, `stdin` fechado ou com bytes inválidos e argumentos em ação sem binding no `sdd`.
+- `sdd_agent` nunca espera interação. A entrada vem de `--input`; sem ele, do pipe; sem os dois, é `{}`. `stdin` fechado conta como sem pipe: vale `{}`.
+- Entrada ruim responde `INVALID_ARGUMENT`, com exit code `1`. Vale para JSON inválido, `stdin` com bytes inválidos ou com falha na leitura e argumentos em ação sem binding no `sdd`.
 
 ### Resposta
 

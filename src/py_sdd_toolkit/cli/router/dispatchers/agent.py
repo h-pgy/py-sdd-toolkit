@@ -9,17 +9,15 @@ from typing import Any
 
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.application.results.execution import ExecutionResult
-from py_sdd_toolkit.cli.parser.agent import CliAgentCommandBinding
-from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
-from py_sdd_toolkit.cli.router.executor import CliActionExecutor
-from py_sdd_toolkit.cli.router.models import (
-    AgentActionInvocation,
+from py_sdd_toolkit.cli.parser.argv import AgentArgvParser
+from py_sdd_toolkit.cli.parser.models import (
     AgentInvocation,
-    AgentSchemaRequest,
+    CliAgentCommandBinding,
+    CliCommandBindingProtocol,
 )
-from py_sdd_toolkit.cli.router.parsers.agent import AgentArgvParser
+from py_sdd_toolkit.cli.parser.stdin import AgentPayloadReader
+from py_sdd_toolkit.cli.router.executor import CliActionExecutor
 from py_sdd_toolkit.cli.router.ports import CliModeDispatcherProtocol, CliResultEmitterProtocol
-from py_sdd_toolkit.cli.router.streams.agent_stdin import AgentStdinResolver
 from py_sdd_toolkit.cli.router.streams.models import CliIO
 
 
@@ -35,7 +33,6 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
     ) -> None:
         self._executor = executor
         self._argv_parser = AgentArgvParser()
-        self._stdin_resolver = AgentStdinResolver()
         self._emitter = emitter
         self._bindings: dict[str, CliCommandBindingProtocol[str]] = (
             dict(bindings) if bindings is not None else {}
@@ -47,13 +44,13 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
     def _dispatch(self, argv: Sequence[str], io: CliIO) -> int:
         invocation: AgentInvocation | None = None
         try:
-            invocation = self._argv_parser(argv)
+            invocation = self._argv_parser.parse(argv)
             return self._solve_invocation(invocation, io)
         except Exception as exc:
             return self._emit_error(invocation, exc, io)
 
     def _solve_invocation(self, invocation: AgentInvocation, io: CliIO) -> int:
-        if isinstance(invocation, AgentSchemaRequest):
+        if invocation.wants_schema:
             return self._dispatch_schema(invocation.action, io)
         return self._dispatch_action(invocation, io)
 
@@ -66,8 +63,8 @@ class AgentModeDispatcher(CliModeDispatcherProtocol):
         )
         return self._emitter.emit_result(result, io=io)
 
-    def _dispatch_action(self, invocation: AgentActionInvocation, io: CliIO) -> int:
-        raw_payload = self._stdin_resolver(invocation.raw_input, io.stdin)
+    def _dispatch_action(self, invocation: AgentInvocation, io: CliIO) -> int:
+        raw_payload = AgentPayloadReader(io.stdin).read(invocation.raw_input)
         binding = self._resolve_binding(invocation.action)
         result = self._executor(invocation.action, raw_payload, binding)
         return self._emitter.emit_result(result, io=io, renderer=binding.render)

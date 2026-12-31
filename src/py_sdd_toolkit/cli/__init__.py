@@ -1,4 +1,5 @@
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_04_resposta_de_erro_unica/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_09_leitura_da_entrada/TASK.md
 """Fachada pública da camada CLI do py-sdd-toolkit."""
 
 from py_sdd_toolkit.cli.formatters import (
@@ -12,17 +13,15 @@ from py_sdd_toolkit.cli.formatters import (
 )
 from py_sdd_toolkit.cli.models import STATUS_TO_EXIT_CODE, CliMode
 from py_sdd_toolkit.cli.parser import (
+    AgentArgvParser,
+    AgentInvocation,
     CliAgentCommandBinding,
     CliCommandBindingProtocol,
     CliHumanCommandBinding,
+    HumanInvocation,
 )
 from py_sdd_toolkit.cli.router import (
-    AgentActionInvocation,
-    AgentArgvParser,
-    AgentInvocation,
     AgentModeDispatcher,
-    AgentSchemaRequest,
-    AgentStdinResolver,
     CliActionExecutor,
     CliIO,
     CliModeDispatcherProtocol,
@@ -30,17 +29,13 @@ from py_sdd_toolkit.cli.router import (
     CliResultEmitterProtocol,
     CliRouter,
     CliRouterFactory,
-    HumanArgvParser,
-    HumanInvocation,
     HumanModeDispatcher,
     NoOpOutputWriter,
     NullOutputStream,
     NullStdin,
     OutputStreamPort,
-    PassthroughStdinResolver,
     StderrWriter,
     StdinPort,
-    StdinResolverProtocol,
     StdoutWriter,
     StreamWriterProtocol,
 )
@@ -65,12 +60,9 @@ __all__ = [
     "DEFAULT_MODE_SPECS",
     "SCHEMA_VERSION",
     "STATUS_TO_EXIT_CODE",
-    "AgentActionInvocation",
     "AgentArgvParser",
     "AgentInvocation",
     "AgentModeDispatcher",
-    "AgentSchemaRequest",
-    "AgentStdinResolver",
     "CliActionExecutor",
     "CliAgentCommandBinding",
     "CliBootstrapErrorHandler",
@@ -89,7 +81,6 @@ __all__ = [
     "CliRunnerFactory",
     "CliRunnerProtocol",
     "FormattedNextAction",
-    "HumanArgvParser",
     "HumanInvocation",
     "HumanModeDispatcher",
     "HumanResultFormatter",
@@ -100,11 +91,9 @@ __all__ = [
     "NullOutputStream",
     "NullStdin",
     "OutputStreamPort",
-    "PassthroughStdinResolver",
     "ResultFormatterProtocol",
     "StderrWriter",
     "StdinPort",
-    "StdinResolverProtocol",
     "StdoutWriter",
     "StreamWriterProtocol",
     "build_agent_io",

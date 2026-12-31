@@ -1,7 +1,7 @@
 ---
 status: draft
 task_type: task
-spec_version: 3
+spec_version: 5
 depends_on:
   - 00_04_08_composer_e_registro
   - 00_04_09_leitura_da_entrada
@@ -10,6 +10,10 @@ allowed_existing_files:
   - src/py_sdd_toolkit/main.py
   - src/py_sdd_toolkit/cli/__init__.py
   - src/py_sdd_toolkit/cli/models.py
+  - src/py_sdd_toolkit/cli/formatters/__init__.py
+  - src/py_sdd_toolkit/cli/formatters/models.py
+  - src/py_sdd_toolkit/cli/parser/__init__.py
+  - src/py_sdd_toolkit/cli/parser/models.py
   - src/py_sdd_toolkit/cli/parser/stdin.py
   - src/py_sdd_toolkit/cli/router/**
   - src/py_sdd_toolkit/cli/runner/**
@@ -23,13 +27,18 @@ allowed_existing_files:
 ## 1. Objetivo
 Juntar os dois roteiros em um só, dentro do `CliRunner`, com a escolha entre `sdd` e `sdd_agent` à vista e um ponto de captura (decisão B da `IDEACAO.md`). `cli/router/` sai inteiro, a fachada `cli/__init__.py` fica vazia e o aviso de transição sai do `architecture.md`.
 
+Os dois `Protocol` que estão em `models.py` também se resolvem aqui:
+- `CliCommandBindingProtocol` sai. Ele só existe para o `CliActionExecutor` atender os dois modos, e o roteiro novo recebe `CliHumanCommandBinding` e `CliAgentCommandBinding` direto.
+- `ResultFormatterProtocol` fica, porque tem duas implementações, e vai para `formatters/protocols.py`, o lugar do padrão.
+
 A unidade é a borda `cli/`. É a maior task da spec: dividi-la faria o roteiro antigo e o novo conviverem.
 
 ## 2. Código relacionado
 - `src/py_sdd_toolkit/cli/router/dispatchers/human.py` e `agent.py`: os dois roteiros a juntar.
 - `src/py_sdd_toolkit/cli/router/executor.py`: registro, validação da entrada e execução.
 - `src/py_sdd_toolkit/cli/runner/factory.py`: `CliRunnerFactory`, que vira `build_cli_runner()`.
-- `src/py_sdd_toolkit/cli/formatters/error.py`, `cli/parser/argv.py` e `cli/parser/stdin.py`: das tasks 04 e 09, usados como estão.
+- `src/py_sdd_toolkit/cli/formatters/error.py` e `cli/parser/argv.py`: das tasks 04 e 09, usados como estão.
+- `src/py_sdd_toolkit/cli/parser/stdin.py`: da task 09. Só o tipo do stream muda; a leitura fica igual.
 
 ## 3. Arquivos
 ```text
@@ -38,8 +47,15 @@ src/py_sdd_toolkit/
 ├── main.py                # [A] build_cli_runner(modo).run(argv)
 └── cli/
     ├── __init__.py        # [A] fica vazio
-    ├── models.py          # [A] recebe CliIO, com os três streams obrigatórios
-    ├── parser/stdin.py    # [A] StdinPort vira TextIO
+    ├── models.py          # [A] recebe CliIO, com os três streams obrigatórios; stdin aceita None
+    ├── formatters/
+    │   ├── __init__.py    # [A] só o import do protocolo
+    │   ├── models.py      # [A] sai ResultFormatterProtocol
+    │   └── protocols.py   # [C] ResultFormatterProtocol, sem mudança
+    ├── parser/
+    │   ├── __init__.py    # [A] sai CliCommandBindingProtocol
+    │   ├── models.py      # [A] sai CliCommandBindingProtocol; import de ResultFormatterProtocol
+    │   └── stdin.py       # [A] StdinPort | None vira TextIO | None; o import deixa de ser só de tipagem
     ├── router/            # [D] inteiro
     └── runner/
         ├── __init__.py    # [A] exporta CliRunner e build_cli_runner
@@ -51,7 +67,8 @@ tests/
 ├── conftest.py            # [A] só se a troca do contexto precisar
 ├── test_main.py           # [A] NullStdin vira StringIO; nenhuma asserção muda
 └── cli/
-    ├── test_models.py, formatters/, parser/, utils/   # [A] sai a verificação da fachada de cli/
+    ├── test_models.py, formatters/, parser/, utils/   # [A] sai a verificação da fachada de cli/;
+    │                                                  #     formatters/ e parser/: ver a seção 4
     ├── router/                 # [D] ver a seção 4
     └── runner/test_runner.py   # [A] reescrito para o CliRunner novo
 ```
@@ -64,8 +81,21 @@ tests/
   - `schema` de ação inexistente.
 - `test_runner.py`: saem os testes de `CliModeSpec`, de `CliBootstrapErrorHandler`, dos protocolos, dos modos avulsos e do `__call__` que só repassa (`test_runner_protocols_and_thin_call_delegation`). Fica, reescrito, o do contexto sem `ActionRegistry`.
 - Os testes de fachada de `cli/` perdem as linhas sobre `cli`. As das unidades continuam.
+- `test_parser.py`: sai `CliCommandBindingProtocol`, da fachada esperada de `parser/` e da anotação dos dois testes de binding. As outras asserções não mudam.
+- `test_formatters.py`: `ResultFormatterProtocol` passa a ser importado de `formatters/protocols.py`.
+- `test_stdin.py`: os `stdin` falsos passam a ser `TextIO` (por exemplo, herdando de `io.StringIO`), para o `mypy` aceitar. Casos e asserções não mudam.
 
 ## 5. Snippets
+
+**Streams.** Sem valor padrão, porque quem monta sempre passa os três. `stdin` é `None` quando o processo começa com ele fechado, e `AgentPayloadReader` trata isso como sem entrada (task 09). O tipo diz isso para ninguém ler `stdin` sem conferir.
+
+```python
+@dataclass(frozen=True)
+class CliIO:
+    stdin: TextIO | None   # None: stdin fechado
+    stdout: TextIO
+    stderr: TextIO
+```
 
 **Pedido.** O que cada modo entrega ao passo comum. O payload é lido só depois de o comando ser conhecido e existir no registro, para o erro sair com o nome certo e ação inexistente não esperar `stdin`.
 
@@ -153,13 +183,15 @@ Para detalhar: `_run_agent()`, `_read_human_request()`, `_read_agent_request()`,
 - [ ] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json` nem em erro.
 - [ ] Texto: sucesso em `stdout` e erro em `stderr`. JSON: tudo em `stdout`.
 - [ ] Ação inexistente responde "Ação não registrada" sem ler `stdin`, mesmo com ele ilegível. Resolve o que a task 09 deixa pendente: até aqui, `stdin` é lido antes de consultar o registro, e o erro que sai é o da leitura.
+- [ ] `sdd_agent` com `stdin` fechado e sem `--input` continua executando a ação com `{}`, e `schema` continua respondendo.
 - [ ] Exceção em `parse_args` ou em `render` de um binding responde com o comando chamado.
 - [ ] `grep -rn "except " src/py_sdd_toolkit/cli` só acha o `CliRunner` e `parser/stdin.py`, que troca um erro por outro e não monta resposta.
 - [ ] `cli/router/` e `tests/cli/router/` não existem, `cli/__init__.py` está vazio e `tests/` espelha `src/`.
+- [ ] `CliCommandBindingProtocol` não existe em `src/` nem em `tests/`, e `grep -rnE "\(Protocol[\[)]" src/py_sdd_toolkit/cli` só acha `ResultFormatterProtocol`, em `formatters/protocols.py`.
 - [ ] Nenhum nome da tabela 3.3 da `IDEACAO.md` que sai existe em `src/`.
 - [ ] O aviso de transição saiu do `architecture.md`, e o documento bate com o código.
 - [ ] Todo `# sdd-task:` de `src/` está no topo, sem repetição e com caminho que existe.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não mudaram desde a `base_commit`.
+- [ ] Os testes das tasks 02 e 09 em `test_main.py` passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não mudaram desde a `base_commit`.
 
 ## 7. A conferir
 - Ação inexistente com `stdin` ilegível responde "Ação não registrada", porque o registro é consultado antes da leitura.

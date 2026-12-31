@@ -8,14 +8,15 @@ from collections.abc import Mapping, Sequence
 from py_sdd_toolkit.application.error_handling.codes import ErrorCode
 from py_sdd_toolkit.application.error_handling.exceptions import BlockedActionError
 from py_sdd_toolkit.cli.formatters.models import ResultFormatterProtocol
-from py_sdd_toolkit.cli.parser.human import CliHumanCommandBinding
-from py_sdd_toolkit.cli.parser.models import CliCommandBindingProtocol
+from py_sdd_toolkit.cli.parser.argv import parse_human_argv
+from py_sdd_toolkit.cli.parser.models import (
+    CliCommandBindingProtocol,
+    CliHumanCommandBinding,
+    HumanInvocation,
+)
 from py_sdd_toolkit.cli.router.executor import CliActionExecutor
-from py_sdd_toolkit.cli.router.models import HumanInvocation
-from py_sdd_toolkit.cli.router.parsers.human import HumanArgvParser
 from py_sdd_toolkit.cli.router.ports import CliModeDispatcherProtocol, CliResultEmitterProtocol
 from py_sdd_toolkit.cli.router.streams.models import CliIO
-from py_sdd_toolkit.cli.router.streams.passthrough_stdin import PassthroughStdinResolver
 
 
 class HumanModeDispatcher(CliModeDispatcherProtocol):
@@ -30,8 +31,6 @@ class HumanModeDispatcher(CliModeDispatcherProtocol):
         bindings: Mapping[str, CliCommandBindingProtocol[Sequence[str]]] | None = None,
     ) -> None:
         self._executor = executor
-        self._argv_parser = HumanArgvParser()
-        self._stdin_resolver = PassthroughStdinResolver[Sequence[str]]()
         self._human_emitter = human_emitter
         self._json_emitter = json_emitter
         self._bindings: dict[str, CliCommandBindingProtocol[Sequence[str]]] = (
@@ -42,7 +41,7 @@ class HumanModeDispatcher(CliModeDispatcherProtocol):
         return self._dispatch(argv, io)
 
     def _dispatch(self, argv: Sequence[str], io: CliIO) -> int:
-        invocation = self._argv_parser(argv)
+        invocation = parse_human_argv(argv)
         emitter = self._select_emitter(invocation.as_json)
         try:
             return self._dispatch_invocation(invocation, emitter, io)
@@ -56,9 +55,8 @@ class HumanModeDispatcher(CliModeDispatcherProtocol):
         io: CliIO,
     ) -> int:
         action = self._require_action(invocation)
-        resolved_args = self._stdin_resolver(invocation.args, io.stdin)
         binding = self._resolve_binding(action)
-        result = self._executor(action, resolved_args, binding)
+        result = self._executor(action, invocation.args, binding)
         renderer = self._resolve_renderer(invocation.as_json, binding)
         return emitter.emit_result(result, io=io, renderer=renderer)
 

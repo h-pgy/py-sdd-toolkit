@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 5
 depends_on:
@@ -251,16 +251,16 @@ def keep_payload(raw_payload: str) -> str | Mapping[str, Any]:
 Para detalhar: `_invalid()`, em `parser/argv.py`, e `_unreadable_stdin()`, em `parser/stdin.py`. As duas só montam o `BlockedActionError` com `INVALID_ARGUMENT`.
 
 ## 6. Critérios de conclusão
-- [ ] `--json` vale em qualquer posição, e os outros argumentos chegam na ordem.
-- [ ] Os formatos do `sdd_agent` e os erros de hoje continuam iguais, com `command` igual a `agent` nos erros.
-- [ ] A ordem `--input`, pipe, `{}` se mantém. Com `--input`, `stdin` não é lido.
-- [ ] Pela `main_agent`, `stdin` fechado e sem `--input` executa a ação com `{}`, com exit code `0` e `stderr` vazio.
-- [ ] Pela `main_agent`, bytes inválidos respondem `INVALID_ARGUMENT`, com o comando chamado, exit code `1` e `stderr` vazio. Os bytes inválidos são testados com o stream em `errors="strict"` e em `errors="surrogateescape"`, o do locale `C`.
-- [ ] Pela `main`, argumento em ação sem binding responde `INVALID_ARGUMENT` e exit code `1`. Sem argumento, a ação roda.
-- [ ] `schema` funciona com `stdin` fechado.
-- [ ] Em `cli/parser/`, as invocações e os bindings estão em `models.py`, que não tem função, e `human.py` e `agent.py` não existem.
-- [ ] O `architecture.md` não cita mais `stdin` fechado como entrada ruim e diz que ele vale como `{}`.
-- [ ] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] `--json` vale em qualquer posição, e os outros argumentos chegam na ordem.
+- [x] Os formatos do `sdd_agent` e os erros de hoje continuam iguais, com `command` igual a `agent` nos erros.
+- [x] A ordem `--input`, pipe, `{}` se mantém. Com `--input`, `stdin` não é lido.
+- [x] Pela `main_agent`, `stdin` fechado e sem `--input` executa a ação com `{}`, com exit code `0` e `stderr` vazio.
+- [x] Pela `main_agent`, bytes inválidos respondem `INVALID_ARGUMENT`, com o comando chamado, exit code `1` e `stderr` vazio. Os bytes inválidos são testados com o stream em `errors="strict"` e em `errors="surrogateescape"`, o do locale `C`.
+- [x] Pela `main`, argumento em ação sem binding responde `INVALID_ARGUMENT` e exit code `1`. Sem argumento, a ação roda.
+- [x] `schema` funciona com `stdin` fechado.
+- [x] Em `cli/parser/`, as invocações e os bindings estão em `models.py`, que não tem função, e `human.py` e `agent.py` não existem.
+- [x] O `architecture.md` não cita mais `stdin` fechado como entrada ruim e diz que ele vale como `{}`.
+- [x] Os testes da task 02 passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
 ## 7. A conferir
 Ação inexistente com bytes inválidos em `stdin` ainda responde o erro da leitura, e não "Ação não registrada". A task 10 resolve, ao consultar o registro antes de ler.
