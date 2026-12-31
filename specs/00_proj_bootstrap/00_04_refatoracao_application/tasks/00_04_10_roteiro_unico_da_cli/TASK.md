@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 task_type: task
 spec_version: 5
 depends_on:
@@ -215,21 +215,21 @@ class CliRunner:
 Para detalhar: `_run_agent()`, `_read_human_request()`, `_read_agent_request()`, `_require_registry()` e `_build_schema_result()`.
 
 ## 6. Critérios de conclusão
-- [ ] O `command` do erro segue a tabela 4.2 da `SPEC.md` nos dois modos: `bootstrap`, `cli` ou `agent`, e o comando chamado.
-- [ ] Contexto sem `ActionRegistry` responde `bootstrap` e `INTERNAL_ERROR`.
-- [ ] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json`, em erro nem em `schema`.
-- [ ] Texto: sucesso em `stdout` e erro em `stderr`. JSON: tudo em `stdout`.
-- [ ] Sucesso que `stdout` não consegue codificar responde `INTERNAL_ERROR`, com o comando chamado e saída `3`.
-- [ ] Ação inexistente responde "Ação não registrada" sem ler `stdin`, mesmo com ele ilegível. Resolve o que a task 09 deixa pendente: até aqui, `stdin` é lido antes de consultar o registro, e o erro que sai é o da leitura.
-- [ ] `sdd_agent` com `stdin` fechado e sem `--input` continua executando a ação com `{}`, e `schema` continua respondendo.
-- [ ] Exceção em `parse_args` ou em `render` de um binding responde com o comando chamado.
-- [ ] `grep -rn "except " src/py_sdd_toolkit/cli` só acha o `CliRunner` e `parser/stdin.py`, que troca um erro por outro e não monta resposta.
-- [ ] `cli/router/` e `tests/cli/router/` não existem, `cli/__init__.py` está vazio e `tests/` espelha `src/`.
-- [ ] `CliCommandBindingProtocol` não existe em `src/` nem em `tests/`, e `grep -rnE "\(Protocol[\[)]" src/py_sdd_toolkit/cli` só acha `ResultFormatterProtocol`, em `formatters/protocols.py`.
-- [ ] Nenhum nome da tabela 3.3 da `IDEACAO.md` que sai existe em `src/`.
-- [ ] O aviso de transição saiu do `architecture.md`, e o documento bate com o código.
-- [ ] Todo `# sdd-task:` de `src/` está no topo, sem repetição e com caminho que existe.
-- [ ] Os testes das tasks 02 e 09 em `test_main.py` passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não mudaram desde a `base_commit`.
+- [x] O `command` do erro segue a tabela 4.2 da `SPEC.md` nos dois modos: `bootstrap`, `cli` ou `agent`, e o comando chamado.
+- [x] Contexto sem `ActionRegistry` responde `bootstrap` e `INTERNAL_ERROR`.
+- [x] Bindings próprios valem nos dois modos. `render` próprio não é usado em `--json`, em erro nem em `schema`.
+- [x] Texto: sucesso em `stdout` e erro em `stderr`. JSON: tudo em `stdout`.
+- [x] Sucesso que `stdout` não consegue codificar responde `INTERNAL_ERROR`, com o comando chamado e saída `3`.
+- [x] Ação inexistente responde "Ação não registrada" sem ler `stdin`, mesmo com ele ilegível. Resolve o que a task 09 deixa pendente: até aqui, `stdin` é lido antes de consultar o registro, e o erro que sai é o da leitura.
+- [x] `sdd_agent` com `stdin` fechado e sem `--input` continua executando a ação com `{}`, e `schema` continua respondendo.
+- [x] Exceção em `parse_args` ou em `render` de um binding responde com o comando chamado.
+- [x] `grep -rn "except " src/py_sdd_toolkit/cli` só acha o `CliRunner` e `parser/stdin.py`, que troca um erro por outro e não monta resposta.
+- [x] `cli/router/` e `tests/cli/router/` não existem, `cli/__init__.py` está vazio e `tests/` espelha `src/`.
+- [x] `CliCommandBindingProtocol` não existe em `src/` nem em `tests/`, e `grep -rnE "\(Protocol[\[)]" src/py_sdd_toolkit/cli` só acha `ResultFormatterProtocol`, em `formatters/protocols.py`.
+- [x] Nenhum nome da tabela 3.3 da `IDEACAO.md` que sai existe em `src/`.
+- [x] O aviso de transição saiu do `architecture.md`, e o documento bate com o código.
+- [x] Todo `# sdd-task:` de `src/` está no topo, sem repetição e com caminho que existe.
+- [x] Os testes das tasks 02 e 09 em `test_main.py` passam sem mudar asserção. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não mudaram desde a `base_commit`.
 
 ## 7. A conferir
 - Ação inexistente com `stdin` ilegível responde "Ação não registrada", porque o registro é consultado antes da leitura.

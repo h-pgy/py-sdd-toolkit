@@ -1,7 +1,5 @@
 # Arquitetura do Projeto: py-sdd-toolkit
 
-> `src/` e `tests/` ainda estão em transição para os documentos do projeto (este e o `testing.md`), pela spec `00_04_refatoracao_application`. Em caso de diferença, valem os documentos.
-
 Estende [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md). Aqui fica só o que é próprio deste projeto.
 
 ## 1. O que o projeto é
@@ -54,7 +52,7 @@ O campo `command` de uma resposta de erro:
 | `parser/` | Lê `argv` e `stdin` de cada modo; guarda os tipos de binding por ação |
 | `formatters/` | Texto, envelope JSON e conversão de exceção em resposta |
 | `utils/` | Exit code, flags e JSON |
-| `models.py` | `CliMode` e a tabela de status para exit code |
+| `models.py` | `CliMode`, `CliIO` (os três streams da chamada) e a tabela de status para exit code |
 
 O roteiro é um só, e a escolha do modo fica à vista no começo do `CliRunner`:
 

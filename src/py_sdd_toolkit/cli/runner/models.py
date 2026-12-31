@@ -7,15 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from py_sdd_toolkit.cli.formatters.protocols import ResultFormatterProtocol
-from py_sdd_toolkit.cli.router.streams.models import CliIO
-
-
-@dataclass(frozen=True)
-class CliModeSpec:
-    """Especificação de streams e política de erro por modo CLI."""
-
-    io_factory: Callable[[], CliIO]
-    force_json_errors: bool = False
 
 
 @dataclass(frozen=True)
