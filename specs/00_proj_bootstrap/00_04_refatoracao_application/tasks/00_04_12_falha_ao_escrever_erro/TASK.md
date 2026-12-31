@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 task_type: bugfix
 spec_version: 5
 depends_on:
@@ -81,15 +81,15 @@ def escape_non_ascii(text: str) -> str:
 Para detalhar: a troca em `_respond` e a frase do `architecture.md`.
 
 ## 6. Critérios de conclusão
-- [ ] `stdout` em ASCII e ação inexistente, em `sdd --json` e em `sdd_agent`: um só envelope JSON válido, com `INTERNAL_ERROR`, o comando chamado e saída `3`.
-- [ ] Byte inválido no nome da ação, no `sdd_agent` com `stdout` em UTF-8: o mesmo, e `command` lido do JSON é igual ao nome recebido.
-- [ ] `Path` em `next_action.params` de um erro, no `sdd_agent`: o mesmo, com `next_action` vazio.
-- [ ] Nos três casos, `stderr` traz o erro original.
-- [ ] `escape_non_ascii` não muda texto ASCII, e `json.loads` recupera acento, emoji e byte inválido.
-- [ ] Erro que pode ser escrito responde como antes, com acentos legíveis. As asserções dos testes que já existem não mudam, fora a da seção 4.
-- [ ] Em `cli/runner/`, só `_respond` e `_write_error` têm `except`.
-- [ ] A seção 2 do `architecture.md` diz o que acontece quando a resposta de erro não pode ser escrita.
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] `stdout` em ASCII e ação inexistente, em `sdd --json` e em `sdd_agent`: um só envelope JSON válido, com `INTERNAL_ERROR`, o comando chamado e saída `3`.
+- [x] Byte inválido no nome da ação, no `sdd_agent` com `stdout` em UTF-8: o mesmo, e `command` lido do JSON é igual ao nome recebido.
+- [x] `Path` em `next_action.params` de um erro, no `sdd_agent`: o mesmo, com `next_action` vazio.
+- [x] Nos três casos, `stderr` traz o erro original.
+- [x] `escape_non_ascii` não muda texto ASCII, e `json.loads` recupera acento, emoji e byte inválido.
+- [x] Erro que pode ser escrito responde como antes, com acentos legíveis. As asserções dos testes que já existem não mudam, fora a da seção 4.
+- [x] Em `cli/runner/`, só `_respond` e `_write_error` têm `except`.
+- [x] A seção 2 do `architecture.md` diz o que acontece quando a resposta de erro não pode ser escrita.
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
 
 ## 7. A conferir
 - Com `stdout` em ASCII, um `BLOCKED` com acento na mensagem responde `INTERNAL_ERROR`, e o motivo do bloqueio fica só em `stderr`. É a mesma regra do sucesso que não pode ser escrito.

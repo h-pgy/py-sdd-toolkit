@@ -1,5 +1,6 @@
 # sdd-task: specs/00_proj_bootstrap/00_01_contratos_cli/tasks/00_01_13_main_composition_root/TASK.md
 # sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_10_roteiro_unico_da_cli/TASK.md
+# sdd-task: specs/00_proj_bootstrap/00_04_refatoracao_application/tasks/00_04_12_falha_ao_escrever_erro/TASK.md
 """Roteiro único de uma chamada da CLI."""
 
 import sys
@@ -33,7 +34,7 @@ from py_sdd_toolkit.cli.parser import (
     parse_human_argv,
 )
 from py_sdd_toolkit.cli.runner.models import CliRequest
-from py_sdd_toolkit.cli.utils import resolve_exit_code
+from py_sdd_toolkit.cli.utils import escape_non_ascii, resolve_exit_code
 
 
 class CliRunner:
@@ -136,7 +137,7 @@ class CliRunner:
         except Exception as exc:
             self._print_unexpected(exc)
             command = self._solve_command(registry, request, unknown_command)
-            return self._write(build_error_result(command, exc), error_formatter, error_stream)
+            return self._write_error(command, exc, error_formatter, error_stream)
 
     def _require_registry(self, context: SharedContext) -> ActionRegistry:
         if context.action_registry is None:
@@ -181,6 +182,18 @@ class CliRunner:
         """Traceback só do que ninguém previu: `ApplicationError` já traz código e mensagem."""
         if not isinstance(exc, ApplicationError):
             traceback.print_exception(exc, file=self._io.stderr)
+
+    def _write_error(
+        self, command: str, exc: Exception, formatter: ResultFormatterProtocol, stream: TextIO
+    ) -> int:
+        """Escreve a resposta de erro. Se ela não puder ser escrita, responde essa falha."""
+        try:
+            return self._write(build_error_result(command, exc), formatter, stream)
+        except Exception as failure:
+            self._print_unexpected(failure)
+            result = build_error_result(command, failure)
+            stream.write(f"{escape_non_ascii(formatter(result))}\n")
+            return resolve_exit_code(result.status)
 
     def _write(
         self, result: ExecutionResult[Any], formatter: ResultFormatterProtocol, stream: TextIO

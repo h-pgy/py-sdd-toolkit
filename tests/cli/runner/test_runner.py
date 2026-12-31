@@ -45,9 +45,10 @@ class _EchoInput(BaseModel):
 class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, str]]):
     """Devolve a entrada e sugere uma próxima ação, no sucesso e no erro."""
 
-    def __init__(self, *, blocked: bool) -> None:
+    def __init__(self, *, blocked: bool, next_action: NextAction) -> None:
         super().__init__()
         self._blocked = blocked
+        self._next_action = next_action
 
     @property
     def action(self) -> str:
@@ -58,20 +59,22 @@ class _EchoUseCase(BaseUseCase[_EchoInput, dict[str, str]]):
             raise BlockedActionError(
                 code=ErrorCode.GATE_PRECONDITION_FAILED,
                 message="bloqueado",
-                next_action=_NEXT_ACTION,
+                next_action=self._next_action,
             )
         return {"name": input_dto.name}
 
     def _build_next_action(self, output: dict[str, str]) -> NextAction | None:
-        return _NEXT_ACTION
+        return self._next_action
 
 
-def _echo_context(*, blocked: bool = False) -> SharedContext:
+def _echo_context(
+    *, blocked: bool = False, next_action: NextAction = _NEXT_ACTION
+) -> SharedContext:
     class _EchoComposer(BaseComposer[_EchoInput, dict[str, str]]):
         use_case = _EchoUseCase
 
         def build(self) -> _EchoUseCase:
-            return _EchoUseCase(blocked=blocked)
+            return _EchoUseCase(blocked=blocked, next_action=next_action)
 
     registry = ActionRegistry()
     registry.register(
@@ -288,6 +291,94 @@ def test_success_that_stdout_cannot_encode_answers_internal_error(
     assert exit_code == 3
     assert payload["command"] == "echo"
     assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
+
+
+def _run_encoded(
+    mode: CliMode,
+    argv: Sequence[str],
+    *,
+    encoding: str,
+    context_factory: Callable[[], SharedContext] = _echo_context,
+) -> CliRun:
+    """Como `_run`, com um `stdout` que só aceita o que `encoding` codifica."""
+    written, stderr = io.BytesIO(), io.StringIO()
+    stdout = io.TextIOWrapper(written, encoding=encoding)
+    runner = _build_runner(mode, stdout=stdout, stderr=stderr, context_factory=context_factory)
+    exit_code = runner.run(argv)
+    stdout.flush()
+    return CliRun(exit_code, written.getvalue().decode(encoding), stderr.getvalue())
+
+
+@pytest.mark.parametrize(
+    ("mode", "argv"),
+    [
+        pytest.param(CliMode.HUMAN, ["nao_existe", "--json"], id="sdd"),
+        pytest.param(CliMode.AGENT, ["nao_existe"], id="sdd_agent"),
+    ],
+)
+def test_error_that_stdout_cannot_encode_answers_internal_error(
+    mode: CliMode, argv: list[str]
+) -> None:
+    result = _run_encoded(mode, argv, encoding="ascii")
+
+    payload = json.loads(result.stdout)
+    assert (result.exit_code, payload["command"]) == (3, "nao_existe")
+    assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
+    assert "ActionNotFoundError" in result.stderr
+
+
+def test_invalid_byte_in_action_name_answers_internal_error() -> None:
+    action = "echo\udcff"
+
+    result = _run_encoded(CliMode.AGENT, [action], encoding="utf-8")
+
+    payload = json.loads(result.stdout)
+    assert (result.exit_code, payload["command"]) == (3, action)
+    assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
+    assert "ActionNotFoundError" in result.stderr
+
+
+def test_error_that_json_cannot_represent_answers_internal_error() -> None:
+    next_action = NextAction(
+        actor=ActionActor.AGENT, action="gate", params={"path": Path("specs")}
+    )
+
+    result = _run(
+        CliMode.AGENT,
+        ["echo", "--input", "{}"],
+        context_factory=lambda: _echo_context(blocked=True, next_action=next_action),
+    )
+
+    payload = json.loads(result.stdout)
+    assert (result.exit_code, payload["command"]) == (3, "echo")
+    assert payload["error"]["code"] == ErrorCode.INTERNAL_ERROR.value
+    assert payload["next_action"] is None
+    assert "BlockedActionError" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("mode", "argv"),
+    [
+        pytest.param(CliMode.HUMAN, ["nao_existe", "--json"], id="sdd"),
+        pytest.param(CliMode.AGENT, ["nao_existe"], id="sdd_agent"),
+    ],
+)
+def test_error_that_can_be_written_keeps_accents_readable(
+    mode: CliMode, argv: list[str]
+) -> None:
+    result = _run(mode, argv)
+
+    assert (result.exit_code, result.stderr) == (1, "")
+    assert "Ação não registrada" in result.stdout
+
+
+def test_error_without_any_writable_stdout_is_raised() -> None:
+    stdout = io.StringIO()
+    stdout.close()
+    runner = _build_runner(CliMode.AGENT, stdout=stdout, stderr=io.StringIO())
+
+    with pytest.raises(ValueError, match="closed file"):
+        runner.run(["nao_existe"])
 
 
 @pytest.mark.parametrize(

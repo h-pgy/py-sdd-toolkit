@@ -33,7 +33,7 @@ O pacote tem duas partes. As skills `sdd-*`, os templates e as guidelines, em `r
 | Texto (`sdd`) | `stdout` | `stderr` |
 
 - Em modo JSON, `stdout` recebe um único objeto JSON. Logs e tracebacks vão para `stderr`.
-- O traceback só sai em exceção inesperada. `ApplicationError` já traz código e mensagem.
+- O traceback só sai em exceção inesperada. `ApplicationError` já traz código e mensagem. Se a resposta de erro não puder ser escrita, sai `INTERNAL_ERROR`, e o traceback mostra também o erro original.
 - Ctrl+C encerra o processo sem envelope.
 
 O campo `command` de uma resposta de erro:

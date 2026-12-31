@@ -9,7 +9,7 @@ import py_sdd_toolkit.cli.utils as utils_pkg
 from py_sdd_toolkit.application.enums import ResultStatus
 from py_sdd_toolkit.cli.utils.exit_code import resolve_exit_code
 from py_sdd_toolkit.cli.utils.flags import params_to_cli_flags
-from py_sdd_toolkit.cli.utils.json import serialize_json
+from py_sdd_toolkit.cli.utils.json import escape_non_ascii, serialize_json
 
 
 class _SamplePayload(BaseModel):
@@ -103,8 +103,30 @@ def test_serialize_json_normalizes_pydantic_models_preserves_utf8_and_sorts_keys
     assert sorted_json.index('"a_campo"') < sorted_json.index('"z_campo"')
 
 
+def test_escape_non_ascii_keeps_ascii_text() -> None:
+    text = serialize_json('aspas " barra \\ quebra \n')
+
+    assert escape_non_ascii(text) == text
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("ação", id="acento"),
+        pytest.param("😀", id="emoji"),
+        pytest.param("\udcff", id="byte_invalido"),
+    ],
+)
+def test_escape_non_ascii_is_reversed_by_json(value: str) -> None:
+    escaped = escape_non_ascii(serialize_json(value))
+
+    assert escaped.isascii()
+    assert json.loads(escaped) == value
+
+
 def test_cli_utils_public_facade_exports_all_contracts() -> None:
     expected_utils: dict[str, object] = {
+        "escape_non_ascii": escape_non_ascii,
         "params_to_cli_flags": params_to_cli_flags,
         "resolve_exit_code": resolve_exit_code,
         "serialize_json": serialize_json,
