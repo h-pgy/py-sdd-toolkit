@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 spec_version: 6
 base_commit: "29f1a78346294075dd783b58be008a71489549cf9cbb9bc479b7238c23245b6c"
 ---
@@ -238,24 +238,24 @@ class ActionDescriptor(Generic[TInput]):   # TInput é um BaseModel
 ---
 
 ## 6. Critérios de Aceite
-- [ ] 1. `architecture.md` e `testing.md` cobrem o que a seção 3 pede, estendem o padrão sem contradizê-lo e não têm mais aviso de versão mínima, de transição nem "Ainda sem definição".
-- [ ] 2. Testes pela `main` e pela `main_agent` cobrem sucesso, bloqueio, estado corrompido, exceção inesperada no caso de uso, `schema` nas duas formas, JSON inválido e entrada por pipe, com uma ação de teste em fixture única. Eles entram antes de qualquer mudança em `src/`.
-- [ ] 3. `src/py_sdd_toolkit/app/` e `tests/app/` não existem, e nada em `src/` ou `tests/` cita `py_sdd_toolkit.app` como pacote, nem em texto. `tests/` espelha `src/`.
-- [ ] 4. Nenhum nome que sai (tabela 3.3 da `IDEACAO.md`, `BaseContainer`, `BaseOrchestrator`, `UseCaseErrorHandler` e `LoggerPort`) existe em `src/`.
-- [ ] 5. A mesma instância de um caso de uso, chamada duas vezes, não leva comando, aviso nem estado de uma execução para a outra.
-- [ ] 6. Falha no caso de uso desfaz os comandos em ordem inversa e sobe o `ApplicationError` com `context`, `state` e avisos. Exceção inesperada sobe a mesma, com os avisos de rollback no log.
-- [ ] 7. Ctrl+C durante a execução desfaz os comandos concluídos e continua subindo.
-- [ ] 8. Próxima ação ou skill não registrada não muda o status nem apaga o erro original, e gera o aviso `NEXT_ACTION_UNREGISTERED`.
-- [ ] 9. Aviso criado com `add_warning()` aparece em `warnings` no sucesso e no `ApplicationError`.
-- [ ] 10. O campo `command` segue a tabela da seção 4.2, e `ApplicationError` na inicialização mantém código e status.
-- [ ] 11. `sdd_agent` com bytes inválidos em `stdin`, e `sdd` com argumentos em ação sem binding, respondem `INVALID_ARGUMENT` com saída `1`. `sdd_agent` com `stdin` fechado e sem `--input` executa a ação com `{}`.
-- [ ] 12. Em `cli/`, um `try/except` só transforma exceção em resposta, e a escolha entre `sdd` e `sdd_agent` está no começo do `CliRunner`.
-- [ ] 13. Só a unidade tem fachada: os `__init__.py` de `application/`, `application/registry/` e `cli/` estão vazios.
-- [ ] 14. Todo `# sdd-task:` de `src/` está no topo do arquivo, sem repetição e com caminho que existe.
-- [ ] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo. Com `ActionDescriptor[<Input>](...)`, o `mypy` acusa `input_model` ou composer de outra entrada.
-- [ ] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
-- [ ] 17. Chave desconhecida na entrada, no primeiro nível ou em objeto interno, responde `INVALID_ARGUMENT` com saída `1` e o nome da chave em `error.violations`, e a ação não roda.
-- [ ] 18. Montar um `BaseUseCase` sem `state_validator`, `action_registry`, `skill_registry` ou `initial_state` levanta `TypeError`, e o `mypy` acusa a falta. Passar `None` continua valendo.
+- [x] 1. `architecture.md` e `testing.md` cobrem o que a seção 3 pede, estendem o padrão sem contradizê-lo e não têm mais aviso de versão mínima, de transição nem "Ainda sem definição".
+- [x] 2. Testes pela `main` e pela `main_agent` cobrem sucesso, bloqueio, estado corrompido, exceção inesperada no caso de uso, `schema` nas duas formas, JSON inválido e entrada por pipe, com uma ação de teste em fixture única. Eles entram antes de qualquer mudança em `src/`.
+- [x] 3. `src/py_sdd_toolkit/app/` e `tests/app/` não existem, e nada em `src/` ou `tests/` cita `py_sdd_toolkit.app` como pacote, nem em texto. `tests/` espelha `src/`.
+- [x] 4. Nenhum nome que sai (tabela 3.3 da `IDEACAO.md`, `BaseContainer`, `BaseOrchestrator`, `UseCaseErrorHandler` e `LoggerPort`) existe em `src/`.
+- [x] 5. A mesma instância de um caso de uso, chamada duas vezes, não leva comando, aviso nem estado de uma execução para a outra.
+- [x] 6. Falha no caso de uso desfaz os comandos em ordem inversa e sobe o `ApplicationError` com `context`, `state` e avisos. Exceção inesperada sobe a mesma, com os avisos de rollback no log.
+- [x] 7. Ctrl+C durante a execução desfaz os comandos concluídos e continua subindo.
+- [x] 8. Próxima ação ou skill não registrada não muda o status nem apaga o erro original, e gera o aviso `NEXT_ACTION_UNREGISTERED`.
+- [x] 9. Aviso criado com `add_warning()` aparece em `warnings` no sucesso e no `ApplicationError`.
+- [x] 10. O campo `command` segue a tabela da seção 4.2, e `ApplicationError` na inicialização mantém código e status.
+- [x] 11. `sdd_agent` com bytes inválidos em `stdin`, e `sdd` com argumentos em ação sem binding, respondem `INVALID_ARGUMENT` com saída `1`. `sdd_agent` com `stdin` fechado e sem `--input` executa a ação com `{}`.
+- [x] 12. Em `cli/`, um `try/except` só transforma exceção em resposta, e a escolha entre `sdd` e `sdd_agent` está no começo do `CliRunner`.
+- [x] 13. Só a unidade tem fachada: os `__init__.py` de `application/`, `application/registry/` e `cli/` estão vazios.
+- [x] 14. Todo `# sdd-task:` de `src/` está no topo do arquivo, sem repetição e com caminho que existe.
+- [x] 15. `ActionDescriptor.run()` monta e executa a ação com o contexto recebido, e `ActionDescriptor.required_states` devolve os do caso de uso, sem montá-lo. Com `ActionDescriptor[<Input>](...)`, o `mypy` acusa `input_model` ou composer de outra entrada.
+- [x] 16. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `pyproject.toml` e `uv.lock` não ganham dependência.
+- [x] 17. Chave desconhecida na entrada, no primeiro nível ou em objeto interno, responde `INVALID_ARGUMENT` com saída `1` e o nome da chave em `error.violations`, e a ação não roda.
+- [x] 18. Montar um `BaseUseCase` sem `state_validator`, `action_registry`, `skill_registry` ou `initial_state` levanta `TypeError`, e o `mypy` acusa a falta. Passar `None` continua valendo.
 
 ---
 
