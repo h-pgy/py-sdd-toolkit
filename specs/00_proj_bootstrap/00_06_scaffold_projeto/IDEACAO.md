@@ -35,7 +35,11 @@ Criar com um comando as pastas e os arquivos base da arquitetura padrão, para o
 - Rodar de novo só cria o que falta. Com tudo no lugar, termina com sucesso e não muda nada.
 - Se algo falhar no meio, inclusive com Ctrl+C, o que esta execução criou é removido.
 
-### 3.4 CLI
+### 3.4 Conferência do esqueleto
+- Utilitário somente leitura em `domain/`, que diz quais pastas e arquivos do esqueleto existem e quais faltam. A ação o usa antes de escrever, e a `00_07` o usa no comando de conferência.
+- Confere só a existência, não o conteúdo: depois de criados, esses arquivos são da pessoa.
+
+### 3.5 CLI
 - `sdd scaffold-project [--package <nome>] [--path <diretorio>] [--json]` e `sdd_agent scaffold-project [--input <json>]`.
 - A resposta separa o que foi criado e o que foi pulado.
 

@@ -39,7 +39,14 @@ Preparar um projeto para o fluxo SDD com um comando só, executando em ordem as 
 - O padrão não diz se um caso de uso pode executar outro. Esta spec registra a regra em `guidelines/project/architecture.md`: só por ação registrada, sem importar o outro caso de uso.
 - Os exemplos desse documento que usam `init` passam a usar o nome real da ação.
 
-### 3.4 CLI
+### 3.4 Conferência para o gate
+- Um comando somente leitura junta as conferências da `00_05` (3.11) e da `00_06` (3.4) e diz se o projeto está certo, o que falta e o que foi modificado. Os agentes o rodam no gate comum do `sdd-workflow`, que passa a citá-lo.
+- A fechar na ideação desta spec:
+  - **Forma:** `init-project --check`, recomendado porque mantém um caso de uso só, ou uma ação separada, que pela regra da âncora pediria outra spec.
+  - **Projeto sem esqueleto:** quem usou `--no-scaffold` não pode ser reprovado pelo esqueleto que não quis.
+  - **Toolkit mais novo que o projeto:** depois de atualizar o pacote, skills antigas aparecem como diferentes, sem ninguém ter mexido. Sem o `sdd update` (`F04`), o gate travaria o projeto.
+
+### 3.5 CLI
 - `sdd init-project [--package <nome>] [--no-scaffold] [--path <diretorio>] [--json]` e `sdd_agent init-project [--input <json>]`.
 - A resposta traz o resultado de cada passo e junta os avisos de todos.
 
