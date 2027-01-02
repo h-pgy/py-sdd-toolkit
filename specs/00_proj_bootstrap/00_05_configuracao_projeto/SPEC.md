@@ -372,6 +372,28 @@ Nenhuma delas deixa arquivo pela metade, nem com o processo morto à força.
 ## 7. Painel de Tasks
 
 <!-- SDD-TASKS-START -->
+| Task | Entrega | Tipo | Spec Version | Depende de | Status |
+|---|---|---|---|---|---|
+| [00_05_01_ajustes_das_skills](tasks/00_05_01_ajustes_das_skills/TASK.md) | Skill `sdd-architecture-doc-check`, gate sem repetição e fim do ciclo entre breakdown e planning | `chore` | `1` | `-` | `draft` |
+| [00_05_02_bloqueio_git_sem_claude](tasks/00_05_02_bloqueio_git_sem_claude/TASK.md) | Hook do Antigravity lê `git_deny_rules.json` e funciona sem `.claude/` | `task` | `1` | `-` | `draft` |
+| [00_05_03_secao_sdd_e_citacoes](tasks/00_05_03_secao_sdd_e_citacoes/TASK.md) | Seção do SDD com marcadores no `AGENTS.md` e teste das citações | `task` | `1` | `00_05_01_ajustes_das_skills` | `draft` |
+| [00_05_04_resources_e_wheel](tasks/00_05_04_resources_e_wheel/TASK.md) | `resources/` com symlinks, modelo do `architecture.md` e hook de build do wheel | `task` | `1` | `00_05_02_bloqueio_git_sem_claude`, `00_05_03_secao_sdd_e_citacoes` | `draft` |
+| [00_05_05_escrita_em_disco](tasks/00_05_05_escrita_em_disco/TASK.md) | `utils/files`: as quatro funções que nunca deixam arquivo pela metade | `task` | `1` | `-` | `draft` |
+| [00_05_06_ctrl_c_na_base](tasks/00_05_06_ctrl_c_na_base/TASK.md) | Ctrl+C espera o command e o rollback terminarem | `task` | `1` | `-` | `draft` |
+| [00_05_07_texto_de_arquivo](tasks/00_05_07_texto_de_arquivo/TASK.md) | `utils/text`: ler encoding, comparar textos e acrescentar no mesmo formato | `task` | `1` | `-` | `draft` |
+| [00_05_08_insercao_em_json](tasks/00_05_08_insercao_em_json/TASK.md) | `utils/json_text`: inserir em JSON sem reformatar o resto | `task` | `1` | `-` | `draft` |
+| [00_05_09_leitura_do_bundle](tasks/00_05_09_leitura_do_bundle/TASK.md) | `integrations/bundle`: lê `resources/` e entrega só o que é distribuído | `task` | `1` | `00_05_04_resources_e_wheel` | `draft` |
+| [00_05_10_leitura_do_projeto](tasks/00_05_10_leitura_do_projeto/TASK.md) | `integrations/project_files`: lê bytes, tipo do caminho e destino de symlink | `task` | `1` | `-` | `draft` |
+| [00_05_11_consulta_ao_git](tasks/00_05_11_consulta_ao_git/TASK.md) | `integrations/git`: diz se a pasta está em um repositório | `task` | `1` | `-` | `draft` |
+| [00_05_12_conferencia_do_alvo](tasks/00_05_12_conferencia_do_alvo/TASK.md) | `check_target`: as cinco regras de bloqueio da pasta alvo | `task` | `1` | `-` | `draft` |
+| [00_05_13_conferencia_de_arquivos](tasks/00_05_13_conferencia_de_arquivos/TASK.md) | `check_setup`: contratos, arquivos do bundle, `architecture.md` e `specs/` | `task` | `1` | `00_05_07_texto_de_arquivo` | `draft` |
+| [00_05_14_conferencia_da_secao_sdd](tasks/00_05_14_conferencia_da_secao_sdd/TASK.md) | `check_setup`: marcadores, comandos que faltam e acréscimo em um arquivo | `task` | `1` | `00_05_13_conferencia_de_arquivos` | `draft` |
+| [00_05_15_conferencia_agents_e_claude](tasks/00_05_15_conferencia_agents_e_claude/TASK.md) | `check_setup`: situações da tabela 4.4, import e detecção do Claude Code | `task` | `1` | `00_05_14_conferencia_da_secao_sdd` | `draft` |
+| [00_05_16_conferencia_skills_e_git](tasks/00_05_16_conferencia_skills_e_git/TASK.md) | `check_setup`: `.claude/skills`, `settings.json` e `hooks.json` | `task` | `1` | `00_05_08_insercao_em_json`, `00_05_15_conferencia_agents_e_claude` | `draft` |
+| [00_05_17_commands_de_escrita](tasks/00_05_17_commands_de_escrita/TASK.md) | Os quatro commands de escrita, com `undo` | `task` | `1` | `00_05_05_escrita_em_disco` | `draft` |
+| [00_05_18_caso_de_uso](tasks/00_05_18_caso_de_uso/TASK.md) | Ação `configure-project` registrada, com `FILE_CONFLICT`, avisos e `next_action` | `task` | `1` | `00_05_09_leitura_do_bundle`, `00_05_10_leitura_do_projeto`, `00_05_11_consulta_ao_git`, `00_05_12_conferencia_do_alvo`, `00_05_16_conferencia_skills_e_git`, `00_05_17_commands_de_escrita` | `draft` |
+| [00_05_19_comando_no_terminal](tasks/00_05_19_comando_no_terminal/TASK.md) | `--path`, `--claude` e resposta em texto no `sdd` | `task` | `1` | `00_05_18_caso_de_uso` | `draft` |
+| [00_05_20_prova_de_ponta_a_ponta](tasks/00_05_20_prova_de_ponta_a_ponta/TASK.md) | Testes em cópia deste repositório, pelo wheel e com falha em cada passo | `task` | `1` | `00_05_06_ctrl_c_na_base`, `00_05_19_comando_no_terminal` | `draft` |
 <!-- SDD-TASKS-END -->
 
 ---
