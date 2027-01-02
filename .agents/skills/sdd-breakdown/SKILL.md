@@ -88,7 +88,7 @@ Task em que só muda o conteúdo ou o tipo:
 Contrato que muda (contradiz o escopo, os contratos ou os critérios de aceite da `SPEC.md`; trocar um componente interno não conta):
 - Volte a `SPEC.md` para `draft` (preservando `base_commit`) e, com task em `done`, suba `spec_version`.
 - Anote a mudança no Registro de Versões, terminando a linha com `(breakdown pendente)`. A marca só sai quando todas as tasks da mudança estiverem escritas.
-- Com o "Sim", ponha a `SPEC.md` em `approved`, trate as outras specs abertas como em `sdd-planning`, seção 3, e só então proponha a divisão.
+- Com o "Sim", ponha a `SPEC.md` em `approved`. Ponha em `needs_review` as outras specs abertas cujo contrato ou premissa mudou, anote no Registro de Versões de cada uma a origem e o que mudou, e liste-as ao usuário. Só então proponha a divisão.
 
 Em todos os casos, a task pendente que mudar:
 - volta para `draft`, com `spec_version` e painel em dia;

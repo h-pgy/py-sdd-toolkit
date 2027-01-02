@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 task_type: chore
 spec_version: 1
 depends_on: []
@@ -39,9 +39,9 @@ Deixar as skills prontas para ir a outros projetos (seção 4.8 da [SPEC.md](../
 ---
 name: sdd-architecture-doc-check
 description: >-
-  Compara guidelines/project/architecture.md com o padrão de
-  architecture_standard/, lista cada contradição com arquivo:linha e propõe o
-  ajuste. Só escreve com o "Sim" do usuário. Não confere código: isso é
+  Compara guidelines/project/architecture.md com todos os guias de
+  guidelines/py_sdd_toolkit/, lista cada contradição com arquivo:linha e propõe
+  o ajuste. Só escreve com o "Sim" do usuário. Não confere código: isso é
   sdd-architecture-check. Acione depois do configure-project ou sob demanda.
 ---
 
@@ -49,19 +49,21 @@ description: >-
 
 ## 1. Limites
 - Só confere o documento. Código é com `sdd-architecture-check`.
-- Regra própria do projeto não é contradição. Contradição é o que o padrão proíbe ou define de outro jeito.
+- Regra própria do projeto não é contradição. Contradição é o que um guia do SDD proíbe ou define de outro jeito.
 - Não altere nada em `guidelines/py_sdd_toolkit/`.
 
 ## 2. Comparar
-1. Leia `guidelines/project/architecture.md` e, em `guidelines/py_sdd_toolkit/architecture_standard/`, o `README.md`, o `application_layer.md` e o `modules_and_layers.md`.
-2. Confira se o documento cita o padrão e as convenções de código, e compare camadas, dependências, nomes de pasta e contratos base.
-3. Aponte também a regra do padrão copiada no documento: a cópia envelhece.
+1. Se `guidelines/project/architecture.md` não existe, diga isso e encerre. Não o crie: isso é do `configure-project`.
+2. Leia-o inteiro e leia todos os `.md` de `guidelines/py_sdd_toolkit/`, inclusive os das subpastas.
+3. Confira se o documento cita o padrão de arquitetura e as convenções de código.
+4. Compare cada regra dele com os guias: camadas, dependências, nomes de pasta, contratos base, convenções de código e testes.
+5. Aponte também a regra de um guia copiada no documento: a cópia envelhece.
 
 ## 3. Propor
 1. Liste os achados na tabela abaixo, com o caminho completo dos dois arquivos. Sem achado, diga isso e encerre.
 2. Pergunte "Aplico estes ajustes?" e só escreva os que o usuário aceitar.
 
-| Onde (`arquivo:linha`) | O que diz | O que o padrão diz (`arquivo:linha`) | Ajuste proposto |
+| Onde (`arquivo:linha`) | O que diz | O que o guia diz (`arquivo:linha`) | Ajuste proposto |
 |---|---|---|---|
 ```
 
@@ -76,8 +78,8 @@ description: >-
 O `sdd-planning` continua remetendo ao breakdown, agora em uma direção só.
 
 ## 5. Critérios de conclusão
-- [ ] A skill nova existe, o `name` é igual ao da pasta e o texto segue a seção 4.8 da `SPEC.md`.
-- [ ] `grep -n "sdd-planning" .agents/skills/sdd-breakdown/SKILL.md` não mostra remissão a uma seção dele.
-- [ ] O gate comum diz quando o relatório da sessão ainda vale e que as condições da etapa são sempre conferidas.
-- [ ] Nenhuma outra linha das duas skills mudou (`git diff`).
-- [ ] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.
+- [x] A skill nova existe, o `name` é igual ao da pasta e o texto segue a seção 4.8 da `SPEC.md`.
+- [x] `grep -n "sdd-planning" .agents/skills/sdd-breakdown/SKILL.md` não mostra remissão a uma seção dele.
+- [x] O gate comum diz quando o relatório da sessão ainda vale e que as condições da etapa são sempre conferidas.
+- [x] Nenhuma outra linha das duas skills mudou (`git diff`).
+- [x] `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam.

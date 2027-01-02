@@ -30,7 +30,7 @@ specs/<EE>_<epico>/<EE>_<SS>_<spec>/
 ```
 
 ## 3. Gate comum
-Antes de qualquer etapa, acione `sdd-define-state`, com a spec se o usuário disse qual, espere o relatório e decida por ele, não pela conversa. Se a ferramenta não abre a skill em subagente sozinha (`context: fork`), mande um subagente com terminal ler e seguir o `SKILL.md` dela; sem subagente, siga-o você mesmo. Se algum `status` mudar depois e ainda houver decisão ou ação na mesma sessão, acione-a de novo. Além das condições da própria skill, confira:
+Antes de qualquer etapa, acione `sdd-define-state`, com a spec se o usuário disse qual, espere o relatório e decida por ele, não pela conversa. Se a ferramenta não abre a skill em subagente sozinha (`context: fork`), mande um subagente com terminal ler e seguir o `SKILL.md` dela; sem subagente, siga-o você mesmo. Na mesma sessão, o relatório vale enquanto nenhum `status`, branch ou commit mudar: não o peça de novo ao passar de uma skill para outra. Se algo mudou e ainda há decisão ou ação, acione-a de novo. As condições próprias da etapa são sempre conferidas. Além das condições da própria skill, confira:
 - não há bloqueio (o de branch não impede a conversa de `sdd-ideation`);
 - `Hashes dos testes` está `ok` ou `sem arquivo`; ao retomar uma task, aceite divergência só nos testes que a `TASK.md` ou o `TESTS.md` dela lista;
 - do breakdown em diante, `SPEC.md` está em `approved` (ou em `done`, para abrir task nova);

@@ -70,7 +70,7 @@ cli/ (binding) -> application/use_cases/configure_project/
 | `cli/` | Binding da ação: leitura de `--path` e `--claude` e resposta em texto |
 | `resources/` | Symlinks para os originais e `architecture_skeleton.md` |
 | `scripts/hatch_build.py` | Hook de build que põe os originais no wheel |
-| `.agents/skills/sdd-architecture-doc-check/` | Compara `guidelines/project/architecture.md` com o padrão e propõe ajustes |
+| `.agents/skills/sdd-architecture-doc-check/` | Compara `guidelines/project/architecture.md` com as guidelines do SDD e propõe ajustes |
 
 - **Uma regra só:** a mudança que resolve um item sai da mesma operação que o conferiu. Por isso a ação e a conferência nunca discordam.
 - **Parte do Claude:** uma função própria da conferência identifica se o projeto já usa o Claude Code, sem olhar a flag. A parte vale com a flag ou com essa identificação (4.1). Quando não vale, os itens dela não aparecem como `missing`.
@@ -308,7 +308,7 @@ Nenhuma delas deixa arquivo pela metade, nem com o processo morto à força.
 - Vale para todo caso de uso. Command demorado atrasa o Ctrl+C até terminar, e a `00_07`, que roda ações inteiras como commands, precisa considerar isso.
 
 ### 4.8 Skills
-- **`sdd-architecture-doc-check`:** compara `guidelines/project/architecture.md` com `architecture_standard/`, lista cada contradição com `arquivo:linha` e propõe o ajuste. Só escreve com o "Sim". Não confere código.
+- **`sdd-architecture-doc-check`:** compara `guidelines/project/architecture.md` com todos os guias de `guidelines/py_sdd_toolkit/`, lista cada contradição com `arquivo:linha` e propõe o ajuste. Só escreve com o "Sim". Não confere código.
 - **Gate comum:** se já foi conferido na sessão e nenhum `status`, branch ou commit mudou, vale o relatório que já existe. As condições próprias da etapa continuam sendo conferidas.
 - **`sdd-breakdown`, seção 5:** passa a dizer ali mesmo como tratar as outras specs afetadas, sem remeter ao `sdd-planning`.
 
@@ -374,7 +374,7 @@ Nenhuma delas deixa arquivo pela metade, nem com o processo morto à força.
 <!-- SDD-TASKS-START -->
 | Task | Entrega | Tipo | Spec Version | Depende de | Status |
 |---|---|---|---|---|---|
-| [00_05_01_ajustes_das_skills](tasks/00_05_01_ajustes_das_skills/TASK.md) | Skill `sdd-architecture-doc-check`, gate sem repetição e fim do ciclo entre breakdown e planning | `chore` | `1` | `-` | `draft` |
+| [00_05_01_ajustes_das_skills](tasks/00_05_01_ajustes_das_skills/TASK.md) | Skill `sdd-architecture-doc-check`, gate sem repetição e fim do ciclo entre breakdown e planning | `chore` | `1` | `-` | `done` |
 | [00_05_02_bloqueio_git_sem_claude](tasks/00_05_02_bloqueio_git_sem_claude/TASK.md) | Hook do Antigravity lê `git_deny_rules.json` e funciona sem `.claude/` | `task` | `1` | `-` | `draft` |
 | [00_05_03_secao_sdd_e_citacoes](tasks/00_05_03_secao_sdd_e_citacoes/TASK.md) | Seção do SDD com marcadores no `AGENTS.md` e teste das citações | `task` | `1` | `00_05_01_ajustes_das_skills` | `draft` |
 | [00_05_04_resources_e_wheel](tasks/00_05_04_resources_e_wheel/TASK.md) | `resources/` com symlinks, modelo do `architecture.md` e hook de build do wheel | `task` | `1` | `00_05_02_bloqueio_git_sem_claude`, `00_05_03_secao_sdd_e_citacoes` | `draft` |
@@ -404,4 +404,5 @@ Nenhuma delas deixa arquivo pela metade, nem com o processo morto à força.
 | Versão | Data | Alterações |
 |---|---|---|
 | `1` | `2027-01-01` | Reescrita completa a partir da `IDEACAO.md` revista. Substitui o rascunho de `2026-12-17`, que nunca foi aprovado nem teve task, e já segue os contratos da `00_04_refatoracao_application`, versão `6`. |
+| `1` | `2027-01-02` | Seção 4.8: a `sdd-architecture-doc-check` compara o documento com todos os guias de `guidelines/py_sdd_toolkit/`, e não só com `architecture_standard/`. Muda só o conteúdo da `00_05_01`. A versão fica em `1`, porque nenhuma task está em `done`. |
 <!-- SDD-VERSIONS-END -->
