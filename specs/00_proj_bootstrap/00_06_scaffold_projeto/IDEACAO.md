@@ -12,7 +12,7 @@ Criada em 01/01/2027, na divisão da antiga `00_05_init_projeto`. O conteúdo ve
 - Spec: `specs/00_proj_bootstrap/00_06_scaffold_projeto/`
 - Âncora: **Vertical**, com um caso de uso, `application/use_cases/scaffold_project/`, e os módulos que só ele usa.
 - Interface visual (`requires_ui_mock`): `false`
-- Não depende da `00_05`: a ação roda sozinha em qualquer projeto Python.
+- A ação roda sozinha, sem o `configure-project` ter sido usado, em qualquer projeto Python dentro de um repositório Git. O código dela depende da `00_05` pronta, porque reutiliza a conferência da pasta alvo (3.5).
 
 ## 2. Problema e Objetivo
 Criar com um comando as pastas e os arquivos base da arquitetura padrão, para o projeto começar na estrutura que o fluxo SDD espera, sem estragar o que já existe.
@@ -41,6 +41,11 @@ Criar com um comando as pastas e os arquivos base da arquitetura padrão, para o
 
 ### 3.5 CLI
 - `sdd scaffold-project [--package <nome>] [--path <diretorio>] [--json]` e `sdd_agent scaffold-project [--input <json>]`.
+- `--path` segue as mesmas regras da `00_05` (`SPEC.md`, seção 4.1), com os mesmos códigos e mensagens:
+  - se só a última pasta do caminho não existe, ela é criada; se falta também a de cima, bloqueia;
+  - a pasta pessoal (`~`) e caminho que não é pasta bloqueiam;
+  - o alvo precisa estar em um repositório Git, e a ação nunca roda `git init`.
+- A conferência é a mesma operação da `00_05` (`domain/project_setup/check_target/`), sem uma segunda cópia das regras.
 - A resposta separa o que foi criado e o que foi pulado.
 
 ## 4. Fora de Escopo

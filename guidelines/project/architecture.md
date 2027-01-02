@@ -115,14 +115,18 @@ class UseCaseExecution:   # nasce em cada run() e morre com ele
 ```
 
 - `run()` é `@final` e não guarda nada na instância. O que é da execução vive em `UseCaseExecution`, inclusive os avisos de `add_warning()`.
-- Em qualquer falha, inclusive Ctrl+C, `run()` desfaz os comandos em ordem inversa e deixa o erro subir.
+- Em qualquer falha, inclusive Ctrl+C, `run()` desfaz os commands em ordem inversa e deixa o erro subir.
 - O `ApplicationError` sobe com `context`, `state` e `warnings` preenchidos, com os avisos do rollback. Nas outras exceções, os avisos do rollback vão só para o log.
 
-### Comandos (`commands/`)
+### Commands (`commands/`)
 
-- Um comando é um passo atômico, com `execute()` e `undo()`. O `undo()` de um `IrreversibleCommand` levanta `IrreversibleCommandError`, que vira aviso no rollback.
-- Só se desfaz o comando que terminou. O que falha no meio limpa o próprio rastro antes de levantar o erro.
-- O comando guarda o que precisa para se desfazer. Por isso nasce dentro de `_execute` e nunca fica no caso de uso.
+Padrão Command, próprio deste projeto: não faz parte do padrão geral nem vale para os projetos que adotam o toolkit. Não confundir com os comandos da CLI (seção 2).
+
+- Um command é um passo de um caso de uso, com `execute()` e `undo()`. O caso de uso o roda por `execution.run_command()`, e é isso que garante o rollback.
+- Ele é da camada `application/` e fica em `application/commands/`, nunca dentro do caso de uso: coordena o que o passo precisa de `domain/`, `integrations/` e `utils/`, e pode executar outra ação. Essas camadas não conhecem commands nem `undo()`.
+- O `undo()` de um `IrreversibleCommand` levanta `IrreversibleCommandError`, que vira aviso no rollback.
+- Só se desfaz o command que terminou. O que falha no meio limpa o próprio rastro antes de levantar o erro.
+- O command guarda o que precisa para se desfazer. Por isso nasce dentro de `_execute` e nunca fica no caso de uso.
 
 ### Erros (`error_handling/`)
 

@@ -47,8 +47,14 @@ Preparar um projeto para o fluxo SDD com um comando só, executando em ordem as 
   - **Toolkit mais novo que o projeto:** depois de atualizar o pacote, skills antigas aparecem como diferentes, sem ninguém ter mexido. Sem o `sdd update` (`F04`), o gate travaria o projeto.
 
 ### 3.5 CLI
-- `sdd init-project [--package <nome>] [--no-scaffold] [--path <diretorio>] [--json]` e `sdd_agent init-project [--input <json>]`.
-- A resposta traz o resultado de cada passo e junta os avisos de todos.
+- `sdd init-project [--package <nome>] [--no-scaffold] [--claude] [--path <diretorio>] [--json]` e `sdd_agent init-project [--input <json>]`.
+- `--path` segue as mesmas regras da `00_05` (`SPEC.md`, seção 4.1), com os mesmos códigos e mensagens:
+  - se só a última pasta do caminho não existe, ela é criada; se falta também a de cima, bloqueia;
+  - a pasta pessoal (`~`) e caminho que não é pasta bloqueiam;
+  - o alvo precisa estar em um repositório Git, e a ação nunca roda `git init`.
+- Os dois passos recebem o mesmo `--path`. Alvo que não serve bloqueia antes de qualquer passo escrever.
+- `--claude` é repassado ao `configure-project` (`00_05`, `SPEC.md`, seção 4.1).
+- A resposta traz o resultado de cada passo e junta os avisos de todos. Leva também o `info` e o `next_action` do `configure-project`, que não podem se perder no caminho.
 
 ## 4. Fora de Escopo
 - Desfazer passos já concluídos.
@@ -58,6 +64,7 @@ Preparar um projeto para o fluxo SDD com um comando só, executando em ordem as 
 - **Aviso perdido:** hoje `BaseUseCase.run()` troca os avisos do erro pelos da própria execução. Num caso de uso que executa outro, os avisos do passo que falhou sumiriam. O planning precisa resolver isso.
 - **Aviso genérico:** o rollback de um comando irreversível já gera um aviso, mas ele só cita o nome da classe. O aviso de 3.2 precisa de texto próprio.
 - **Ctrl+C e erro inesperado:** nesses casos os avisos do rollback vão só para o log. O planning define como o aviso de 3.2 chega à pessoa.
+- **Ctrl+C demorado:** pela `00_05` (`SPEC.md`, seção 4.7), o Ctrl+C espera o command em andamento terminar. Aqui cada command é uma ação inteira, então a pessoa esperaria o passo todo. O planning decide se isso é aceitável ou se o Ctrl+C precisa chegar à ação de dentro.
 
 ## 6. Decisões (01/01/2027)
 

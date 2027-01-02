@@ -1,394 +1,385 @@
 ---
-status: needs_review
+status: approved
 spec_version: 1
-base_commit: ""
+base_commit: "5bad6996f69a519684c2f2acf4444fe7b7536a4ac409e14f542cd496c431d870"
 ---
 
-# Especificação Macro: Inicialização de Projeto (`sdd init`) e Bundle de Resources
+# Especificação Macro: Configuração de Projeto (`configure-project`) e Bundle de Resources
 
 ## 1. Objetivo e Escopo
 
-### Objetivo
-Entregar a primeira ação executável registrada na CLI dual do `py-sdd-toolkit` (`sdd init` e `sdd_agent init`), construída sobre os contratos de `app/` e `cli/` estabelecidos na Spec 01 (`00_01_contratos_cli`) e inaugurando as camadas `services/` (`domain/` e `integrations/`), `app/use_cases/` e `resources/`. A funcionalidade empacota em `src/py_sdd_toolkit/resources/` todos os ativos **universais** do fluxo SDD e os materializa com segurança, de forma determinística e transacional, em qualquer projeto Python alvo, criando também o esqueleto inicial da arquitetura padrão (`src/<pacote>/` e `tests/` espelhado).
+### Problema
+Para usar o fluxo SDD em outro projeto, hoje é preciso copiar à mão skills, guidelines e configuração. O `configure-project` faz isso com um comando, sem estragar o que já existe. É também a primeira ação real da CLI.
 
-### O que Entra
-1. **Bundle de ativos universais em `src/py_sdd_toolkit/resources/`** (arquivos soltos, versionados no Git, lidos exclusivamente via `importlib.resources` e incluídos no wheel pelo `hatchling`):
-   - **As 12 skills SDD universais** (`sdd-workflow`, `sdd-ideation`, `sdd-ui-mock`, `sdd-planning`, `sdd-code-discovery`, `sdd-breakdown`, `sdd-tdd`, `sdd-implementation`, `sdd-review`, `sdd-refactor`, `sdd-architecture-check` e `sdd-create-use-case`), normalizadas em `resources/skills/` para apontar para `docs/sdd_references/` e sem menções à skill temporária `sdd-notes-reference`.
-   - **Documentação universal destinada a `docs/sdd_references/`:**
-     - `sdd_agents.md` (regras do fluxo SDD, política Git por épico, autorização obrigatória para novas dependências, bloco `<!-- SDD-CONFIG-START -->` com `SDD_TEST_CMD`/`SDD_CHECK_CMD` e tabela de Progressive Disclosure apontando para `docs/sdd_references/`).
-     - `architecture_standard/` (`README.md`, `app_layer.md`, `services_modules.md`, `checklist.md`) refletindo `BaseContainer`, `BaseOrchestrator` e `BaseUseCase`, com referências internas normalizadas para `docs/sdd_references/`.
-     - `code_conventions/` (`README.md`, `granularity.md`, `classes.md`, `functions_and_methods.md`, `dtos_and_models.md`, `exceptions.md`, `config_and_globals.md`, `task_isolation.md`) com referências internas normalizadas para `docs/sdd_references/`.
-     - `testing_standard.md` (núcleo universal extraído de `docs/references/testing.md`, com política anti-bloat alvo ~5 / teto padrão 15 testes por task, sem acoplamentos ao `py-sdd-toolkit`).
-     - Templates iniciais de especialização do projeto alvo: `architecture.md` (estendendo `docs/sdd_references/architecture_standard/README.md`) e `testing.md` (estendendo `docs/sdd_references/testing_standard.md`).
-   - **Templates de bootstrap e scaffold:** conteúdo enxuto do `AGENTS.md` raiz, bloco delimitado de extensão `<!-- SDD-AGENTS-START -->` / `<!-- SDD-AGENTS-END -->`, e templates mínimos do esqueleto arquitetural (`app/context.py`, `app/base.py` com `BaseContainer`/`BaseOrchestrator`/`BaseUseCase`, `__init__.py` e `tests/conftest.py`).
-2. **Planejamento puro, Pre-flight Fail-Fast por lista literal do bundle e Rollback transacional via `ReversibleCommand`:**
-   - Inferência e validação de `<pacote>` e checagem de colisão **exclusivamente** contra os caminhos literais dos arquivos do bundle no destino — nunca por prefixo `sdd-*` nem pela existência genérica da pasta pai.
-   - Execução das mutações em disco por meio de comandos atômicos herdando de `ReversibleCommand` acionados via `BaseUseCase._run_command()`, aproveitando a pilha LIFO fixa e o `rollback()` idempotente automático de `BaseUseCase` em caso de falha de I/O.
-3. **Extensão não-destrutiva de arquivos do usuário:**
-   - `AGENTS.md` e `CLAUDE.md` (4 cenários: criação, append idempotente com bloco delimitado ou symlinks relativos conforme o estado prévio do projeto).
-   - `.agents/skills/` e `.claude/skills/` (2 cenários: symlink de diretório `.claude/skills -> ../.agents/skills` quando ausente; symlinks individuais apenas para as 12 skills do bundle quando `.claude/skills/` já é diretório real).
-   - `specs/.gitkeep` (criação idempotente) e `.gitignore` (append idempotente da entrada `.sdd/`).
-4. **Esqueleto inicial da arquitetura padrão (`src/<pacote>/` e `tests/`):**
-   - Criação idempotente (sem sobrescrever arquivos existentes) de `src/<pacote>/app/` (`__init__.py`, `context.py`, `base.py`, `use_cases/__init__.py`), `src/<pacote>/services/` (`__init__.py`, `domain/__init__.py`, `integrations/__init__.py`, `utils/__init__.py`) e `tests/` espelhado (`conftest.py`, `app/__init__.py`, `services/{__init__.py,domain/__init__.py,integrations/__init__.py,utils/__init__.py}`).
-   - Inferência automática de `<pacote>` (via `pyproject.toml` ou pacote único em `src/`), override explícito via `package` (`--package <nome>`) e desativação via `no_scaffold` (`--no-scaffold`).
-   - **Comportamento determinístico e não-interativo nos dois modos (`sdd` e `sdd_agent`):** quando não for possível identificar um `<pacote>` único automaticamente (ausente ou ambíguo), nenhuma escrita ocorre no disco e a ação retorna `ResultStatus.BLOCKED` com `ErrorCode.PACKAGE_NAME_REQUIRED`, lista de candidatos em `error.violations` e `next_action` orientando a reexecução com `--package <nome>` (ou `--no-scaffold`).
-5. **Expansão de `ErrorCode` e Wiring Completo na Arquitetura Existente (`app/` e `cli/`):**
-   - Adição de `BUNDLE_COLLISION` e `PACKAGE_NAME_REQUIRED` em `src/py_sdd_toolkit/app/error_handling/codes.py` (com alinhamento em `docs/references/architecture.md`).
-   - Registro da ação `"init"` em `ActionRegistry` (`app/bootstrap.py`) e do `CliHumanCommandBinding` correspondente no wiring da CLI (`cli/parser/` e `cli/runner/factory.py`), mantendo `main.py` intocado e herdando automaticamente o envelope JSON ACI de 10 chaves, `sdd init --json`, `sdd_agent init --input '<json>'`, `sdd_agent schema init` e `sdd_agent init --schema`.
+### O que entra
+- **Bundle:** `resources/`, com symlinks para os originais em desenvolvimento e hook de build no wheel.
+- **Ação:** `sdd configure-project` e `sdd_agent configure-project`. Os arquivos do Claude Code só entram com `--claude` ou se o projeto já o usa.
+- **Conferência:** operação somente leitura que diz a situação de cada item. A ação a usa antes de escrever, e a `00_07` a reutiliza.
+- **Escrita com `undo`:** funções de arquivo em `utils/`, quatro commands em `application/commands/`, e correção das duas brechas de Ctrl+C no rollback da base.
+- **Skills:** a nova `sdd-architecture-doc-check`, o gate sem repetição, o fim do ciclo entre `sdd-breakdown` e `sdd-planning` e o teste das citações.
+- **Este repositório:** seção do SDD com marcadores no `AGENTS.md`.
 
-### O que Fica Explicitamente Fora
-- Ativos exclusivos do desenvolvimento interno deste repositório (`sdd-notes-reference/`, `toolkit-create-command/`, `AGENTS.md` atual do repo, `docs/references/architecture.md` específico do toolkit e `specs/00_proj_bootstrap/`).
-- Templates de artefatos SDD (`IDEACAO.md`, `MOCK.md`, `CODIGO_RELACIONADO.md`, `SPEC.md`, `TASK.md`, `TESTS.md`, `REVIEW.md`) — previstos para specs futuras de `lifecycle` (`F07`/`F08`).
-- Comando `sdd update` (atualização cirúrgica de skills — spec futura `F04`).
-- Implementação concreta da máquina de estados (`services/domain/state_machine/` — `init` opera em `NeutralState`).
-- Remoção ou migração da skill temporária `sdd-notes-reference` deste repositório.
-- Prompts interativos de terminal (`input()`).
+### O que fica fora
+- Esqueleto de `src/` e `tests/` (`00_06`), comando único e comando de conferência (`00_07`).
+- `sdd update`, inclusive atualizar arquivo do bundle que ficou diferente.
+- Criar o repositório Git: a ação exige um e diz como criar.
+- `.gitignore`, modelo de `guidelines/project/testing.md` e templates dos artefatos SDD.
+- Máquina de estados: a ação roda em `NeutralState`.
+- Remover a skill `bootstrap-notes-reference`.
 
 ---
 
 ## 2. Código Existente Relacionado
 
-Levantamento completo registrado em [CODIGO_RELACIONADO.md](CODIGO_RELACIONADO.md). Principais ponteiros reutilizados ou impactados:
-
-- `pyproject.toml:1-3`, `pyproject.toml:15-22`, `pyproject.toml:32-51`: `hatchling`, Python `>=3.11`, `pydantic>=2.0`, `pyyaml>=6.0`, entrypoints `sdd`/`sdd_agent` e qualidade (`pytest`, `ruff`, `mypy --strict`).
-- `src/py_sdd_toolkit/main.py:10-18`: entrypoint mínimo imutável delegando para `CliRunnerFactory`.
-- `src/py_sdd_toolkit/app/context.py:14-31` e `src/py_sdd_toolkit/app/bootstrap.py:11-30`: `AppConfig`, `SharedContext` e `SharedContextFactory.create` (ponto de registro de `"init"` no `ActionRegistry`).
-- `src/py_sdd_toolkit/app/error_handling/codes.py:5-23`, `exceptions.py:14-90`, `models.py:7-22`: `ErrorCode` (a ser expandido), `BlockedActionError`, `ErrorViolation` e `ExecutionError`.
-- `src/py_sdd_toolkit/app/results/execution.py:30-82`, `models/warning.py:7-14`, `models/next_action.py:27-57`: `ExecutionResult`, `WarningItem` e `NextAction`.
-- `src/py_sdd_toolkit/app/commands/base.py:11-33`: `BaseCommand` e `ReversibleCommand`.
-- `src/py_sdd_toolkit/app/base/container.py:17-27`, `orchestrator.py:14-35`, `use_case/base.py:34-223`, `use_case/command_executor.py:16-93`: `BaseContainer`, `BaseOrchestrator`, `BaseUseCase` e pilha LIFO com `rollback()`.
-- `src/py_sdd_toolkit/app/registry/actions/models.py:19-27` e `input_validator.py:16-68`: `ActionDescriptor` e validação fail-fast via Pydantic.
-- `src/py_sdd_toolkit/cli/parser/human.py:18-23`, `cli/parser/agent.py:24-29`, `cli/formatters/next_action.py:12-46`, `cli/utils/flags.py:9-24`, `cli/router/factory.py:26-115`, `cli/runner/factory.py:26-73`: bindings, formatação de `NextAction` e composição do router/runner.
-- `.agents/skills/sdd-*/SKILL.md` (12 skills universais) e `docs/references/{architecture_standard,code_conventions,testing.md}`: fontes de conteúdo a normalizar em `src/py_sdd_toolkit/resources/`.
+Levantamento em [CODIGO_RELACIONADO.md](CODIGO_RELACIONADO.md). Pontos de partida, em `src/py_sdd_toolkit/`:
+- `application/bootstrap.py:12` e `cli/runner/factory.py:15`: registro da ação e binding do `sdd`, hoje vazios.
+- `application/base/use_case/execution.py:33` e `:44`: `run_command` e `rollback`, onde estão as brechas de Ctrl+C.
+- `application/commands/base.py:12`: `BaseCommand`, base dos quatro commands.
+- `application/error_handling/codes.py:5`: `ErrorCode`, que ganha um código.
 
 ---
 
 ## 3. Arquitetura e Componentes
 
-A solução estende a fundação já existente seguindo rigorosamente [docs/references/architecture.md](file:///home/hpougy/projects/py-sdd-toolkit/docs/references/architecture.md), [docs/references/architecture_standard/README.md](file:///home/hpougy/projects/py-sdd-toolkit/docs/references/architecture_standard/README.md) e as skills `sdd-create-use-case` e `toolkit-create-command`:
+**Âncora:** Vertical, com um caso de uso e os módulos que só ele usa.
 
 ```text
-src/py_sdd_toolkit/
-├── resources/                                 # Bundle universal empacotado no wheel
-│   ├── __init__.py
-│   ├── docs/
-│   │   └── sdd_references/
-│   │       ├── sdd_agents.md
-│   │       ├── architecture.md                # Template de especialização do projeto
-│   │       ├── testing.md                     # Template de especialização do projeto
-│   │       ├── testing_standard.md            # Padrão universal de testes (5-15)
-│   │       ├── architecture_standard/         # 4 arquivos .md (com BaseUseCase)
-│   │       └── code_conventions/              # 8 arquivos .md
-│   ├── skills/                                # 12 diretórios sdd-*/SKILL.md
-│   └── templates/                             # Stub AGENTS.md, bloco SDD-AGENTS e esqueleto src/tests
-├── cli/
-│   ├── parser/
-│   │   └── init_binding.py                    # CliHumanCommandBinding de `init` (parser de flags + render opcional)
-│   └── runner/factory.py                      # [wiring] Plug dos human_bindings padrão no CliRouterFactory
-├── app/
-│   ├── error_handling/codes.py                # [expansão] + BUNDLE_COLLISION, PACKAGE_NAME_REQUIRED
-│   ├── bootstrap.py                           # [wiring] Registro de ActionDescriptor("init") no ActionRegistry
-│   ├── commands/
-│   │   └── filesystem/                        # Comandos atômicos ReversibleCommand sobre FileSystemWriterPort
-│   │       ├── __init__.py
-│   │       ├── models.py                      # DTOs dos comandos atômicos de filesystem
-│   │       ├── ports.py                       # FileSystemWriterPort (ou reutilização via DI)
-│   │       ├── create_dir.py                  # CreateDirectoryCommand(ReversibleCommand)
-│   │       ├── write_file.py                  # WriteFileCommand(ReversibleCommand)
-│   │       ├── update_file.py                 # UpdateFileCommand(ReversibleCommand)
-│   │       └── create_symlink.py              # CreateSymlinkCommand(ReversibleCommand)
-│   └── use_cases/
-│       ├── __init__.py
-│       └── init_project/                      # Anatomia padrão de 5 arquivos (sdd-create-use-case)
-│           ├── __init__.py                    # Fachada (__all__)
-│           ├── models.py                      # InitProjectInput e InitProjectOutput (Pydantic frozen)
-│           ├── container.py                   # InitProjectContainer(BaseContainer)
-│           ├── orchestrator.py                # InitProjectOrchestrator(BaseOrchestrator)
-│           └── use_case.py                    # InitProjectUseCase(BaseUseCase)
-└── services/
-    ├── __init__.py
-    ├── domain/
-    │   ├── __init__.py
-    │   └── scaffold/
-    │       ├── __init__.py                    # Fachada Nível 2 (__all__)
-    │       └── init_project/                  # Submódulo puro de planejamento/validação (sem escrita em disco)
-    │           ├── __init__.py                # Fachada Nível 1 (__all__)
-    │           ├── exceptions.py              # Exceções locais herdando da stdlib
-    │           ├── models.py                  # DTOs de plano, operações declarativas e avisos
-    │           ├── ports.py                   # ResourceBundlePort e ProjectInspectorPort (somente leitura)
-    │           └── service.py                 # PlanInitProjectService (callable via __call__)
-    └── integrations/
-        ├── __init__.py
-        ├── resources/                         # Driven adapter via importlib.resources
-        └── filesystem/                        # Driven adapters de inspeção (leitura/tomllib) e escrita/reversão em disco
+cli/ (binding) -> application/use_cases/configure_project/
+                    ├─ domain/project_setup/check_target/  confere a pasta alvo
+                    │     ├─ lê o caminho  <- integrations/project_files/
+                    │     └─ lê o Git      <- integrations/git/
+                    ├─ domain/project_setup/check_setup/   confere e diz o que falta
+                    │     ├─ lê o bundle    <- integrations/bundle/
+                    │     └─ lê o projeto   <- integrations/project_files/
+                    └─ application/commands/               escreve, com undo
+                          └─ utils/files                   escrita segura em disco
 ```
 
-### Fluxo de Execução e Fronteiras de Dependência
-1. **Borda CLI dual (`main.py` -> `cli/`):**
-   - `main.py` permanece inalterado.
-   - **Modo humano (`sdd init`):** `CliHumanCommandBinding` específico de `init` parseia `--package <nome>`, `--no-scaffold` e `--path <diretorio>` em um dicionário com chaves `package`, `no_scaffold`, `path` (rejeitando flags desconhecidas com `BlockedActionError(ErrorCode.INVALID_ARGUMENT)`). O `CliActionExecutor` valida esse dicionário via `ActionInputValidator` contra `InitProjectInput` e executa o orquestrador. Com `--json`, emite automaticamente o envelope JSON ACI de 10 chaves.
-   - **Modo agente (`sdd_agent init`):** utiliza o `CliAgentCommandBinding` padrão; recebe payload JSON via `--input '<json>'`, `stdin` não-TTY ou fallback `"{}"`, valida contra `InitProjectInput` e emite exclusivamente o envelope JSON ACI de 10 chaves em `stdout`. `sdd_agent schema init` e `sdd_agent init --schema` retornam o JSON Schema de `InitProjectInput` automaticamente.
-2. **Camada de Domínio Pura (`services/domain/scaffold/init_project/`):**
-   - Totalmente desacoplada de escrita em disco, `app/` e `cli/`. Recebe apenas portas de leitura (`ResourceBundlePort` e `ProjectInspectorPort`) e produz um plano determinístico e imutável (`InitProjectPlan`) contendo a sequência ordenada de operações declarativas (`FsOperation`), caminhos pulados (`skipped`), avisos (`InitPlanWarning`) e o `<pacote>` resolvido.
-   - **Etapa A — Validação e inferência de `<pacote>` (quando `no_scaffold=False`):**
-     - Se `package` foi informado: valida que é um identificador Python válido (`str.isidentifier()` e não-keyword); caso contrário, lança `InvalidPackageNameError(ValueError)`.
-     - Se `package` foi omitido: tenta inferir via `pyproject.toml` (seção de pacotes ou `[project].name` normalizado para `snake_case` válido) ou diretório único de pacote em `src/`. Se não encontrar nenhum pacote ou encontrar múltiplos candidatos ambíguos em `src/`, lança `PackageNameRequiredError(ValueError)` com `reason` e `candidates`.
-   - **Etapa B — Pre-flight de colisão literal (Fail-Fast):**
-     - Carrega o manifesto literal do bundle via `ResourceBundlePort` e inspeciona via `ProjectInspectorPort` exclusivamente os caminhos literais de destino: cada arquivo literal de `docs/sdd_references/<arquivo>`, cada skill literal `.agents/skills/<skill>/SKILL.md` e cada destino literal em `.claude/skills/<skill>` (além de verificar se `.claude/skills` existe como arquivo regular/symlink inválido quando precisa ser diretório ou symlink).
-     - Arquivos ou skills próprias do usuário com prefixo `sdd` que **não** coincidam com os nomes literais do bundle (ex.: `.agents/skills/sdd-minha-skill/` ou `docs/sdd_references/sdd_custom.md`) **não** geram colisão e são preservados.
-     - Havendo 1 ou mais colisões literais, lança `BundleCollisionError(FileExistsError)` com `collisions: tuple[str, ...]` antes de qualquer escrita.
-   - **Etapa C — Planejamento de extensão não-destrutiva e scaffold idempotente:**
-     - **Bundle (`docs/sdd_references/` e `.agents/skills/`):** planeja criação de diretórios necessários e escrita de cada arquivo literal do bundle.
-     - **`.claude/skills`:** se ausente, planeja symlink relativo `.claude/skills -> ../.agents/skills`; se já for diretório real, preserva skills do usuário e planeja symlinks individuais `.claude/skills/<skill> -> ../../.agents/skills/<skill>` apenas para as 12 skills do bundle (se já for symlink apontando corretamente para `../.agents/skills`, registra em `skipped`).
-     - **`AGENTS.md` e `CLAUDE.md` (bloco delimitado idempotente `<!-- SDD-AGENTS-START -->` / `<!-- SDD-AGENTS-END -->` referenciando `docs/sdd_references/sdd_agents.md`):**
-       - Nenhum existe: cria `AGENTS.md` enxuto + symlink relativo `CLAUDE.md -> AGENTS.md`.
-       - Apenas `AGENTS.md` existe: append idempotente do bloco no final (ou `skipped` se bloco já presente) + symlink `CLAUDE.md -> AGENTS.md`.
-       - Apenas `CLAUDE.md` existe como arquivo real: cria `AGENTS.md` a partir do conteúdo de `CLAUDE.md` + bloco de referência, e faz append idempotente do bloco no final de `CLAUDE.md`.
-       - Ambos existem como arquivos reais: append idempotente do bloco no final de ambos + registra aviso `SEPARATE_AGENTS_CLAUDE_FILES`.
-     - **`specs/.gitkeep` e `.gitignore`:** cria `specs/.gitkeep` se ausente (`skipped` se existir); garante entrada `.sdd/` no `.gitignore` via append idempotente (cria `.gitignore` se ausente; `skipped` se `.sdd/` já constar).
-     - **Scaffold de arquitetura padrão (quando `no_scaffold=False`):** planeja criação idempotente (nunca sobrescrevendo arquivos existentes, registrando-os em `skipped`) de:
-       - `src/<pacote>/app/{__init__.py,context.py,base.py,use_cases/__init__.py}`
-       - `src/<pacote>/services/{__init__.py,domain/__init__.py,integrations/__init__.py,utils/__init__.py}`
-       - `tests/{conftest.py,app/__init__.py,services/{__init__.py,domain/__init__.py,integrations/__init__.py,utils/__init__.py}}`
-     - **Aviso padrão de configuração:** inclui aviso `CONFIGURE_SDD_COMMANDS` lembrando de revisar `SDD_TEST_CMD` e `SDD_CHECK_CMD` em `docs/sdd_references/sdd_agents.md`.
-3. **Execução Transacional na Camada `app/` (`InitProjectUseCase` + `ReversibleCommand`):**
-   - `InitProjectUseCase` declara `action = "init"` e `required_states = (NeutralState,)`.
-   - Resolve o diretório alvo como `input_dto.path or self._default_project_root` (injetado a partir de `SharedContext.config.project_root`).
-   - Invoca `PlanInitProjectService` traduzindo exceções locais de domínio para `BlockedActionError`:
-     - `InvalidPackageNameError` -> `ErrorCode.INVALID_ARGUMENT` com `ErrorViolation(rule="INVALID_PACKAGE_NAME", target="package", detail=...)`.
-     - `PackageNameRequiredError` -> `ErrorCode.PACKAGE_NAME_REQUIRED` com `ErrorViolation` listando motivo e candidatos encontrados, e `next_action = NextAction(actor=ActionActor.AGENT, action="init", params={"package": "<nome>"})`.
-     - `BundleCollisionError` -> `ErrorCode.BUNDLE_COLLISION` com um `ErrorViolation(rule="BUNDLE_COLLISION", target=rel_path, detail=...)` para cada arquivo literal em conflito.
-   - Percorre `plan.operations` e executa cada passo por meio de `self._run_command(command, cmd_input)` usando subclasses concretas de `ReversibleCommand`:
-     - `CreateDirectoryCommand`: cria diretório (e registra em `undo()` a remoção apenas dos diretórios criados por esta instância, em ordem inversa).
-     - `WriteFileCommand`: cria arquivo novo (`bytes` ou `str`); `undo()` remove o arquivo criado.
-     - `UpdateFileCommand`: lê/preserva snapshot do conteúdo anterior antes de sobrescrever com o conteúdo estendido; `undo()` restaura o conteúdo original exato.
-     - `CreateSymlinkCommand`: cria symlink relativo; `undo()` remove o symlink criado.
-   - Se qualquer comando falhar no meio da escrita (ex.: erro de I/O ou permissão), `BaseUseCase._handle_error()` executa automaticamente `self.rollback()` em ordem LIFO sobre todos os comandos já executados, restaurando arquivos modificados e removendo tudo que foi criado nesta execução antes de retornar `ExecutionResult` com `ResultStatus.ERROR` (`ErrorCode.INTERNAL_ERROR`).
-   - Converte `plan.warnings` em `WarningItem` registrados em `self._warnings` (expostos em `ExecutionResult.warnings`, sem duplicação em `data`) e retorna `InitProjectOutput`.
+| Componente | Responsabilidade |
+|---|---|
+| `application/use_cases/configure_project/` | Confere o alvo e chama a conferência; bloqueia se o alvo não serve ou se houver conflito; senão, executa as mudanças que ela devolveu |
+| `application/commands/` | Os quatro passos de escrita, com `undo` (abaixo) |
+| `domain/project_setup/check_target/` | Diz se a pasta alvo serve: caminho, pasta pessoal e repositório Git (4.1). Não lê nem escreve direto |
+| `domain/project_setup/check_setup/` | Única dona das regras da seção 4.2: compara cada item e devolve a situação e a mudança que o resolve. Não lê nem escreve direto |
+| `integrations/bundle/` | Lê `resources/` por `importlib.resources` e entrega só o que é distribuído |
+| `integrations/project_files/` | Lê o projeto alvo: bytes, tipo do caminho, destino de symlink |
+| `integrations/git/` | Pergunta ao comando `git` se uma pasta está em um repositório; só leitura |
+| `application/base/use_case/` | Adia o Ctrl+C durante um command e durante o rollback |
+| `utils/files` | Cria pasta, arquivo e symlink e troca arquivo, sem deixar nada pela metade (4.6). Não conhece SDD nem `undo` |
+| `utils/` | Comparação de textos, adiamento do Ctrl+C e inserção em JSON sem reformatar o resto |
+| `cli/` | Binding da ação: leitura de `--path` e `--claude` e resposta em texto |
+| `resources/` | Symlinks para os originais e `architecture_skeleton.md` |
+| `scripts/hatch_build.py` | Hook de build que põe os originais no wheel |
+| `.agents/skills/sdd-architecture-doc-check/` | Compara `guidelines/project/architecture.md` com o padrão e propõe ajustes |
+
+- **Uma regra só:** a mudança que resolve um item sai da mesma operação que o conferiu. Por isso a ação e a conferência nunca discordam.
+- **Parte do Claude:** uma função própria da conferência identifica se o projeto já usa o Claude Code, sem olhar a flag. A parte vale com a flag ou com essa identificação (4.1). Quando não vale, os itens dela não aparecem como `missing`.
+- **Commands:** cada um é um passo do `configure-project`, que os roda por `execution.run_command()` e nunca escreve direto. Todos escrevem por `utils/files`. Os que criam arquivo ou symlink criam também as pastas que faltam, e o `undo` remove só as que eles criaram.
+
+  | Command | O que faz | `undo` |
+  |---|---|---|
+  | `CreateProjectDirectory` | Cria a pasta do projeto, se só ela falta no `--path` | Remove a pasta |
+  | `InstallSddFile` | Põe no projeto um arquivo que falta: skill, guia, hook, `AGENTS.md`, modelo do `architecture.md`, `specs/.gitkeep` | Remove o arquivo |
+  | `UpdateProjectFile` | Acrescenta o que falta do SDD a um arquivo que já existe, ou o regrava em UTF-8 | Devolve os bytes originais |
+  | `LinkClaudeToAgents` | Cria `CLAUDE.md -> AGENTS.md`, `.claude/skills -> ../.agents/skills` ou o symlink de uma skill | Remove o symlink |
+- As regras da conferência são grandes demais para um arquivo. Ficam separadas por assunto dentro da operação: arquivos do bundle, `AGENTS.md` e `CLAUDE.md`, `.claude/skills` e bloqueio de Git.
 
 ---
 
-## 4. Contratos e Modelo de Dados
+## 4. Contratos
 
-Todos os DTOs de fronteira de `app/` e `services/` adotam `pydantic.BaseModel` com `model_config = ConfigDict(frozen=True)` e coleções imutáveis (`tuple`), em conformidade com [docs/references/architecture.md](file:///home/hpougy/projects/py-sdd-toolkit/docs/references/architecture.md) e [docs/references/code_conventions/dtos_and_models.md](file:///home/hpougy/projects/py-sdd-toolkit/docs/references/code_conventions/dtos_and_models.md).
+### 4.1 Comando e resposta
 
-### DTOs da Camada `app/` (`app/use_cases/init_project/models.py`)
-```python
-class InitProjectInput(BaseModel):
-    model_config = ConfigDict(frozen=True)
+- `sdd configure-project [--path <diretorio>] [--claude] [--json]`
+- `sdd_agent configure-project [--input '{"path": "<diretorio>", "claude": true}']`
 
-    package: str | None = None
-    no_scaffold: bool = False
-    path: Path | None = None
+`path` é opcional e vale a pasta atual. Se só a última pasta do caminho não existe, a ação a cria, informa `PROJECT_DIR_CREATED` e a remove no rollback. Se falta também a pasta de cima, bloqueia, porque pode ser erro de digitação.
 
-class InitProjectOutput(BaseModel):
-    model_config = ConfigDict(frozen=True)
+O alvo precisa estar dentro de um repositório Git, na raiz ou em uma subpasta, porque os gates do SDD dependem do Git. Para pasta que ainda não existe, vale o repositório da pasta de cima. A ação nunca roda `git init`.
 
-    target_dir: str
-    package: str | None
-    created: tuple[str, ...]
-    updated: tuple[str, ...]
-    skipped: tuple[str, ...]
-```
-*(Os nomes de campo `package`, `no_scaffold` e `path` mantêm simetria 1:1 com `params_to_cli_flags` -> `--package`, `--no-scaffold`, `--path`.)*
+O alvo é conferido antes de tudo. Se não serve, a resposta é `BLOCKED`, exit code `1`, nada é escrito, e a mensagem diz o que houve e o que fazer:
 
-### DTOs e Operações do Domínio (`services/domain/scaffold/init_project/models.py`)
-```python
-class BundleFile(BaseModel):
-    model_config = ConfigDict(frozen=True)
+| Código | `rule` | Quando | Mensagem |
+|---|---|---|---|
+| `INVALID_ARGUMENT` | `path_is_home` | É a pasta pessoal (`~`), por `--path` ou por ser a pasta atual | "`/home/ana` é a sua pasta pessoal, não um projeto. O `.claude/` dela é a configuração global do Claude Code, que esta ação nunca altera. Entre na pasta do projeto ou informe-a com `--path`." |
+| `INVALID_ARGUMENT` | `path_parent_missing` | Falta mais do que a última pasta | "`/home/ana/projtos/loja` não pode ser criada, porque `/home/ana/projtos` não existe. Confira o caminho ou crie essa pasta antes." |
+| `INVALID_ARGUMENT` | `path_not_directory` | O caminho, ou a pasta de cima, não é uma pasta | "`/home/ana/loja.txt` não é uma pasta. Informe a pasta do projeto." |
+| `GATE_PRECONDITION_FAILED` | `git_not_installed` | O comando `git` não foi encontrado | "O Git não foi encontrado. O fluxo SDD depende dele para conferir branch e commits. Instale o Git e rode de novo." |
+| `GATE_PRECONDITION_FAILED` | `not_a_git_repository` | O alvo não está em um repositório, ou o Git se recusa a lê-lo; `detail` traz a resposta do Git | "`/home/ana/loja` não está em um repositório Git. O fluxo SDD depende dele para conferir branch e commits. Rode `git init` na pasta do projeto e tente de novo." |
 
-    relative_path: str  # ex.: "docs/sdd_references/sdd_agents.md" ou ".agents/skills/sdd-workflow/SKILL.md"
-    content: bytes
+Se a pasta ainda não existe, a última mensagem manda criá-la antes do `git init`.
 
-class PlanInitInput(BaseModel):
-    model_config = ConfigDict(frozen=True)
+`claude` é opcional e vale `false`. A **parte do Claude** é `CLAUDE.md`, `.claude/skills` e `.claude/settings.json`:
 
-    target_dir: Path
-    package: str | None = None
-    no_scaffold: bool = False
+| No projeto | Sem `--claude` | Com `--claude` |
+|---|---|---|
+| Nem `CLAUDE.md` nem `.claude/` | Só `AGENTS.md`, `.agents/` e o resto de 4.2; nada do Claude é criado | Faz também a parte do Claude |
+| `CLAUDE.md` ou `.claude/`, basta um | Faz também a parte do Claude | Igual |
 
-class InitPlanWarning(BaseModel):
-    model_config = ConfigDict(frozen=True)
+- As regras de Git do Claude Code, no `settings.json`, são da parte do Claude: sem flag e sem identificação, não entram.
 
-    code: str
-    message: str
-    target: str | None = None
+Sucesso, em `data`, com caminhos relativos ao projeto:
 
-# Operações declarativas imutáveis (CreateDirOp, WriteFileOp, UpdateFileOp, CreateSymlinkOp)
-# compostas em InitProjectPlan:
-class InitProjectPlan(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    package: str | None
-    operations: tuple[FsOperation, ...]
-    created: tuple[str, ...]
-    updated: tuple[str, ...]
-    skipped: tuple[str, ...]
-    warnings: tuple[InitPlanWarning, ...]
+```json
+{
+  "project_root": "/home/ana/loja",
+  "info": [{"code": "CLAUDE_DETECTED", "message": "Este projeto já usa o Claude Code (CLAUDE.md, .claude/). Os arquivos dele também são configurados."}],
+  "created": [".agents/skills/sdd-workflow/SKILL.md", ".agents/hooks.json"],
+  "changed": [{"path": "AGENTS.md", "reason": "Seção do SDD e comandos acrescentados."}],
+  "skipped": ["guidelines/py_sdd_toolkit/testing_standard.md"]
+}
 ```
 
-### Portas (`services/domain/scaffold/init_project/ports.py` e `app/commands/filesystem/ports.py`)
-- **`ResourceBundlePort` (`typing.Protocol`, leitura pura):**
-  - `load_bundle_files() -> tuple[BundleFile, ...]`: retorna todos os arquivos literais empacotados (documentação de `docs/sdd_references/` e as 12 skills em `.agents/skills/sdd-*/`).
-  - `load_skill_names() -> tuple[str, ...]`: retorna os 12 nomes literais das skills do bundle (`sdd-*`).
-  - `load_agents_template() -> str`: retorna o conteúdo enxuto inicial de `AGENTS.md`.
-  - `load_agents_extension_block() -> str`: retorna o bloco delimitado `<!-- SDD-AGENTS-START -->` ... `<!-- SDD-AGENTS-END -->`.
-  - `load_scaffold_templates() -> Mapping[str, str]`: retorna templates mínimos para `context.py`, `base.py` (com `BaseContainer`, `BaseOrchestrator` e `BaseUseCase`), `__init__.py` e `conftest.py`.
-- **`ProjectInspectorPort` (`typing.Protocol`, leitura pura no domínio):**
-  - Consultas de estado do projeto alvo: `exists`, `is_dir`, `is_file`, `is_symlink`, `read_symlink_target`, `list_dir`, `read_text`, `read_toml`.
-- **`FileSystemWriterPort` (`typing.Protocol`, usada pelos `ReversibleCommand` em `app/commands/filesystem/`):**
-  - Operações atômicas de mutação e reversão: `exists`, `mkdir`, `write_bytes`, `write_text`, `read_bytes`, `create_symlink`, `remove_file_or_symlink`, `remove_empty_dir`.
+- `created` traz arquivos e symlinks. Pasta criada só aparece por meio do que está dentro dela.
+- `skipped` traz o que já estava certo, sem `warning`.
+- Em texto, a resposta lista os criados, os alterados com o motivo e os pulados, um caminho por linha, com a quantidade no título de cada grupo. Traz os mesmos caminhos que `--json`.
 
-### Exceções
-- **Exceções locais do domínio (`services/domain/scaffold/init_project/exceptions.py`, herdando da stdlib Python — sem importar `app/`):**
-  - `InvalidPackageNameError(ValueError)`: nome de pacote não é identificador Python válido ou é keyword.
-  - `PackageNameRequiredError(ValueError)`: `no_scaffold=False`, `package` omitido e inferência retornou 0 ou múltiplos candidatos; expõe `reason: str` e `candidates: tuple[str, ...]`.
-  - `BundleCollisionError(FileExistsError)`: 1 ou mais arquivos literais do bundle já existem no destino; expõe `collisions: tuple[str, ...]`.
-- **Expansão de `ErrorCode` (`src/py_sdd_toolkit/app/error_handling/codes.py`):**
-  - `BUNDLE_COLLISION = "BUNDLE_COLLISION"` (mapeado via `BlockedActionError` -> `ResultStatus.BLOCKED`, exit code `1`).
-  - `PACKAGE_NAME_REQUIRED = "PACKAGE_NAME_REQUIRED"` (mapeado via `BlockedActionError` -> `ResultStatus.BLOCKED`, exit code `1`).
+`info` explica uma decisão da ação que a pessoa não pediu e não precisa corrigir. Não é `warning`. Em texto, sai antes das listas, uma por linha, como `[INFO] <mensagem>`.
 
-### Contrato da CLI (`sdd init` e `sdd_agent init`)
-- **Assinaturas:**
-  ```bash
-  sdd init [--package <nome>] [--no-scaffold] [--path <diretorio>] [--json]
-  sdd_agent init [--input '<json>']
-  sdd_agent schema init
-  sdd_agent init --schema
+| `info[].code` | Quando |
+|---|---|
+| `PROJECT_DIR_CREATED` | A pasta do projeto não existia e foi criada; a mensagem traz o caminho |
+| `CLAUDE_DETECTED` | O projeto já usa o Claude Code, com ou sem `--claude`; a mensagem diz o que foi achado |
+| `CLAUDE_MD_IMPORTS_AGENTS_MD` | O `CLAUDE.md` já importa o `AGENTS.md`: a mensagem diz que a seção do SDD fica só no `AGENTS.md`, e que o Claude Code a lê pelo import |
+
+| `warnings[].code` | Quando |
+|---|---|
+| `SDD_TEST_CMD_DEFAULT` | `SDD_TEST_CMD` entrou com o valor padrão; a pessoa precisa conferir |
+| `SDD_CHECK_CMD_DEFAULT` | `SDD_CHECK_CMD` entrou com o valor padrão; a pessoa precisa conferir |
+| `CLAUDE_MD_NOT_LINKED` | `CLAUDE.md` é um arquivo próprio, e não um symlink para o `AGENTS.md`: o que a pessoa mudar em um não aparece no outro. Só sem o import de 4.4; a mensagem diz que a seção do SDD fica nos dois |
+| `SETTINGS_JSON_UPDATED` | O `.claude/settings.json` que já existia recebeu regras de bloqueio de Git; a mensagem diz quais |
+| `HOOKS_JSON_UPDATED` | O `.agents/hooks.json` que já existia recebeu a chave `block-git-writes` |
+
+Conflito responde `BLOCKED`, exit code `1`, com o código novo `FILE_CONFLICT`. Nada é escrito, e todos os conflitos vêm de uma vez, um por item de `error.violations`:
+
+| `rule` | Conflito |
+|---|---|
+| `bundle_file_differs` | Arquivo do bundle diferente do original; `detail` traz o número e o texto da primeira linha diferente dos dois lados |
+| `sdd_section_differs` | Seção do SDD diferente da original, com o mesmo `detail` |
+| `sdd_section_malformed` | Marcador sem par, repetido ou fora de ordem |
+| `settings_json_git_rule_allowed` | No `.claude/settings.json`, uma regra que bloqueamos está em `permissions.allow` ou `permissions.ask` |
+| `agy_block_git_writes_differs` | Em `.agents/hooks.json`, o hook `block-git-writes` do Antigravity já existe com outro conteúdo. O script `block_git_writes.py` diferente é `bundle_file_differs` |
+| `invalid_json` | JSON inválido ou campo com tipo inesperado |
+| `unreadable_text` | Arquivo que receberia acréscimo, mas cujo encoding não é reconhecido |
+| `unexpected_path` | Pasta onde deveria haver arquivo, ou o contrário; symlink quebrado |
+| `path_outside_project` | Um symlink leva o caminho para fora do projeto |
+
+`next_action`: se `guidelines/project/architecture.md` já existe e é diferente do modelo, traz o prompt que pede a revisão com a skill `sdd-architecture-doc-check` (`is_external=True`, `actor=human`). Senão, sai vazio.
+
+### 4.2 O que fica no projeto
+
+| Destino | Falta | Já existe |
+|---|---|---|
+| `.agents/skills/sdd-*` (15 skills) | Cria | Regra de texto (4.3) |
+| `guidelines/py_sdd_toolkit/` | Cria | Regra de texto |
+| `.agents/hooks/`: `block_git_writes.py` e `git_deny_rules.json` | Cria | Regra de texto |
+| `.agents/hooks.json` | Cria | Acrescenta a chave `block-git-writes` |
+| `.claude/settings.json` (parte do Claude) | Cria com as regras de `git_deny_rules.json` | Acrescenta as regras que faltam no fim de `permissions.deny` |
+| `AGENTS.md` | 4.4 | 4.4 |
+| `CLAUDE.md` (parte do Claude) | 4.4 | 4.4 |
+| `.claude/skills` (parte do Claude) | Symlink para `../.agents/skills` | Abaixo |
+| `guidelines/project/architecture.md` | Cria com o modelo | Acrescenta a seção padrão se faltar a citação do padrão (abaixo) |
+| `specs/.gitkeep` | Cria se `specs/` não existe ou está vazia | Não mexe |
+
+- Só contam os caminhos exatos do bundle. Arquivo a mais, inclusive dentro de uma pasta `sdd-*`, é da pessoa e não é conferido.
+- `.claude/skills` que já existe:
+  - leva à mesma pasta que `.agents/skills`, em qualquer direção: está certo;
+  - pasta real: recebe um symlink relativo por skill do bundle e mantém as da pessoa. Skill de mesmo nome segue a regra de texto;
+  - symlink para outro lugar: `unexpected_path`.
+- `guidelines/project/architecture.md` que já existe: a ação só procura no texto os dois links, `](../py_sdd_toolkit/architecture_standard/README.md)` e `](../py_sdd_toolkit/code_conventions/reading_guide.md)`. Com os dois, não mexe. Se falta algum, acrescenta no fim do arquivo esta seção, sempre inteira, e ele sai em `changed` com o motivo:
+
+  ```markdown
+  ## Padrão que este projeto estende
+
+  Estende [../py_sdd_toolkit/architecture_standard/README.md](../py_sdd_toolkit/architecture_standard/README.md) e [../py_sdd_toolkit/code_conventions/reading_guide.md](../py_sdd_toolkit/code_conventions/reading_guide.md). Aqui fica só o que é próprio deste projeto.
   ```
-- **Códigos de saída canônicos (`cli/models.py`):** `0` (`ok`), `1` (`blocked` — colisão literal, pacote não inferido ou argumento inválido), `2` (`corrupted`), `3` (`error` — falha inesperada de I/O após rollback).
-- **Saída JSON canônica (`sdd_agent init` e `sdd init --json` — envelope ACI de 10 chaves já fornecido por `JsonResultFormatter`):**
-  - Sucesso (`status: "ok"`, `exit_code: 0`):
-    ```json
-    {
-      "schema_version": "1.0",
-      "status": "ok",
-      "exit_code": 0,
-      "command": "init",
-      "context": {"epic": null, "spec": null, "task": null},
-      "state": {"spec": null, "task": null},
-      "data": {
-        "target_dir": "/caminho/projeto",
-        "package": "meu_pacote",
-        "created": ["AGENTS.md", "CLAUDE.md", "docs/sdd_references/sdd_agents.md"],
-        "updated": [".gitignore"],
-        "skipped": []
-      },
-      "warnings": [
-        {
-          "code": "CONFIGURE_SDD_COMMANDS",
-          "message": "Revise SDD_TEST_CMD e SDD_CHECK_CMD em docs/sdd_references/sdd_agents.md.",
-          "target": "docs/sdd_references/sdd_agents.md"
-        }
-      ],
-      "error": null,
-      "next_action": null
-    }
-    ```
-  - Pacote não inferido (`status: "blocked"`, `exit_code: 1`, `error.code: "PACKAGE_NAME_REQUIRED"`):
-    ```json
-    {
-      "schema_version": "1.0",
-      "status": "blocked",
-      "exit_code": 1,
-      "command": "init",
-      "context": {"epic": null, "spec": null, "task": null},
-      "state": {"spec": null, "task": null},
-      "data": null,
-      "warnings": [],
-      "error": {
-        "code": "PACKAGE_NAME_REQUIRED",
-        "message": "Não foi possível identificar um único pacote Python automaticamente.",
-        "violations": [
-          {
-            "rule": "PACKAGE_NAME_REQUIRED",
-            "target": "package",
-            "detail": "Candidatos encontrados em src/: pkg_a, pkg_b. Informe --package <nome> ou --no-scaffold."
-          }
-        ],
-        "log_path": null
-      },
-      "next_action": {
-        "actor": "agent",
-        "command": "sdd_agent init --input '{\"package\": \"<nome>\"}'",
-        "skill": null
-      }
-    }
-    ```
-  - Colisão com arquivo literal do bundle (`status: "blocked"`, `exit_code: 1`, `error.code: "BUNDLE_COLLISION"`):
-    ```json
-    {
-      "schema_version": "1.0",
-      "status": "blocked",
-      "exit_code": 1,
-      "command": "init",
-      "context": {"epic": null, "spec": null, "task": null},
-      "state": {"spec": null, "task": null},
-      "data": null,
-      "warnings": [],
-      "error": {
-        "code": "BUNDLE_COLLISION",
-        "message": "Conflito com arquivos literais do bundle.",
-        "violations": [
-          {
-            "rule": "BUNDLE_COLLISION",
-            "target": "docs/sdd_references/sdd_agents.md",
-            "detail": "Arquivo literal do bundle já existe no destino."
-          }
-        ],
-        "log_path": null
-      },
-      "next_action": null
-    }
-    ```
+- Caminho que já é symlink dentro do projeto: o arquivo de destino é lido ou alterado, e o symlink fica.
+
+### 4.3 Regra de texto
+- Dois textos são iguais mesmo que difiram em encoding (UTF-8, UTF-16 ou Windows-1252), BOM, tipo de quebra de linha, espaço no fim da linha e quebras no fim do arquivo. Qualquer outra diferença é conflito.
+- Igual: entra em `skipped`. Igual, mas em UTF-16 ou Windows-1252: é regravado em UTF-8 com o original e entra em `changed`, com o motivo.
+
+### 4.4 `AGENTS.md` e `CLAUDE.md`
+
+O que entra no fim do arquivo:
+
+```markdown
+<!-- Testes e linter do SDD (editável) -->
+SDD_TEST_CMD: "uv run pytest -q --tb=short --no-header"
+SDD_CHECK_CMD: "uv run ruff check . && uv run mypy ."
+
+<!-- SDD-START (não editar) -->
+...
+<!-- SDD-END -->
+```
+
+| Situação | O que faz |
+|---|---|
+| Nenhum existe | Cria `AGENTS.md`; com a parte do Claude, também o symlink `CLAUDE.md -> AGENTS.md` |
+| Só `AGENTS.md` | Acrescenta o que falta; com a parte do Claude, cria também o symlink |
+| Só `CLAUDE.md`, que já importa um `AGENTS.md` inexistente | Cria `AGENTS.md` só com o que falta, sem copiar o `CLAUDE.md`, e informa a decisão |
+| Só `CLAUDE.md`, arquivo real, sem o import | Cria `AGENTS.md` com o conteúdo dele e o que falta; acrescenta o que falta ao `CLAUDE.md`; avisa que estão separados |
+| Um é symlink para o outro | Acrescenta uma vez só, no arquivo real |
+| Os dois, arquivos reais, e o `CLAUDE.md` importa o `AGENTS.md` | Acrescenta só ao `AGENTS.md` e informa a decisão |
+| Os dois, arquivos reais, sem o import | Acrescenta o que falta aos dois e avisa |
+
+- **Import:** havendo `CLAUDE.md`, o Claude Code só lê o `AGENTS.md` pelo import ([documentação](https://code.claude.com/docs/en/memory)).
+  - Conta `@AGENTS.md` ou `@./AGENTS.md` em qualquer ponto do texto, fora de trecho de código e de comentário HTML. Link comum ou só o nome do arquivo não conta.
+  - A ação nunca cria o import: ele faria o Claude Code ler todo o `AGENTS.md`, que a pessoa pode ter separado de propósito.
+  - Seção do SDD que já esteja no `CLAUDE.md` continua sendo conferida, mesmo com o import.
+- Um comando está declarado se `SDD_TEST_CMD:` ou `SDD_CHECK_CMD:` aparece fora dos marcadores. Só entra o que falta, logo antes da seção, mesmo que ela já exista. Com os arquivos separados, vale o valor já declarado no outro.
+- O acréscimo segue o encoding e as quebras de linha do arquivo, e o resto não muda em nenhum byte. O mesmo vale para os dois JSON e para o `architecture.md`.
+- **Seção do SDD:** o original é o trecho entre os marcadores no `AGENTS.md` deste repositório. Traz:
+  - a skill `sdd-workflow` como entrada do fluxo, com uma etapa ou task por sessão e uma branch por épico;
+  - a proibição de escrita Git por agentes;
+  - a autorização para dependência nova e a regra do arquivo de lock;
+  - a tabela de quando ler cada guia de `guidelines/`.
+- A seção não cita nada que só exista aqui, não usa os nomes dos comandos seguidos de dois-pontos e só tem caracteres de Windows-1252, para caber em qualquer arquivo da pessoa.
+
+### 4.5 Bundle e wheel
+
+```text
+src/py_sdd_toolkit/resources/
+├── skills      -> .agents/skills
+├── guidelines  -> guidelines/py_sdd_toolkit
+├── hooks       -> .agents/hooks
+├── hooks.json  -> .agents/hooks.json
+├── AGENTS.md   -> AGENTS.md
+└── architecture_skeleton.md      # modelo da IDEACAO.md, seção 3.8
+```
+
+- O alvo `wheel` exclui os cinco symlinks, e o hook de build inclui os originais deles. Sem a exclusão, o build falha por caminho repetido ou leva a `bootstrap-notes-reference`.
+- O hook acha as `sdd-*` sozinho e falha se não achar nenhuma. Na instalação editável, não faz nada: valem os symlinks.
+- `uv build` e `uv build --wheel` geram o mesmo conteúdo em `resources/`.
+- O hook fica em `scripts/hatch_build.py`, indicado por `path` em `[tool.hatch.build.targets.wheel.hooks.custom]`. `scripts/` guarda os hooks e scripts de desenvolvimento deste repositório e não vai no wheel.
+- `scripts/hatch_build.py` passa no `mypy .` com duas exceções em `pyproject.toml`: `ignore_missing_imports` para `hatchling.*` e `disallow_subclassing_any = false` só para ele. Sem dependência nova.
+- **Regras de Git:** a lista fica em `.agents/hooks/git_deny_rules.json`, no formato de `permissions.deny`. `block_git_writes.py` passa a ler esse arquivo, ao lado dele, e não mais `.claude/settings.json`. Assim o bloqueio do Antigravity funciona em projeto sem `.claude/`.
+- `block_git_writes.py` perde o marcador `# sdd-task:`, que só faz sentido aqui.
+
+### 4.6 O que as próximas specs usam
+
+```python
+# domain/project_setup/check_setup/
+class SetupStatus(StrEnum):
+    OK = "ok"                 # certo; nada a fazer
+    MISSING = "missing"       # falta algo, ou o encoding é outro; a ação resolve
+    CONFLICT = "conflict"     # a ação bloqueia
+
+class SetupItem(BaseModel):   # frozen
+    path: str
+    status: SetupStatus
+    rule: str | None          # a regra de conflito de 4.1, se CONFLICT
+    detail: str | None        # o que falta ou o que difere
+    # leva também a mudança que resolve o item, usada só por esta ação
+
+class CheckSetupInput(BaseModel):   # frozen
+    project_root: Path        # se não existe, conta como pasta vazia
+    claude: bool = False      # confere a parte do Claude mesmo que o projeto ainda não o use
+
+class CheckSetupOutput(BaseModel):   # frozen
+    items: tuple[SetupItem, ...]
+    info: tuple[SetupInfo, ...]   # código e mensagem de 4.1
+
+class CheckSetup:
+    def __call__(self, input_dto: CheckSetupInput) -> CheckSetupOutput: ...   # nunca escreve
+```
+
+```python
+# utils/files: só disco; a 00_06 usa as mesmas funções nos commands dela
+def create_directory(path: Path) -> None: ...
+def create_file(path: Path, content: bytes) -> None: ...
+def replace_file(path: Path, content: bytes) -> None: ...
+def create_symlink(path: Path, target: Path) -> None: ...
+```
+
+| Função | Garantia |
+|---|---|
+| `create_directory` | Cria uma pasta só; falha se já existe |
+| `create_file` | Nunca sobrescreve |
+| `replace_file` | Mantém a permissão e o symlink; troca por arquivo temporário ao lado |
+| `create_symlink` | Só destino relativo; nunca sobrescreve |
+
+Nenhuma delas deixa arquivo pela metade, nem com o processo morto à força.
+
+### 4.7 Ctrl+C na base
+- Durante um command, o Ctrl+C espera ele terminar e ser registrado. Só então a execução para e tudo é desfeito.
+- Durante o rollback, espera o rollback terminar.
+- Nos dois casos o processo encerra como hoje, sem envelope. Command que falha sozinho continua limpando o próprio rastro.
+- Vale para todo caso de uso. Command demorado atrasa o Ctrl+C até terminar, e a `00_07`, que roda ações inteiras como commands, precisa considerar isso.
+
+### 4.8 Skills
+- **`sdd-architecture-doc-check`:** compara `guidelines/project/architecture.md` com `architecture_standard/`, lista cada contradição com `arquivo:linha` e propõe o ajuste. Só escreve com o "Sim". Não confere código.
+- **Gate comum:** se já foi conferido na sessão e nenhum `status`, branch ou commit mudou, vale o relatório que já existe. As condições próprias da etapa continuam sendo conferidas.
+- **`sdd-breakdown`, seção 5:** passa a dizer ali mesmo como tratar as outras specs afetadas, sem remeter ao `sdd-planning`.
 
 ---
 
-## 5. Integração de Interface
-
-Não aplicável (`requires_ui_mock: false`).
-
----
-
-## 6. Restrições Não-Funcionais
-
-- **Segurança e integridade de arquivos do usuário:** nunca sobrescrever `AGENTS.md`, `CLAUDE.md`, `.gitignore`, skills próprias do usuário ou módulos Python já existentes em `src/`/`tests/`.
-- **Atomicidade e Rollback via `BaseUseCase`:** nenhuma alteração parcial deve permanecer em disco após falha de pre-flight (colisão ou pacote não inferido) ou falha de I/O durante a execução dos `ReversibleCommand` (pilha LIFO revertendo criações e restaurando conteúdo original de arquivos atualizados).
-- **Empacotamento portável:** toda leitura de ativos do bundle ocorre exclusivamente via `importlib.resources` (proibido usar caminhos relativos baseados em `__file__` ou depender da árvore do repositório Git), funcionando de forma idêntica em instalação editável e em wheel construído pelo `hatchling`.
-- **Symlinks relativos:** todos os symlinks criados (`CLAUDE.md -> AGENTS.md`, `.claude/skills -> ../.agents/skills`, `.claude/skills/<skill> -> ../../.agents/skills/<skill>`) usam caminhos estritamente relativos.
-- **Não-interatividade:** a CLI nunca invoca `input()` nem bloqueia aguardando entrada interativa de terminal.
-- **Qualidade e arquitetura:** 100% compatível com `uv run pytest -q --tb=short --no-header`, `uv run ruff check . && uv run mypy .` (`strict = true`), fronteiras de `docs/references/architecture.md` e limites de granularidade de `docs/references/code_conventions/granularity.md`.
-- **Consistência do bundle:** nenhum arquivo em `src/py_sdd_toolkit/resources/` pode referenciar `sdd-notes-reference`, `toolkit-create-command` ou caminhos antigos `docs/references/` (todos os ponteiros internos do bundle usam `docs/sdd_references/`).
+## 5. Restrições Não Funcionais
+- **Somente o projeto:** a ação nunca lê nem altera `~/.claude/` nem escreve fora da pasta alvo, que ela pode criar. No Git, só lê.
+- **Sem dependência nova.** O teste do wheel usa `uv build`, que precisa do `hatchling` no cache do `uv` ou de rede.
+- **Testes sem tocar no repositório real:** toda escrita acontece em `tmp_path`, com `git init` no alvo. As fotografias ignoram `.git/`. Os testes da ação real não usam `run_cli`, que é só da ação `demo`.
+- **Teste travado que muda:** o catálogo exato de `ErrorCode` (`test_error_handling.py:20`) ganha `FILE_CONFLICT`.
+- **Processo morto à força:** não há rollback. Rodar de novo completa o que falta.
+- **Edição sem versão:** skill pela metade não pode estar no commit que gera a release.
 
 ---
 
-## 7. Critérios de Aceite Macro
+## 6. Critérios de Aceite
 
-- [ ] `src/py_sdd_toolkit/resources/` contém as 12 skills SDD universais (incluindo `sdd-create-use-case`), toda a documentação prevista em `docs/sdd_references/` (`sdd_agents.md`, `architecture_standard/`, `code_conventions/`, `testing_standard.md` com teto 5–15, `architecture.md` e `testing.md`) e os templates de scaffold (com `BaseContainer`, `BaseOrchestrator` e `BaseUseCase`), sem ativos internos deste repo (`sdd-notes-reference`, `toolkit-create-command`) e sem referências residuais a `sdd-notes-reference` ou `docs/references/`.
-- [ ] O build do pacote (`hatchling`) empacota todos os arquivos de `resources/` e o adapter em `services/integrations/resources/` os carrega exclusivamente via `importlib.resources`.
-- [ ] `ErrorCode` expõe `BUNDLE_COLLISION` e `PACKAGE_NAME_REQUIRED`, com `docs/references/architecture.md` alinhado.
-- [ ] `sdd init` e `sdd_agent init` em um projeto vazio criam `AGENTS.md`, symlink `CLAUDE.md -> AGENTS.md`, `.agents/skills/sdd-*` (12 skills), symlink `.claude/skills -> ../.agents/skills`, `docs/sdd_references/...`, `specs/.gitkeep`, entrada `.sdd/` no `.gitignore` e o esqueleto `src/<pacote>/` + `tests/` espelhado.
-- [ ] Colisão com qualquer arquivo literal do bundle retorna `BLOCKED` (`BUNDLE_COLLISION`, exit code `1`) antes de qualquer escrita; erro simulado durante a escrita aciona rollback LIFO via `BaseUseCase`/`ReversibleCommand`, removendo tudo o que foi criado e restaurando intactos os arquivos pré-existentes.
-- [ ] Arquivos ou skills próprias do usuário com prefixo `sdd` (ex.: `.agents/skills/sdd-minha-skill/` ou `docs/sdd_references/sdd_custom.md`) **não** causam colisão e são preservados intactos.
-- [ ] Os 4 cenários de `AGENTS.md`/`CLAUDE.md` e os 2 cenários de `.claude/skills` funcionam de forma não-destrutiva e idempotente.
-- [ ] Inferência automática de pacote (`pyproject.toml` / `src/`), `--package <nome>` e `--no-scaffold` funcionam conforme especificado; quando o nome do pacote não puder ser identificado automaticamente, nenhuma escrita ocorre no disco e ambos os modos retornam `BLOCKED` (`PACKAGE_NAME_REQUIRED`, exit code `1`) com candidatos em `error.violations` e `next_action` formatado para o modo ativo.
-- [ ] `sdd init` exibe saída humana legível, `sdd init --json` e `sdd_agent init` emitem o envelope JSON ACI canônico de 10 chaves em `stdout`, e `sdd_agent schema init` / `sdd_agent init --schema` retornam o JSON Schema de `InitProjectInput`.
-- [ ] Toda a implementação respeita as fronteiras de dependência de `docs/references/architecture.md`, passa em `uv run pytest -q --tb=short --no-header` e em `uv run ruff check . && uv run mypy .`.
+### Ação
+- [ ] 1. Em repositório Git vazio, com `--claude`, a ação cria todos os itens de 4.2; sem ele, todos menos a parte do Claude. Nos dois casos, a conferência feita em seguida não traz nenhum `missing` nem `conflict`.
+- [ ] 2. Rodar de novo termina com sucesso, com `created` e `changed` vazios, e nenhum arquivo muda.
+- [ ] 3. Cada situação da tabela 4.4 dá o resultado descrito, e o conteúdo que já existia continua igual, byte a byte.
+- [ ] 4. O acréscimo segue o encoding e as quebras de linha em arquivo UTF-8, UTF-8 com BOM, UTF-16 e Windows-1252, com `LF` e `CRLF`.
+- [ ] 5. Cada `rule` de conflito de 4.1 bloqueia com `FILE_CONFLICT`, exit code `1` e nenhuma escrita. Com vários conflitos, todos aparecem.
+- [ ] 6. Cada variação de 4.3 conta como igual; indentação e linha em branco no meio contam como diferença.
+- [ ] 7. Arquivo do bundle em UTF-16 ou Windows-1252 é regravado em UTF-8 e aparece em `changed`.
+- [ ] 8. Regras e chaves de Git entram nos JSON existentes sem mudar o resto do texto, com o aviso `SETTINGS_JSON_UPDATED` ou `HOOKS_JSON_UPDATED`, conforme o arquivo.
+- [ ] 9. `.claude/skills` dá o resultado de 4.2 em cada caso, e as skills da pessoa continuam lá.
+- [ ] 10. `architecture.md` que já existe sem um dos dois links de 4.2 recebe a seção padrão no fim, e o resto continua igual, byte a byte. Com os dois links, o arquivo não muda.
+- [ ] 11. Cada linha da tabela de bloqueio do alvo em 4.1 responde com o código, a `rule` e a mensagem dela, sem nenhuma escrita. A pasta pessoal bloqueia também sem `--path` e por symlink.
+- [ ] 12. Se só a última pasta do `path` não existe e a de cima está em um repositório Git, a ação a cria e informa `PROJECT_DIR_CREATED`. Com falha no meio, a pasta some no rollback. Subpasta de um repositório também é aceita.
+- [ ] 13. `sdd`, `sdd --json`, `sdd_agent` e `schema` respondem como em 4.1, e `next_action` só aparece com `architecture.md` diferente do modelo.
+- [ ] 14. Sem `--claude`, só `CLAUDE.md` ou só `.claude/` já basta para a ação fazer a parte do Claude inteira e informar `CLAUDE_DETECTED`. Sem nenhum dos dois, nada do Claude é criado nem informado.
+- [ ] 15. Cada forma de import de 4.4 põe a seção só no `AGENTS.md`, com a info `CLAUDE_MD_IMPORTS_AGENTS_MD` e sem `CLAUDE_MD_NOT_LINKED`. Link comum, nome solto, trecho de código e comentário HTML não contam como import.
+- [ ] 16. Cada `info` aparece em texto, como `[INFO]`, e em `data.info`.
+- [ ] 17. Em projeto sem `.claude/`, `block_git_writes.py` nega cada regra da lista e libera os outros comandos.
+
+### Escrita e rollback
+- [ ] 18. Cada função de `utils/files` cumpre a garantia de 4.6, e cada command da seção 3 faz e desfaz o que a tabela diz.
+- [ ] 19. Com falha provocada em cada passo, um por vez, por erro de escrita e por Ctrl+C, a pasta alvo volta a ser igual à de antes. O alvo desse teste já tem arquivos da pessoa.
+- [ ] 20. Um sinal real de Ctrl+C durante um command o desfaz junto com os anteriores, e um durante o rollback não o interrompe.
+
+### Bundle
+- [ ] 21. O wheel de `uv build` e o de `uv build --wheel` têm em `resources/` os mesmos arquivos, idênticos aos originais, sem `bootstrap-notes-reference` nem `guidelines/project/`.
+- [ ] 22. O build falha se não houver nenhuma skill `sdd-*`.
+- [ ] 23. Toda regra de `git_deny_rules.json` está no `.claude/settings.json` deste repositório, que pode ter outras.
+- [ ] 24. A seção do `AGENTS.md` deste repositório cumpre o último item de 4.4.
+
+### Neste repositório
+- [ ] 25. Em uma cópia dele, com `git init`, a ação termina com sucesso, sem conflito e sem `warning`, com `created` e `changed` vazios; a fotografia da cópia é igual antes e depois; e `next_action` sugere a revisão do `architecture.md`.
+- [ ] 26. O mesmo resultado, com o código e os originais vindos do wheel aberto em `tmp_path`.
+- [ ] 27. Com um arquivo do bundle alterado na cópia, a ação bloqueia.
+- [ ] 28. Inspeção final: rodada no repositório de verdade, com `git status` limpo antes, ele continua limpo depois.
+
+### Skills e documentos
+- [ ] 29. Toda skill, guia e número de seção citados nas skills e guidelines do bundle existem, conferidos por teste.
+- [ ] 30. `sdd-architecture-doc-check` existe, está no `SkillRegistry` e segue 4.8. Gate e `sdd-breakdown` também.
+- [ ] 31. `SDD_TEST_CMD` e `SDD_CHECK_CMD` passam, e `uv.lock` não muda.
 
 ---
 
-## 8. Painel de Tasks
+## 7. Painel de Tasks
 
 <!-- SDD-TASKS-START -->
 <!-- SDD-TASKS-END -->
 
 ---
 
-## 9. Registro de Versões
+## 8. Registro de Versões
 
 <!-- SDD-VERSIONS-START -->
 | Versão | Data | Alterações |
 |---|---|---|
-| `1` | `2026-12-17` | Versão inicial da especificação (revisada e conciliada em `2026-12-23` com os contratos da Spec `00_01_contratos_cli` antes da aprovação/breakdown). |
-| `1` | `2026-12-29` | Revisão pedida pela `00_04_refatoracao_application` (versões `1` a `6`): `app/` vira `application/`; `BaseContainer` e `BaseOrchestrator` dão lugar a `BaseComposer`; `ReversibleCommand` sai (usar `BaseCommand`); `self._run_command` e `self._warnings` viram `execution.run_command()` e `execution.add_warning()`; o caso de uso levanta o erro em vez de devolver resultado de erro; `cli/router/` e as factories saem, e o binding entra em `build_cli_runner()`. Na versão `2`, `ActionDescriptor` recebe a classe do composer em `composer`, e cada composer declara `use_case`; na `3`, o registro declara o tipo da entrada, `ActionDescriptor[<Input>](...)`; na `4`, de `2026-12-30`, chave que a entrada da ação não tem é recusada com `INVALID_ARGUMENT`, sem a ação declarar nada; na `5`, do mesmo dia, `stdin` fechado no `sdd_agent` vale como `{}`; na `6`, de `2026-12-31`, os quatro parâmetros de `BaseUseCase.__init__` são obrigatórios, e o composer passa todos, com `None` no que não tiver. Contratos na `SPEC.md` dela, seção 4. |
+| `1` | `2027-01-01` | Reescrita completa a partir da `IDEACAO.md` revista. Substitui o rascunho de `2026-12-17`, que nunca foi aprovado nem teve task, e já segue os contratos da `00_04_refatoracao_application`, versão `6`. |
 <!-- SDD-VERSIONS-END -->
